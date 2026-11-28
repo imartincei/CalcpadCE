@@ -325,6 +325,30 @@ function blameCommunity(locale) {
     return origins;
 }
 
+function originState(commit) {
+    try {
+        execFileSync('git', ['rev-parse', '--verify', '--quiet', `${commit}^{commit}`], {
+            cwd: frontendRoot,
+            stdio: 'ignore',
+        });
+    } catch (error) {
+        // rev-parse --verify exits 1 for an unknown object; other codes are git failures.
+        if (error.status === 1) return 'missing';
+        throw error;
+    }
+    try {
+        execFileSync('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], {
+            cwd: frontendRoot,
+            stdio: 'ignore',
+        });
+        return 'ancestor';
+    } catch (error) {
+        // merge-base --is-ancestor exits 1 when the commit is not an ancestor.
+        if (error.status === 1) return 'rewritten';
+        throw error;
+    }
+}
+
 function gitMetadata(commit) {
     const [author, date, ...subject] = execFileSync(
         'git',
@@ -482,11 +506,6 @@ export default catalog
         );
         const sidecarText = JSON.stringify({ ui: sortedOrigins }, null, 2) + '\n';
         const sidecarFile = path.join(communityDir, `${locale}.provenance.json`);
-        if (Object.keys(community.ui).length && check) {
-            const currentSidecar = fs.existsSync(sidecarFile) ? fs.readFileSync(sidecarFile, 'utf8') : '';
-            if (currentSidecar !== sidecarText)
-                errors.push(`community/${locale}.provenance.json is out of date; run:\n  node scripts/i18n/i18n.mjs --locale=${locale}`);
-        }
         const provenance = {
             locale,
             vscode: pack.vscode,
@@ -786,9 +805,28 @@ function checkProvenance() {
             errors.push(`${path.relative(frontendRoot, communityFile)}: ${error.message}`);
             continue;
         }
-        const origins = readCommunityOrigins(locale);
+        let origins = {};
+        let originsValid = true;
+        try {
+            origins = readCommunityOrigins(locale);
+        } catch (error) {
+            originsValid = false;
+            errors.push(`community/${locale}.provenance.json: ${error.message}`);
+        }
+        const originStates = new Map();
+        const reportedOrigins = new Set();
+        const stateOf = origin => {
+            if (!originStates.has(origin)) {
+                try {
+                    originStates.set(origin, { state: originState(origin) });
+                } catch (error) {
+                    originStates.set(origin, { error });
+                }
+            }
+            return originStates.get(origin);
+        };
         let blamed = {};
-        if (Object.keys(community.ui ?? {}).length) {
+        if (originsValid && Object.keys(community.ui ?? {}).length) {
             try {
                 blamed = blameCommunity(locale);
             } catch (error) {
@@ -798,13 +836,28 @@ function checkProvenance() {
         for (const id of Object.keys(community.ui ?? {})) {
             if (!english[id])
                 errors.push(`community/${locale}.ts: "${id}" is missing from en.ts`);
+            if (!originsValid) continue;
             const origin = origins[id];
-            if (!origin)
+            if (!origin) {
                 errors.push(`community/${locale}.ts: "${id}" has no origin`);
+                continue;
+            }
             const current = blamed[id];
-            if (current?.startsWith('0000000'))
+            const info = stateOf(origin);
+            if (info.error) {
+                if (!reportedOrigins.has(origin)) {
+                    reportedOrigins.add(origin);
+                    errors.push(`community/${locale}.provenance.json: origin "${origin}": ${info.error.message}`);
+                }
+            } else if (info.state === 'missing') {
+                if (!reportedOrigins.has(origin)) {
+                    reportedOrigins.add(origin);
+                    errors.push(`community/${locale}.provenance.json: origin "${origin}" does not resolve to a commit`);
+                }
+            }
+            else if (current?.startsWith('0000000'))
                 errors.push(`community/${locale}.ts: "${id}" is not committed`);
-            else if (current && origin !== current)
+            else if (info.state === 'ancestor' && current && origin !== current)
                 errors.push(`community/${locale}.provenance.json: "${id}" is stale; run the i18n script`);
         }
         for (const id of Object.keys(origins)) {

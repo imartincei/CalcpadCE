@@ -54,13 +54,17 @@ A `vscode` entry also records `vscodeSource`: `vscode-monaco` or `vscode-shared-
 
 `origin` for a community key is the short commit that last changed the line, as reported by `git blame`.
 A `vscode` entry uses the pack pin in `sources`, records `vscodeSource`, and does not need a commit origin.
+After a squash or rebase, the recorded commit may no longer be an ancestor of `HEAD`.
+The check skips the exact comparison in that case; the next generator run records the new history.
 
 ## Automatic locale
 
-`common.auto` uses the current culture first: the OS locale on desktop, the extension
-host's locale in VS Code, and the browser language list on the web. If that
-culture has no catalog, it falls back to English. The host language and browser
-list are only used when the current culture is unavailable.
+`common.auto` uses the host language first when one is provided, then the current
+culture, then the browser language list.
+In VS Code the host language is `vscode.env.language`; on desktop the current
+culture is the OS locale; the web uses the browser list.
+If the first source has no catalog, the next source is tried, and English is the
+final fallback.
 
 ## Catalog coverage
 
