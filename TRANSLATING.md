@@ -54,8 +54,9 @@ A `vscode` entry also records `vscodeSource`: `vscode-monaco` or `vscode-shared-
 
 `origin` for a community key is the short commit that last changed the line, as reported by `git blame`.
 A `vscode` entry uses the pack pin in `sources`, records `vscodeSource`, and does not need a commit origin.
-After a squash or rebase, the recorded commit may no longer be an ancestor of `HEAD`.
-The check skips the exact comparison in that case; the next generator run records the new history.
+After a squash or rebase, the recorded commit may no longer be an ancestor of `HEAD`, or may not exist in a clean clone.
+A well-formed origin that cannot be resolved is tolerated and its exact comparison is skipped; the next generator run records the current history.
+A malformed origin still fails the check.
 
 ## Automatic locale
 

@@ -44,6 +44,9 @@ const MONACO_PACKS = LOCALES
     .filter(locale => locale.pack && locale.monaco)
     .map(locale => ({ output: locale.tag, folder: locale.pack }));
 const SOURCES = ['vscode-monaco', 'vscode-shared-ui'];
+const ORIGIN_LENGTH = 8;
+const UNCOMMITTED_ORIGIN = '0'.repeat(ORIGIN_LENGTH);
+const ORIGIN_HASH = new RegExp(`^[0-9a-f]{${ORIGIN_LENGTH}}$`, 'i');
 
 const args = process.argv.slice(2);
 const check = args.includes('--check');
@@ -319,10 +322,14 @@ function blameCommunity(locale) {
         if (!commit || !line.startsWith('\t')) continue;
         const match = /^\s*"([^"]+)"\s*:/.exec(line.slice(1));
         if (match && match[1] !== 'ui' && match[1] !== 'monaco' && !match[1].includes('::'))
-            origins[match[1]] = commit.slice(0, 8);
+            origins[match[1]] = commit.slice(0, ORIGIN_LENGTH);
         commit = null;
     }
     return origins;
+}
+
+function isOriginHash(value) {
+    return typeof value === 'string' && ORIGIN_HASH.test(value);
 }
 
 function originState(commit) {
@@ -333,7 +340,7 @@ function originState(commit) {
         });
     } catch (error) {
         // rev-parse --verify exits 1 for an unknown object; other codes are git failures.
-        if (error.status === 1) return 'missing';
+        if (error.status === 1) return 'unavailable';
         throw error;
     }
     try {
@@ -424,7 +431,7 @@ function importCatalogs() {
             }
             for (const id of Object.keys(community.ui)) {
                 const origin = blamed[id];
-                if (!origin || origin.startsWith('0000000')) {
+                if (!origin || origin === UNCOMMITTED_ORIGIN) {
                     errors.push(`community "${id}" has no origin; commit community/${locale}.ts first`);
                     continue;
                 }
@@ -842,22 +849,25 @@ function checkProvenance() {
                 errors.push(`community/${locale}.ts: "${id}" has no origin`);
                 continue;
             }
+            if (!isOriginHash(origin)) {
+                errors.push(`community/${locale}.provenance.json: "${id}" has an invalid origin "${origin}"`);
+                continue;
+            }
             const current = blamed[id];
+            if (current === UNCOMMITTED_ORIGIN) {
+                errors.push(`community/${locale}.ts: "${id}" is not committed`);
+                continue;
+            }
             const info = stateOf(origin);
             if (info.error) {
                 if (!reportedOrigins.has(origin)) {
                     reportedOrigins.add(origin);
                     errors.push(`community/${locale}.provenance.json: origin "${origin}": ${info.error.message}`);
                 }
-            } else if (info.state === 'missing') {
-                if (!reportedOrigins.has(origin)) {
-                    reportedOrigins.add(origin);
-                    errors.push(`community/${locale}.provenance.json: origin "${origin}" does not resolve to a commit`);
-                }
-            }
-            else if (current?.startsWith('0000000'))
-                errors.push(`community/${locale}.ts: "${id}" is not committed`);
-            else if (info.state === 'ancestor' && current && origin !== current)
+            } else if (info.state === 'unavailable') {
+                // Squash/rebase can leave the recorded commit unreachable in a clean clone.
+                continue;
+            } else if (info.state === 'ancestor' && current && origin !== current)
                 errors.push(`community/${locale}.provenance.json: "${id}" is stale; run the i18n script`);
         }
         for (const id of Object.keys(origins)) {
