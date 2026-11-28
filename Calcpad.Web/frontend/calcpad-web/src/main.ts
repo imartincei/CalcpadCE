@@ -333,6 +333,9 @@ async function bootstrap(): Promise<void> {
     const app = createApp(App, { isDesktop: isTauri });
     const i18n = createCalcpadI18n(readLocaleSetting());
     app.use(i18n);
+    // Monaco resolves its labels while its modules load, before osLocale() settles.
+    // Apply the resolved locale before any editor is created.
+    applyMonacoLocale(getActiveLocale());
     if (isTauri) {
         const syncMenu = () => {
             const { t } = i18n.global as unknown as Composer;
