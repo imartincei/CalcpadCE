@@ -89,7 +89,7 @@ export function resolveLocale(setting: LocaleSetting, fallbackTag?: string): Cal
         tags = []
         if (hostLocale) tags.push(hostLocale)
         if (currentCulture && currentCulture !== hostLocale) tags.push(currentCulture)
-        if (!tags.length) tags = browserLocaleTags()
+        tags.push(...browserLocaleTags())
     }
     for (const tag of tags) {
         const locale = matchLocale(tag)
