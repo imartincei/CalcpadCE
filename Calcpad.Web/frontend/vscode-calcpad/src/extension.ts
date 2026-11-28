@@ -29,6 +29,7 @@ import { CommentFormatter } from './commentFormatter';
 import { CalcpadServerManager } from './calcpadServerManager';
 import { DotnetRuntimeManager } from './dotnetRuntimeManager';
 import { VSCodeLogger, VSCodeFileSystem } from './adapters';
+import { getUiLocale } from './uiLocale';
 import { expandEnvVars } from './calcpadLocationResolver';
 import { installJuliaMonoCommand, maybePromptInstall } from './installFont';
 import { MetadataFooterView } from './metadataFooterView';
@@ -436,6 +437,15 @@ function applyLogLevel(raw: string | undefined | null): void {
  */
 function apiAuthHeaders(): Record<string, string> {
     return sharedApiClient?.authHeaders() ?? {};
+}
+
+/** Headers for direct API requests that bypass the shared client. */
+function apiHeaders(): Record<string, string> {
+    return {
+        'Content-Type': 'application/json',
+        'Accept-Language': getUiLocale(),
+        ...apiAuthHeaders(),
+    };
 }
 
 const PREVIEW_BUSY_DELAY_MS = 400;
@@ -1115,7 +1125,7 @@ async function renderPreviewContent(panel: vscode.WebviewPanel, content: string,
             try {
                 return await fetch(`${apiBaseUrl}${endpoint}`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+                    headers: apiHeaders(),
                     body: requestBody,
                     signal: combineSignals(AbortSignal.timeout(10000), signal),
                 });
@@ -1314,7 +1324,7 @@ async function renderForExport(
     // path. Unkeyed: an export is an explicit one-off action, never superseded by a later one.
     const runRequest = (signal: AbortSignal) => fetch(`${apiBaseUrl}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+        headers: apiHeaders(),
         body: JSON.stringify({
             content: documentContent,
             settings: settings,
@@ -1366,7 +1376,7 @@ async function generatePdfToFile(
     // Step 2: Generate PDF from HTML
     const pdfResponse = await fetch(`${apiBaseUrl}/api/calcpad/pdf`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+        headers: apiHeaders(),
         body: JSON.stringify({
             html: html,
             options: getPdfSettings(documentContent, sourceFileUri)
@@ -2018,6 +2028,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
         // Create shared API client (uses remote URL initially, switches to local when server starts)
         const apiClient = new CalcpadApiClient(settingsManager.getServerUrl(), serverDebugChannel);
+        apiClient.setLocaleProvider(getUiLocale);
         sharedApiClient = apiClient;
         const syncMacroCalls = () => apiClient.setMacroCalls(settingsManager.getSettings().macroCalls);
         syncMacroCalls();
