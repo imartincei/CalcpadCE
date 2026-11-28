@@ -390,19 +390,15 @@ function importCatalogs() {
         }
 
         const community = readCommunity(locale);
-        const origins = readCommunityOrigins(locale);
-        for (const id of Object.keys(origins)) {
-            if (!(id in community.ui)) delete origins[id];
-        }
-        const missingOrigins = Object.keys(community.ui).filter(id => !origins[id]);
-        if (missingOrigins.length) {
+        const origins = {};
+        if (Object.keys(community.ui).length) {
             let blamed = {};
             try {
                 blamed = blameCommunity(locale);
             } catch (error) {
                 errors.push(`community/${locale}.ts: commit the file before running the i18n script (${error.message})`);
             }
-            for (const id of missingOrigins) {
+            for (const id of Object.keys(community.ui)) {
                 const origin = blamed[id];
                 if (!origin || origin.startsWith('0000000')) {
                     errors.push(`community "${id}" has no origin; commit community/${locale}.ts first`);
@@ -791,11 +787,29 @@ function checkProvenance() {
             continue;
         }
         const origins = readCommunityOrigins(locale);
+        let blamed = {};
+        if (Object.keys(community.ui ?? {}).length) {
+            try {
+                blamed = blameCommunity(locale);
+            } catch (error) {
+                errors.push(`community/${locale}.ts: ${error.message}`);
+            }
+        }
         for (const id of Object.keys(community.ui ?? {})) {
             if (!english[id])
                 errors.push(`community/${locale}.ts: "${id}" is missing from en.ts`);
-            if (!origins[id])
+            const origin = origins[id];
+            if (!origin)
                 errors.push(`community/${locale}.ts: "${id}" has no origin`);
+            const current = blamed[id];
+            if (current?.startsWith('0000000'))
+                errors.push(`community/${locale}.ts: "${id}" is not committed`);
+            else if (current && origin !== current)
+                errors.push(`community/${locale}.provenance.json: "${id}" is stale; run the i18n script`);
+        }
+        for (const id of Object.keys(origins)) {
+            if (!(id in (community.ui ?? {})))
+                errors.push(`community/${locale}.provenance.json: "${id}" is not in community/${locale}.ts`);
         }
         for (const [id, value] of Object.entries(community.monaco ?? {})) {
             if (!id.includes('::'))

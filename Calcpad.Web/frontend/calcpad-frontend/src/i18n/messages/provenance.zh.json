@@ -7,842 +7,752 @@
     "pack": "vscode-language-pack-zh-hans"
   },
   "origins": {
-    "18611801": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-14",
-      "subject": "Updating \"source file\" language to \"CalcpadCE file\" per previous discussions"
-    },
-    "111083a9": {
-      "author": "bfmomo",
-      "date": "2026-10-30",
-      "subject": "fix: address review feedback"
-    },
-    "1d864bc8": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-14",
-      "subject": "Adding calculatePost setting to skip #post blocks in the input form"
-    },
-    "341faa57": {
-      "author": "Isaiah Martin",
-      "date": "2026-10-31",
-      "subject": "Adding undo/redo functionality to input form in desktop app and vs code"
-    },
-    "35cde5eb": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-06",
-      "subject": "- Adding feature to open multiple folders in desktop app - Folder state is synced to all windows. This is a simplification for now, and more complex folder management in different windows can be a future improvement."
-    },
-    "3e486ccf": {
-      "author": "bfmomo",
-      "date": "2026-10-29",
-      "subject": "feat(i18n): add a Chinese interface"
-    },
-    "40fa6871": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-06",
-      "subject": "- Adding run modes for manual, edit automatically, and plan modes - Adding change tracker that does diffs on any changes the AI makes and allows keeping or reverting the changes. - Known bug that plan mode doesn't seem to work, fix in followup commit"
-    },
-    "48fabc32": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-14",
-      "subject": "Merge branch 'main' into feat/desktop-claude-code-plugin"
-    },
-    "515a0e74": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-05",
-      "subject": "- Auto-syncing of changes from external programs for desktop app - Adding conflict resolution workflow when an unsaved document is changed externally and the user tries to save."
-    },
-    "6e7ce353": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-07",
-      "subject": "- Fixing animations to respect reduced motion - Removing inline Chinese strings - Fixing tsc error on main.ts - Updating frontend skill with instructions on reduced motion and i18n"
-    },
-    "ae2a07a1": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-21",
-      "subject": "moving claude code logic back into the core application, adding dropdown to switch harnesses. - auto-detects Claude Code, Codex CLI, Gemini CLI, Github Copilot CLI, opencode, and pi. - fixing plan mode to not show raw tool calls - making styling match rest of CalcpadCE theme - updating global.json - making write tool open the file if it is closed and adding it to the change tracker. - adding question cards for various harnesses - support for new external files"
-    },
-    "ae83e4dc": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-05",
-      "subject": "- Adding setting for UIOverride hints above the line it is defined. - Macros, includes, and loops show the number of UIOverrides - All hints give a link to the UIOverrides section in the properties panel - Adding setting to filter UIOverrides in Property tab by selected lines. - Making progress on Issue #333"
-    },
-    "b66ec66e": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-14",
-      "subject": "- Editors: Insert and Settings tabs have a Favorites section at the top. Starred items stay in their own section, and starred snippets are listed first in autocomplete with a ★ - Editors: new Keyboard Shortcuts section in Settings. Built-in hotkeys can be rebound, and any setting can get a hotkey that turns it on and off or opens it - Editors: quick-type keys can be added or removed per snippet. Quick typing an item with parameters selects the first parameter like autocomplete - Editors: custom snippets are the last category in the Insert tab and are offered in autocomplete. Like built-ins, they store a type (Text, Function, Macro, Variable or Unit), parameters, return type and example - Editors: \"Save as Custom Snippet\" in the Variables tab and the editor's right-click menu fills in the snippet from a definition and its metadata comment, or from the selected text - Editors: hotkeys and quick-type keys that conflict with existing ones can't be saved - Default keybindings and quick types now live in settings.default.json so they save and reset with presets - VS Code: keybinding changes are mirrored into the user's keybindings.json, which is left alone if it has syntax errors"
-    },
-    "b7fa50dc": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-14",
-      "subject": "Desktop Files tab: right-click to insert a #include, #read or image reference with a relative or absolute path"
-    },
-    "c18e7fd9": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-14",
-      "subject": "- Editors: UI Overrides in the Properties tab has \"Override Defaults\", which writes values for #UI lines in this file (outside loops, macros and includes) into the source and removes them from the overrides - Editors: \"Revert to defaults\" removes the listed overrides so those controls use their default values - Editors: new \"Auto-Sync #UI Values\" setting (off by default). For #UI lines in this file outside loops, macros and includes, input form values are written into the #UI line, and editing a line's value removes its override. - Editors: the Properties tab shows how many changes are pending above Apply and Reset, and each section gets its own Apply and Reset buttons. - Desktop: the hidden metadata footer no longer reappears in the editor after saving #UI values - Updating docs"
-    },
-    "e15f5897": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-06",
-      "subject": "Initial prototype for mcp server and chat window"
-    },
-    "e9e35576": {
-      "author": "bfmomo",
-      "date": "2026-10-31",
-      "subject": "Merge upstream main into the Chinese-UI branch"
-    },
-    "fb220284": {
-      "author": "Isaiah Martin",
-      "date": "2026-11-15",
-      "subject": "adding mcp server that is not claude-specific"
-    },
-    "a89ad055": {
+    "aca09765": {
       "author": "Luan Weslley",
-      "date": "2026-11-27",
-      "subject": "Merge origin/main into i18n/monaco-nls"
+      "date": "2026-11-28",
+      "subject": "Move UI strings and diagnostics to stable message IDs"
     }
   },
   "keys": {
     "agentChat.accepted": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.agent": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.allow": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.allowed": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.allowForThisConversation": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.allowThisActionQuestion": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.appliedAutomatically": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.approvePlan": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.askNameAboutYourOpenWorksheetsItCan": {
       "source": "community",
-      "origin": "fb220284"
+      "origin": "aca09765"
     },
     "agentChat.changes": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.changesInOpenConversations": {
       "source": "community",
-      "origin": "a89ad055"
+      "origin": "aca09765"
     },
     "agentChat.closed": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.closedRevertingReopensIt": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.conversationHistory": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.default": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.denied": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.deny": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.doneOfTotalDone": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.enterPlanMode": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.enterToSendShiftEnterForANew": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.exitPlanMode": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.foundAutomatically": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.keepAll": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.keepChanges": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.keepPlanning": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.keptPlanning": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.messageNameEllipsis": {
       "source": "community",
-      "origin": "fb220284"
+      "origin": "aca09765"
     },
     "agentChat.model": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.nameChat": {
       "source": "community",
-      "origin": "fb220284"
+      "origin": "aca09765"
     },
     "agentChat.nameExecutable": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.nameNotFound": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.nameWasNotFoundInstallItHintOr": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.newConversation": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.noLongerPending": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.noOpenConversationHasChangedAWorksheet": {
       "source": "community",
-      "origin": "a89ad055"
+      "origin": "aca09765"
     },
     "agentChat.noSavedConversationsYet": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.notFoundInstallItHintOrEnterThe": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.otherAnswerEllipsis": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.permissionMode": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.plan": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.planApproved": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.planModeNameCanReadAndPlanBut": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.proposedEdit": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.question": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.questions": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.rejected": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.revertAll": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.revertToBackup": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.reviewTheDiffToAcceptOrRejectIt": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.runningInAnotherWindow": {
       "source": "community",
-      "origin": "a89ad055"
+      "origin": "aca09765"
     },
     "agentChat.runningInAnotherWindowYouCanContinue": {
       "source": "community",
-      "origin": "a89ad055"
+      "origin": "aca09765"
     },
     "agentChat.send": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.setPath": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.showChanges": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.skip": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.skipped": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.startingNameEllipsis": {
       "source": "community",
-      "origin": "fb220284"
+      "origin": "aca09765"
     },
     "agentChat.stop": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.subagent": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.submit": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.todos": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentChat.untitled": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.untitledConversation": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.viewChanges": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentChat.workingEllipsis": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentChat.yourAnswerEllipsis": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "agentDiff.accept": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "agentDiff.backup": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentDiff.changesSinceBackup": {
       "source": "community",
-      "origin": "40fa6871"
+      "origin": "aca09765"
     },
     "agentDiff.current": {
       "source": "community",
-      "origin": "48fabc32"
+      "origin": "aca09765"
     },
     "agentDiff.reject": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "api.prettify": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.backToThePreviousHashPause": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.calculatingEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.closeAll": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.closeOthers": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.continuePastTheNextHashPause": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.copyAll": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.export": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.hashUiInputFormHashPostContentIs": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.hideTheReport": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.hideTheResultsPane": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "app.hideTheSidebar": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.hideTheSidebarCtrlShiftB": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.input": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.mergeEditorGroups": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "app.noOutputOnThisChannelYet": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.noProblemsDetected": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.openExternalLinkQuestion": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.openFullHtml": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.openThisFileQuestion": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.problems": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.properties": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.refreshPreview": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "app.refreshPreviewCtrlAltX": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "app.report": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.runPreview": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.runPreviewCtrlAltX": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.saveValues": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.showTheReport": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "app.showTheResultsPane": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.showTheResultsPaneCtrlP": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.showTheSidebar": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.showTheSidebarCtrlShiftB": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.splitEditorDown": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "app.theDocumentAsWrittenHashPreAndHash": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.thePrintLayoutHashPreHiddenEnteredHash": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.theSourceListingWithMacrosAndIncludesResolved": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.toc": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.toggleNameChat": {
       "source": "community",
-      "origin": "fb220284"
+      "origin": "aca09765"
     },
     "app.unwrapped": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.variables": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "app.writeTheEnteredValuesIntoTheDocumentSo": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "calcpadHoverProvider.function": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.allOpenDocuments": {
       "source": "community",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "catalog.applyEditsToOpenWorksheetsWithoutReviewNo": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.askBeforeRunningCommandsOrEditing": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.autoMode": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.blueRed": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.blues": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.blueYellow": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.bottomMargin": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.closeThisEditorGroup": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.closeUnsavedChanges": {
       "source": "community",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "catalog.copyCtrlC": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.copyFullPath": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.cutCtrlX": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.date": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.editAutomatically": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.enter1ToMaxCharacters": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "catalog.exitInputMode": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.exploreAndProposeAPlanWithoutMakingChanges": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.exportTheReportHashPreHiddenEnteredHash": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.findCtrlF": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.grayscale": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.greenYellow": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.keyAlreadyInsertsText": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "catalog.landscape": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.ledger1711In": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.leftMargin": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.legal8514In": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.letter8511In": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.manual": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.netDateTimeFormatStringExampleMD": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.nothingWritesUntilYouPressWriteToDisk": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.onlyAReportRenderWritesThePreviewPane": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.orientation": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.pageNumbers": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.pageOrientation": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.pageSize": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.paperSize": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.pasteCtrlV": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.planMode": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.portrait": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.previewAndReport": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.printPdf": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.purpleYellow": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.readAndProposeAPlanNoEditsCommands": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "catalog.redoCtrlY": {
       "source": "community",
-      "origin": "341faa57"
+      "origin": "aca09765"
     },
     "catalog.reportOnly": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.results": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.returnToTheEditor": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "catalog.rightMargin": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.showPageNOfMInTheFooter": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.showTheReportTheEnteredValuesProduce": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.showTheTimestampInTheHeader": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.spacesAndAreNotAllowed": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "catalog.splitEditorDownCtrl": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "catalog.tabloid1117In": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.terrain": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.thePreviewAndReportViewsBothWriteSo": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.topMargin": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.undoCtrlZ": {
       "source": "community",
-      "origin": "341faa57"
+      "origin": "aca09765"
     },
     "catalog.violetYellow": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "catalog.workWithoutAskingChangingOnlyOpenWorksheetsEvery": {
       "source": "community",
-      "origin": "ae2a07a1"
+      "origin": "aca09765"
     },
     "common.apply": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.cancel": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.close": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.collapse": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "35cde5eb"
+      "origin": "aca09765"
     },
     "common.collapseAll": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.copy": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.copyRelativePath": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.cut": {
       "source": "vscode",
@@ -850,26 +760,26 @@
     },
     "common.delete": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "common.description": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.error": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.file": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "common.files": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.find": {
       "source": "vscode",
@@ -877,73 +787,73 @@
     },
     "common.formatting": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.insert": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.minimize": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "common.mode": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.newTab": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.newWindow": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.next": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.none": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.off": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.open": {
       "source": "community",
-      "origin": "e15f5897"
+      "origin": "aca09765"
     },
     "common.openContainingFolder": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.openEllipsis": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.openFolder": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.openRecent": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.output": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.paste": {
       "source": "vscode",
@@ -951,12 +861,12 @@
     },
     "common.preview": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.previous": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.redo": {
       "source": "vscode",
@@ -965,57 +875,57 @@
     "common.refresh": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.remove": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.reset": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.restore": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "common.review": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.save": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.saveAsEllipsis": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.settings": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.system": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.title": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.type": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "common.undo": {
       "source": "vscode",
@@ -1024,1199 +934,1199 @@
     "common.warning": {
       "source": "community",
       "replaces": "vscode",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "desktop.closeWindow": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.exportReportToPdfAndOpenCtrlE": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.exportReportToWordAndOpen": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.exportToPdf": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.exportToWord": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.fileMenu": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.fileMenuAltM": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.maximize": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.openDocument": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.openDocumentCtrlO": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.saveDocument": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.saveDocumentCtrlS": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "desktop.tab": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "directives.project": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "documentTabStrip.newTab": {
       "source": "community",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "documentTabStrip.newTabCtrlT": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "editor.editInThePropertiesTab": {
       "source": "community",
-      "origin": "6e7ce353"
+      "origin": "aca09765"
     },
     "editor.editMetadataProperties": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "editor.fileInfo": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "editor.focusPreviewToLine": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "editor.nUiOverrideNUiOverrides": {
       "source": "community",
-      "origin": "6e7ce353"
+      "origin": "aca09765"
     },
     "editor.runPreview": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "editor.saveAsCustomSnippet": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "editor.uiOverrideNameValue": {
       "source": "community",
-      "origin": "6e7ce353"
+      "origin": "aca09765"
     },
     "editor.uiOverrides": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "editor.unsavedChanges": {
       "source": "community",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "export.compiledWorksheet": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.downloadAllZip": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.downloadEveryPlotAsASingleZipArchive": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.downloadThisPlotAsAnImageFile": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.exportPortableEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.htmlPdfWord": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.noPlotsInTheCurrentDocument": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.plots": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.portableExports": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.portablePackage": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.reRunTheCurrentDocumentAndListIts": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.runThisDocumentNowAndWriteItsHash": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.saveCompiledEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.saveEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.saveHtmlEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.savePdfEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.saveThisDocumentAndEverythingItReferencesAs": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.saveThisDocumentAsACompiledCpdzWorksheet": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.saveThisDocumentsVariantAsAPdf": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "export.saveThisDocumentsVariantAsAWordDocx": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "export.saveThisDocumentsVariantAsStandaloneHtml": {
       "source": "community",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "export.saveWordEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.writeAppend": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.writeFilesLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "export.writeToDisk": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileConflict.anotherProgramChangedThisFileWhileYouHad": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.discardYourEditsAndLoadTheFileFrom": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.fileChangedOnDisk": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.keepBoth": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.keepMine": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.keepTheirs": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.keepYourEditsSavingWillOverwriteTheFile": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.onDiskTheirs": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.saveEachVersionAsACopyNextTo": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileConflict.yourEditsMine": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "fileInfo.alsoTheHeaderTitleOfPdfExportsUnless": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.applyToSaveNChangeResetToRevert": {
       "source": "community",
-      "origin": "c18e7fd9"
+      "origin": "aca09765"
     },
     "fileInfo.author": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.clearReview": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.created": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.fileInfoIsAddedToTheLastLine": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.lastUpdated": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.lastUpdatedBy": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.noDocumentIsOpen": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.none": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.noUserNameIsSetSoSavesAnd": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.programVersion": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.reviewed": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.reviewedBy": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.setAsReviewed": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "fileInfo.setItInSettings": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "files.closeFolder": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "files.expand": {
       "source": "community",
-      "origin": "35cde5eb"
+      "origin": "aca09765"
     },
     "files.insertHashIncludeAbsolutePath": {
       "source": "community",
-      "origin": "b7fa50dc"
+      "origin": "aca09765"
     },
     "files.insertHashIncludeRelativePath": {
       "source": "community",
-      "origin": "b7fa50dc"
+      "origin": "aca09765"
     },
     "files.insertHashReadAbsolutePath": {
       "source": "community",
-      "origin": "b7fa50dc"
+      "origin": "aca09765"
     },
     "files.insertHashReadRelativePath": {
       "source": "community",
-      "origin": "b7fa50dc"
+      "origin": "aca09765"
     },
     "files.insertImageAbsolutePath": {
       "source": "community",
-      "origin": "b7fa50dc"
+      "origin": "aca09765"
     },
     "files.insertImageRelativePath": {
       "source": "community",
-      "origin": "b7fa50dc"
+      "origin": "aca09765"
     },
     "files.noFolderOpen": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "files.openAnotherFolder": {
       "source": "community",
-      "origin": "35cde5eb"
+      "origin": "aca09765"
     },
     "files.showAllFiles": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.autoIndentsTheActiveDocumentContentIsNot": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.indentStyleLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.prettifyDocument": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.space": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.spacesPerLevelLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.trimTrailingWhitespace": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "formatting.unavailableInInputMode": {
       "source": "community",
-      "origin": "111083a9"
+      "origin": "aca09765"
     },
     "hotkeys.keyIsAlreadyUsedByName": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "hotkeys.pressAKeyCombinationEllipsis": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.add": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.addCustomSnippet": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.addParameter": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.addToFavorites": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.customSnippets": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.customUnit": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.editCustomSnippet": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.enterTheTextToInsert": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.example": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.favorites": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.insertAnImageFromFile": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.insertedText": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.insertSearchResults": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.letters": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.loadingInsertItemsEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.macro": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.name": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.newCustomSnippet": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.noInsertDataAvailable": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.noInsertItemsAvailable": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.parameterDescription": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.parameterName": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.parameters": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.parametersFillThePlaceholdersInTheInsertedText": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.parameterType": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.quickType": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.quickTypeForName": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.removeFromFavorites": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.removeKey": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.returnType": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.searchItemsEllipsis": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.searchItemsKey": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.starAnItemToPinItHere": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.symbolPalette": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.symbolsLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "insert.text": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.typeThenTheLettersAndASpaceTo": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.valueType": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "insert.variable": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.clearRecent": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.closeTab": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.noRecentFiles": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.quit": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.restartServer": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.showServerLog": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "menu.stopServer": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.acceptAnyExpressionWrittenToTheDocumentVerbatim": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.allowExpressions": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.columnHeaders": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.columns": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.columnWidths": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.fields": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.goToThisLine": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.gridWidth": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.keepTheUnit": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.offPutsTheUnitInTheControlInstead": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.parameterDescriptions": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.parameterTypes": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.pixelsOrAPercentageOfTheLineSuch": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.placeTheCursorOnALineToEdit": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.reportStyleClass": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.rowHeaders": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.rowHeaderWidth": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.rows": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.searchPropertiesEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.styleClass": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.thisHashUiDirectiveContainsInvalidJsonApplying": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.unsavedChangesApplyOrReset": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "metadata.whatThisDefinitionDoes": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.both": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.footerOnly": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.headerFooterLineColor": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.headerFooterSeparatorLineColorAsAHex": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.headerOnly": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.showHeaderFooterLines": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.timestampFormat": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "pdfsettings.whichSeparatorLineSToDraw": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "search.clearSearch": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "service.aHotkeyNeedsCtrlAltOrMetaOr": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.applyHashUiValuesInPreview": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "service.autoRunPreview": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "service.bold": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.bulletedList": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.calculateHashPostInInputForm": {
       "source": "community",
-      "origin": "1d864bc8"
+      "origin": "aca09765"
     },
     "service.heading1": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.heading2": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.heading3": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.heading4": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.heading5": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.heading6": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.italic": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.lineBreak": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.numberedList": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.paragraph": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.pasteAsComment": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.searchInsertItems": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.subscript": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.superscript": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.toggleComment": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.uncomment": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "service.underline": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.activeConfigLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.adaptivePlotting": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.addsALinePerRequestOnBothThe": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.addsOneOffEventsStartupTheBoundUrl": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.angleUnit0Degrees1Radians2Gradians": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.angleUnits": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.calculateHashPostBlocksWhileTheInputForm": {
       "source": "community",
-      "origin": "1d864bc8"
+      "origin": "aca09765"
     },
     "settings.changeShortcut": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.colorThemeLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.commentFormatLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.completionDelayMsLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.complexNumbers": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.concentratesSamplePointsWhereTheCurveBendsSharply": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.configuration": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.darkModeBackgroundLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.decimalPlacesInOutput0To15": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.decimals": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.degrees": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.displayVerySmallMatrixVectorValuesAs0": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.enable3DPlotShadows": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.enableComplexNumberMode": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.enableFormattingHotkeys": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.enableQuickTyping": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.failuresPlusRecoverableProblemsSuchAsAMissing": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.fontFamilyLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.formatEquations": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.gradians": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.heightOfThePlotAreaInPixelsAt": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.ignoreHashHideSoSuppressedContentIsRendered": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.information": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.keyboardShortcuts": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.language": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.languageLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.lightDirectionLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.linterMinimumSeverityLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.logLevelLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.mathSettings": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.maximumNumberOfRowsColumnsShownForLarge": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.maxOutputCount": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.maxOutputLinesPerChannelLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.maxPreviewConsoleMessagesLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.maxPreviewSizeMbLabel": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.meshSizeForMapSurfacePlottingInPixels": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.nonMetricUnits": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.numericalPrecision": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.on": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.onlyFailuresCrashAndHangReportsAreAlways": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.plotColorScale": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.plotHeight": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.plotMeshStep": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.plotShadows": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.plotWidth": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.professionalCheckedRendersEquationsInStackedMathForm": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.radians": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.rainbow": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.relativePrecisionForNumericalMethodsSuchAsIntegration": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.rendersPlotsAsSvgScalableSharpAtAny": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.searchSettingsEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.selectsUsOrUkDefinitionsForBareUnit": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.setAHotkeyToOpenThisSetting": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.setAHotkeyToToggleThisSetting": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.settingName": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.showHiddenOutput": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.smoothColorScale": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.smoothColorScaleTransitions": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.solverTolerance": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.starASettingToPinItHere": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.substituteVariables": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.substituteVariableValuesIntoExpressions": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.targetToleranceForTheIterativePcgSolverAnd": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.theHotkeyOpensThisSetting": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.theHotkeyTurnsThisSettingOnAndOff": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.unassigned": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "settings.vectorGraphics": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.verbose": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.widthOfThePlotAreaInPixelsAt": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "settings.zeroSmallMatrixElements": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "toc.loadingHeadingsEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "toc.noHeadingsFoundAddHeadingsToYourDocument": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "toc.orMarkdown": {
       "source": "community",
-      "origin": "e9e35576"
+      "origin": "aca09765"
     },
     "toc.syntax": {
       "source": "community",
-      "origin": "515a0e74"
+      "origin": "aca09765"
     },
     "uiOverrides.checkingWhichControlsStillExistEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "uiOverrides.includesValuesFromHashIncludeLinesAndMacro": {
       "source": "community",
-      "origin": "ae83e4dc"
+      "origin": "aca09765"
     },
     "uiOverrides.noSavedHashUiValuesValuesEnteredInto": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "uiOverrides.noValuesForTheSelectedLines": {
       "source": "community",
-      "origin": "ae83e4dc"
+      "origin": "aca09765"
     },
     "uiOverrides.overrideDefaults": {
       "source": "community",
-      "origin": "c18e7fd9"
+      "origin": "aca09765"
     },
     "uiOverrides.overrideDefaultsN": {
       "source": "community",
-      "origin": "c18e7fd9"
+      "origin": "aca09765"
     },
     "uiOverrides.placeTheCursorOnALineToSee": {
       "source": "community",
-      "origin": "ae83e4dc"
+      "origin": "aca09765"
     },
     "uiOverrides.purgeUnused": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "uiOverrides.revertsDisplayedHashUiOverridesBackToTheir": {
       "source": "community",
-      "origin": "c18e7fd9"
+      "origin": "aca09765"
     },
     "uiOverrides.revertToDefaults": {
       "source": "community",
-      "origin": "c18e7fd9"
+      "origin": "aca09765"
     },
     "uiOverrides.selectedLinesOnly": {
       "source": "community",
-      "origin": "ae83e4dc"
+      "origin": "aca09765"
     },
     "uiOverrides.valuesEnteredIntoTheInputFormClickA": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "uiOverrides.writeHashUiOverridesIntoTheCalcpadceFile": {
       "source": "community",
-      "origin": "18611801"
+      "origin": "aca09765"
     },
     "variables.copyDefinition": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "variables.copyName": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "variables.editCustomSnippet": {
       "source": "community",
-      "origin": "b66ec66e"
+      "origin": "aca09765"
     },
     "variables.loadingVariablesEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "variables.noVariablesFoundOpenACalcpadceDocumentTo": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     },
     "variables.searchVariablesMacrosFunctionsCustomUnitsEllipsis": {
       "source": "community",
-      "origin": "3e486ccf"
+      "origin": "aca09765"
     }
   }
 }
