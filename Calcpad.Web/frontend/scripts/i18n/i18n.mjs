@@ -403,6 +403,14 @@ function importCatalogs() {
         }
 
         const community = readCommunity(locale);
+        let previousCatalog = {};
+        try {
+            previousCatalog = fs.existsSync(catalogFile)
+                ? readCatalog(fs.readFileSync(catalogFile, 'utf8'))
+                : {};
+        } catch {
+            // A malformed generated catalog is reported by the catalog check.
+        }
         let previous = { origins: {}, values: {} };
         try {
             previous = readCommunityProvenance(locale);
@@ -423,8 +431,12 @@ function importCatalogs() {
                 if (typeof value !== 'string' || !value) continue;
                 const hash = valueHash(value);
                 values[id] = hash;
-                if (isOriginHash(previous.origins[id]) && (!hasValueHashes || previous.values[id] === hash)) {
-                    origins[id] = previous.origins[id];
+                const reusable = hasValueHashes
+                    ? previous.values[id] === hash
+                    : previousCatalog[id] === value;
+                const previousOrigin = previous.origins[id];
+                if (isOriginHash(previousOrigin) && previousOrigin !== UNCOMMITTED_ORIGIN && reusable) {
+                    origins[id] = previousOrigin;
                     continue;
                 }
                 const origin = blamed[id];
@@ -821,6 +833,7 @@ function checkProvenance() {
             errors.push(`community/${locale}.provenance.json: ${error.message}`);
         }
         const origins = provenance.origins;
+        const hasValueHashes = Object.keys(provenance.values).length > 0;
         let blamed = {};
         if (originsValid && Object.keys(community.ui ?? {}).length) {
             try {
@@ -843,7 +856,7 @@ function checkProvenance() {
                 errors.push(`community/${locale}.ts: "${id}" has no origin`);
                 continue;
             }
-            if (!isOriginHash(origin)) {
+            if (!isOriginHash(origin) || origin === UNCOMMITTED_ORIGIN) {
                 errors.push(`community/${locale}.provenance.json: "${id}" has an invalid origin "${origin}"`);
                 continue;
             }
@@ -851,9 +864,11 @@ function checkProvenance() {
                 errors.push(`community/${locale}.ts: "${id}" is not committed`);
                 continue;
             }
-            if (provenance.values[id] !== valueHash(value))
+            if (hasValueHashes && provenance.values[id] !== valueHash(value))
                 errors.push(`community/${locale}.provenance.json: "${id}" is stale; run the i18n script`);
         }
+        if (check && originsValid && Object.keys(community.ui ?? {}).length && !hasValueHashes)
+            errors.push(`community/${locale}.provenance.json: missing value hashes; run the i18n script`);
         for (const id of Object.keys(origins)) {
             if (!(id in (community.ui ?? {})))
                 errors.push(`community/${locale}.provenance.json: "${id}" is not in community/${locale}.ts`);
