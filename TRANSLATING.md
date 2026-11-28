@@ -106,13 +106,16 @@ Community overrides of a generated key also set `replaces: "vscode"`.
 
 `scripts/i18n/data/vscode.index.json` is a curated bridge created with the
 initial import.
+It maps English text to VS Code module/key locations and contains no message
+IDs.
 Normal translation work does not edit it.
-Only IDs already listed there reuse a VS Code translation.
+The generator resolves IDs by exact English text in `en.ts`; every matching ID
+reuses the same pack translation.
 A new string without an existing entry is app-specific: add the ID and English
 text to `messages/en.ts`, then add the translation to `community/<locale>.ts`.
 Extending the index is a separate pipeline change.
-It requires locating the real `localize` call at the pinned tag and updating
-both `vscode.index.json` and `en.ts` to the same English text.
+It requires locating the real `localize` call at the pinned tag and adding the
+same English text to `en.ts`.
 It is not required to translate a Calcpad string.
 CI runs `scripts/i18n/check-vscode-english.mjs` to verify every existing entry
 against the pinned source.

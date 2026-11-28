@@ -1,5 +1,5 @@
 // CI-only check: the English text at every vscode.index.json module/key must
-// match the Calcpad English key. Monaco entries come from the installed editor;
+// match a Calcpad English value. Monaco entries come from the installed editor;
 // shared-UI entries are fetched from the pinned VS Code source and cached under
 // node_modules/.cache. No source file is committed.
 import fs from 'node:fs';

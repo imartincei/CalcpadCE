@@ -12,6 +12,8 @@
 - `zh.ts` is generated from `community/zh.ts`; do not edit it directly.
 - The generator reads `scripts/i18n/data/vscode.index.json` (English to VS Code
   module/key) and `vscode.langpack.<locale>.json` (pinned pack subset).
+  The index contains no IDs; its English text is matched against `en.ts`, and
+  every matching ID receives the translation.
   A word can have several pack translations because it appears in different
   modules. Only unique translations are imported; multi-variant keys stay
   English until the community decides. See `TRANSLATING.md`.

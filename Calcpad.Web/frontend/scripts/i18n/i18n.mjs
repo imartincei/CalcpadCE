@@ -277,6 +277,17 @@ function readEnglish() {
     return fs.existsSync(enFile) ? readCatalog(fs.readFileSync(enFile, 'utf8')) : {};
 }
 
+function groupIdsByEnglishText(english) {
+    const byText = new Map();
+    for (const [id, text] of Object.entries(english)) {
+        if (typeof text !== 'string' || !text) continue;
+        const ids = byText.get(text) ?? [];
+        ids.push(id);
+        byText.set(text, ids);
+    }
+    return byText;
+}
+
 function readCommunity(locale) {
     const file = path.join(communityDir, `${locale}.ts`);
     if (!fs.existsSync(file)) return { ui: {}, monaco: {} };
@@ -328,6 +339,7 @@ function importCatalogs() {
     if (!packs.length) return;
     const index = readJson(path.join(dataDir, 'vscode.index.json'));
     const english = readEnglish();
+    const idsByText = groupIdsByEnglishText(english);
     for (const catalogPack of packs) {
         const locale = catalogPack.output;
         const packFile = path.join(dataDir, `vscode.langpack.${locale}.json`);
@@ -343,13 +355,9 @@ function importCatalogs() {
         const skipped = [];
 
         for (const [text, entries] of Object.entries(index.keys ?? {})) {
-            const id = index.ids?.[text];
-            if (!id) {
-                errors.push(`"${text}" has no ID in vscode.index.json`);
-                continue;
-            }
-            if (typeof english[id] !== 'string') {
-                errors.push(`"${id}" is missing from en.ts`);
+            const ids = idsByText.get(text) ?? [];
+            if (!ids.length) {
+                errors.push(`"${text}" has no matching English value in en.ts`);
                 continue;
             }
             const bySource = Object.fromEntries(SOURCES.map(source => [source, new Set()]));
@@ -359,24 +367,26 @@ function importCatalogs() {
             }
             const all = new Set(SOURCES.flatMap(source => [...bySource[source]]));
             if (all.size === 0) {
-                errors.push(`"${text}" (${id}) has no translation in the committed langpack`);
+                errors.push(`"${text}" (${ids.join(', ')}) has no translation in the committed langpack`);
                 continue;
             }
             if (all.size === 1) {
                 const value = [...all][0];
                 const source = SOURCES.find(candidate => bySource[candidate].has(value));
-                if (selected[id] && selected[id].value !== value) {
-                    errors.push(`"${id}" has conflicting VS Code translations`);
-                    continue;
+                for (const id of ids) {
+                    if (selected[id] && selected[id].value !== value) {
+                        errors.push(`"${id}" has conflicting VS Code translations`);
+                        continue;
+                    }
+                    selected[id] = { value, vscodeSource: source };
                 }
-                selected[id] = { value, vscodeSource: source };
                 continue;
             }
             const detail = SOURCES
                 .filter(source => bySource[source].size)
                 .map(source => `${source}: ${[...bySource[source]].join(', ')}`)
                 .join('; ');
-            skipped.push({ english: text, id, detail });
+            skipped.push({ english: text, ids, detail });
         }
 
         const community = readCommunity(locale);
@@ -516,7 +526,7 @@ export default catalog
         );
         if (skipped.length) {
             console.log(`Skipped ${skipped.length} keys with multiple translations:`);
-            for (const item of skipped) console.log(`- ${item.english} (${item.id}; ${item.detail})`);
+            for (const item of skipped) console.log(`- ${item.english} (${item.ids.join(', ')}; ${item.detail})`);
         }
     }
 }
@@ -761,17 +771,12 @@ function checkProvenance() {
     }
 
     const index = readJsonSafe(path.join(dataDir, 'vscode.index.json'));
+    if ('ids' in index)
+        errors.push('vscode.index.json: remove the "ids" map; IDs are resolved from en.ts');
+    const idsByText = groupIdsByEnglishText(english);
     for (const text of Object.keys(index.keys ?? {})) {
-        const id = index.ids?.[text];
-        if (!id) errors.push(`vscode.index.json: "${text}" has no ID`);
-        else if (english[id] !== text)
-            errors.push(`vscode.index.json: "${text}" -> "${id}" does not match en.ts`);
-    }
-    for (const [text, id] of Object.entries(index.ids ?? {})) {
-        if (!(text in (index.keys ?? {})))
-            errors.push(`vscode.index.json: ID "${id}" belongs to unknown English key "${text}"`);
-        if (!english[id])
-            errors.push(`vscode.index.json: ID "${id}" is missing from en.ts`);
+        if (!idsByText.has(text))
+            errors.push(`vscode.index.json: "${text}" has no matching English value in en.ts`);
     }
 
     for (const pack of CATALOG_PACKS) {

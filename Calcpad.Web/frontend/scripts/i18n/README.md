@@ -50,7 +50,7 @@ scripts/i18n/
 ├── check-vscode-english.mjs
 ├── README.md
 └── data/
-    ├── vscode.index.json        English -> ID and VS Code module/key
+    ├── vscode.index.json        English -> VS Code module/key
     └── vscode.langpack.<locale>.json
 ```
 
@@ -78,23 +78,26 @@ English has `"catalog": false` in `locales.json`, so it is not part of
 
 `vscode.index.json` is a lookup bridge, not a second English source.
 The VS Code packs are keyed by `module::key`, so the index maps each English
-text to one message ID and to the module/key locations that contain that text.
-The generator uses those locations to read the pinned pack and write the
-translation under the ID.
+text to the module/key locations that contain that text.
+The generator resolves IDs by the same English text in `en.ts` and writes the
+translation under every matching ID.
 It does not copy the index text back into `en.ts`.
 
 `vscode.index.json` is curated with the pipeline, not with individual
 translations.
+It contains English text and VS Code locations only; it has no message IDs.
 Normal translation work does not edit it.
-Only IDs already listed there reuse a VS Code pack translation.
+Only English texts present in the index reuse a VS Code pack translation.
 Adding an ID to `en.ts` does not create an index entry.
-A new string without an existing entry is app-specific, even when the same
-English text happens to exist in VS Code.
+If the new English text is already indexed, every matching ID reuses that pack
+translation.
+Otherwise the string is app-specific, even if VS Code uses the same English
+word.
 The contributor chooses its ID and English text in `messages/en.ts`, following
 the ID convention, and adds the translation to `community/<locale>.ts`.
 Extending the index is a separate pipeline change: it requires locating the
-real `localize` call at the pinned tag and updating both `vscode.index.json`
-and `en.ts` to the same English text.
+real `localize` call at the pinned tag and adding the same English text to
+`en.ts`.
 It is not required to translate a Calcpad string.
 
 The data flow is:
@@ -111,10 +114,10 @@ vscode.langpack.<locale>.json
 messages/<locale>.ts
 ```
 
-`--check` enforces that the English text of every index entry equals
-`en.ts[id]`.
-A mismatch is an error; the script never picks one side and overwrites the
-other.
+`--check` requires every index text to exist as an English value in `en.ts`.
+A missing text is an error; the script never adds it to `en.ts`.
+Multiple IDs may share the same English text; all of them receive the
+translation.
 The runtime does not load the index: `src/i18n/index.ts` imports `en.ts` and
 the locale catalogs, and `fallbackLocale: 'en'` resolves missing IDs.
 
@@ -141,16 +144,19 @@ the locale catalogs, and `fallbackLocale: 'en'` resolves missing IDs.
 - Generated catalogs are overwritten by the script; edit
   `community/<locale>.ts` instead.
 - The VS Code pack is keyed by `module::key`, not by English text.
-  `vscode.index.json` is the English bridge.
+  `vscode.index.json` is the English bridge and contains no message IDs.
   Every index entry must point at a real `localize` call with the same English
   text in VS Code at the pinned tag.
 - `messages/en.ts` is the hand-edited English source.
-  `vscode.index.json` must match its text; a mismatch fails `--check` and is
-  never resolved by rewriting either file.
+  Every index text must match an English value in `en.ts`; a missing text fails
+  `--check` and is never added automatically.
 - Do not edit `vscode.index.json` as part of normal translation work.
-  Only IDs already in the index reuse the pack; new app strings go through
+  Only indexed English texts reuse the pack; new app strings go through
   `messages/en.ts` and `community/<locale>.ts`.
   Extending the index is a separate pipeline change.
+- An indexed English text may match several IDs; all of them reuse the pack
+  translation.
+  Add a community override when one context needs different wording.
 - A word can have several translations across modules.
   Only keys with one unique translation are imported; the rest stay English
   until the community decides.
