@@ -439,6 +439,15 @@ function apiAuthHeaders(): Record<string, string> {
     return sharedApiClient?.authHeaders() ?? {};
 }
 
+/** Headers for direct API requests that bypass the shared client. */
+function apiHeaders(): Record<string, string> {
+    return {
+        'Content-Type': 'application/json',
+        'Accept-Language': getUiLocale(),
+        ...apiAuthHeaders(),
+    };
+}
+
 const PREVIEW_BUSY_DELAY_MS = 400;
 
 /**
@@ -1116,7 +1125,7 @@ async function renderPreviewContent(panel: vscode.WebviewPanel, content: string,
             try {
                 return await fetch(`${apiBaseUrl}${endpoint}`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+                    headers: apiHeaders(),
                     body: requestBody,
                     signal: combineSignals(AbortSignal.timeout(10000), signal),
                 });
@@ -1315,7 +1324,7 @@ async function renderForExport(
     // path. Unkeyed: an export is an explicit one-off action, never superseded by a later one.
     const runRequest = (signal: AbortSignal) => fetch(`${apiBaseUrl}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+        headers: apiHeaders(),
         body: JSON.stringify({
             content: documentContent,
             settings: settings,
@@ -1367,7 +1376,7 @@ async function generatePdfToFile(
     // Step 2: Generate PDF from HTML
     const pdfResponse = await fetch(`${apiBaseUrl}/api/calcpad/pdf`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+        headers: apiHeaders(),
         body: JSON.stringify({
             html: html,
             options: getPdfSettings(documentContent, sourceFileUri)

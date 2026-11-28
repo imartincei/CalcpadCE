@@ -525,16 +525,16 @@
               <optgroup v-if="darkThemes.length" :label="t('settings.dark')">
                 <option
                   v-for="t in darkThemes"
-                  :key="t.label"
+                  :key="t.id"
                   :value="t.label"
-                >{{ tt(t.label) }}</option>
+                >{{ themeLabel(t) }}</option>
               </optgroup>
               <optgroup v-if="lightThemes.length" :label="t('settings.light')">
                 <option
                   v-for="t in lightThemes"
-                  :key="t.label"
+                  :key="t.id"
                   :value="t.label"
-                >{{ tt(t.label) }}</option>
+                >{{ themeLabel(t) }}</option>
               </optgroup>
             </select>
           </SettingRow>
@@ -975,6 +975,12 @@ const availableThemes = ref<ThemeInfo[]>(props.initialAvailableThemes)
 const darkThemes = computed(() => availableThemes.value.filter(t => t.kind === 'dark'))
 const lightThemes = computed(() => availableThemes.value.filter(t => t.kind === 'light'))
 const knownThemeLabels = computed(() => new Set(availableThemes.value.map(t => t.label)))
+
+function themeLabel(theme: ThemeInfo): string {
+  if (theme.id === 'calcpad-dark') return t('settings.dark')
+  if (theme.id === 'calcpad-light') return t('settings.light')
+  return theme.label
+}
 const userFontOptions = computed(() =>
   availableFonts.value.filter(f => f && f !== 'JuliaMono')
 )
