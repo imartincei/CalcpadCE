@@ -67,7 +67,9 @@ const localeMatches = localeConfig.locales.map(locale => ({
 
 const MONACO_NLS_MODULE = `const __calcpadMaps = ${JSON.stringify(monacoNls)};
 const __calcpadLocales = ${JSON.stringify(localeMatches)};
-const __calcpadTraditional = /(?:^|-)hant(?:-|$)|(?:^|-)(?:tw|hk|mo)(?:-|$)/;
+const __calcpadSimplified = /(?:^|-)hans(?:-|$)/;
+const __calcpadTraditional = /(?:^|-)hant(?:-|$)/;
+const __calcpadTraditionalRegion = /(?:^|-)(?:tw|hk|mo)(?:-|$)/;
 let __calcpadResolved;
 const __calcpadEnglishById = Object.create(null);
 const __calcpadEnglishIndex = new Map();
@@ -81,7 +83,10 @@ function __calcpadMatch(tag) {
             if (alias.toLowerCase() === n) return locale.tag;
     }
     const language = n.split('-')[0];
-    if (language === 'zh') return __calcpadTraditional.test(n) ? 'zh-Hant' : 'zh';
+    if (language === 'zh')
+        return __calcpadTraditional.test(n) || (!__calcpadSimplified.test(n) && __calcpadTraditionalRegion.test(n))
+            ? 'zh-Hant'
+            : 'zh';
     if (language === 'pt') return n === 'pt-br' || n.startsWith('pt-br-') ? 'pt-BR' : null;
     const fallback = __calcpadLocales.find(locale => locale.languageFallback && locale.tag.toLowerCase() === language);
     return fallback ? fallback.tag : null;
@@ -92,8 +97,8 @@ function __calcpadLocale() {
     try { tag = localStorage.getItem('calcpad.locale'); } catch {}
     if (tag && tag !== 'auto') __calcpadResolved = __calcpadMatch(tag);
     if (!__calcpadResolved && typeof window !== 'undefined') {
-        __calcpadResolved = __calcpadMatch(window.__CALCPAD_CURRENT_CULTURE__)
-            || __calcpadMatch(window.__CALCPAD_HOST_LOCALE__);
+        __calcpadResolved = __calcpadMatch(window.__CALCPAD_HOST_LOCALE__)
+            || __calcpadMatch(window.__CALCPAD_CURRENT_CULTURE__);
     }
     if (!__calcpadResolved && typeof navigator !== 'undefined') {
         for (const tag of [...(navigator.languages || []), navigator.language]) {

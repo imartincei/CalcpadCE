@@ -2,8 +2,8 @@
  * UI translations for the shared CalcpadCE frontend.
  *
  * Keys are stable message IDs; English lives in messages/en.ts, so a missing
- * translation falls back to English. "auto" follows the current culture, then
- * the host language; a manual choice overrides both.
+ * translation falls back to English. "auto" follows the host language, then
+ * the current culture, then the browser list; a manual choice overrides all.
  */
 import { createI18n, type I18n } from 'vue-i18n'
 import cs from './messages/cs'
@@ -60,9 +60,10 @@ export function matchLocale(tag: string): CalcpadLocale | null {
     }
     const language = normalized.split('-')[0]
     if (language === 'zh') {
-        // Unlisted Chinese variants default to Simplified; Traditional regions do not.
+        // Unlisted Chinese variants default to Simplified; an explicit script wins over region.
+        const simplified = /(?:^|-)hans(?:-|$)/.test(normalized)
         const traditional = /(?:^|-)hant(?:-|$)/.test(normalized)
-            || /(?:^|-)(?:tw|hk|mo)(?:-|$)/.test(normalized)
+            || (!simplified && /(?:^|-)(?:tw|hk|mo)(?:-|$)/.test(normalized))
         return traditional ? 'zh-Hant' : 'zh'
     }
     if (language === 'pt') {
@@ -84,9 +85,12 @@ export function resolveLocale(setting: LocaleSetting, fallbackTag?: string): Cal
     if (setting !== 'auto') return setting
     let tags: string[]
     if (fallbackTag) tags = [fallbackTag]
-    else if (currentCulture) tags = [currentCulture]
-    else if (hostLocale) tags = [hostLocale]
-    else tags = browserLocaleTags()
+    else {
+        tags = []
+        if (hostLocale) tags.push(hostLocale)
+        if (currentCulture && currentCulture !== hostLocale) tags.push(currentCulture)
+        if (!tags.length) tags = browserLocaleTags()
+    }
     for (const tag of tags) {
         const locale = matchLocale(tag)
         if (locale) return locale

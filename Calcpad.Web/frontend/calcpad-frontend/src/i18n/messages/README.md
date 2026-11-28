@@ -25,7 +25,7 @@
 - Native Tauri menu labels live in the same catalogs; `i18n/menu.ts` lists the
   IDs and filters untranslated entries.
 - `common.auto` is the Auto option for locale selection.
-  It resolves the current culture first, then the host language, then the
+  It resolves the host language first, then the current culture, then the
   browser list; a culture without a catalog falls back to English.
 - Do not edit generated catalogs, provenance, or Monaco maps by hand.
 

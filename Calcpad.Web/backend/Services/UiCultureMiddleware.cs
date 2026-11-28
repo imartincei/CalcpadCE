@@ -103,10 +103,11 @@ namespace Calcpad.Server.Services
             var lower = normalized.ToLowerInvariant();
             if (lower == "zh" || lower.StartsWith("zh-", StringComparison.Ordinal))
             {
+                var simplified = lower.Contains("-hans", StringComparison.Ordinal);
                 var traditional = lower.Contains("-hant", StringComparison.Ordinal)
-                    || lower.Contains("-tw", StringComparison.Ordinal)
-                    || lower.Contains("-hk", StringComparison.Ordinal)
-                    || lower.Contains("-mo", StringComparison.Ordinal);
+                    || (!simplified && (lower.Contains("-tw", StringComparison.Ordinal)
+                        || lower.Contains("-hk", StringComparison.Ordinal)
+                        || lower.Contains("-mo", StringComparison.Ordinal)));
                 return CultureInfo.GetCultureInfo(traditional ? "zh-Hant" : "zh");
             }
             // Bare "pt" is ambiguous (Portugal vs Brazil); require an explicit pt-BR tag.
