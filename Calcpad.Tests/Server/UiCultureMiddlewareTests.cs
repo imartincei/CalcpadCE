@@ -33,6 +33,11 @@ public class UiCultureMiddlewareTests
     [InlineData("tr-TR", "tr")]
     [InlineData("pt-PT, pt-BR;q=0.9", "pt-BR")]
     [InlineData("fr-FR, pt-BR;q=0.9", "fr")]
+    [InlineData("fr-FR;q=0.1, pt-BR;q=1", "pt-BR")]
+    [InlineData("fr;q=0, pt-BR;q=1", "pt-BR")]
+    [InlineData("de;q=0.2, fr;q=0.9", "fr")]
+    [InlineData("pt-BR;q=0.5, fr;q=0.5", "pt-BR")]
+    [InlineData("pt-BR;Q=0.4, fr;q=0.8", "fr")]
     public void Match_SelectsSupportedLocale(string header, string expected)
     {
         Assert.Equal(expected, UiCultureMiddleware.Match(header)?.Name);
@@ -45,6 +50,8 @@ public class UiCultureMiddlewareTests
     [InlineData("pt-PT")]
     [InlineData("qps-ploc")]
     [InlineData("pt-PT, qps-ploc")]
+    [InlineData("fr;q=0, pt-BR;q=0")]
+    [InlineData("fr;q=0, *;q=1")]
     public void Match_LeavesAmbiguousOrUnsupportedTagsUnset(string header)
     {
         Assert.Null(UiCultureMiddleware.Match(header));
