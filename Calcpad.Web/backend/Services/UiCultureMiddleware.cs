@@ -40,7 +40,7 @@ namespace Calcpad.Server.Services
                 .Select((part, index) =>
                 {
                     var pieces = part.Split(';', StringSplitOptions.TrimEntries);
-                    return (Tag: pieces[0].Trim(), Quality: ParseQuality(pieces), Index: index);
+                    return (Tag: pieces[0].Trim(), Quality: TryParseQuality(pieces, out var quality) ? quality : 0, Index: index);
                 })
                 .Where(candidate => candidate.Quality > 0)
                 .OrderByDescending(candidate => candidate.Quality)
@@ -54,16 +54,46 @@ namespace Calcpad.Server.Services
             return null;
         }
 
-        private static double ParseQuality(string[] pieces)
+        private static bool TryParseQuality(string[] pieces, out double quality)
         {
+            quality = 1;
             for (var index = 1; index < pieces.Length; index++)
             {
                 var parameter = pieces[index];
-                if (parameter.StartsWith("q=", StringComparison.OrdinalIgnoreCase)
-                    && double.TryParse(parameter[2..], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var quality))
-                    return Math.Clamp(quality, 0, 1);
+                var separator = parameter.IndexOf('=');
+                if (separator < 0)
+                {
+                    if (!parameter.Equals("q", StringComparison.OrdinalIgnoreCase)) continue;
+                    quality = 0;
+                    return false;
+                }
+                var name = parameter[..separator].Trim();
+                if (!name.Equals("q", StringComparison.OrdinalIgnoreCase)) continue;
+                return TryParseQValue(parameter[(separator + 1)..].Trim(), out quality);
             }
-            return 1;
+            return true;
+        }
+
+        private static bool TryParseQValue(string value, out double quality)
+        {
+            quality = 0;
+            var separator = value.IndexOf('.');
+            var whole = separator < 0 ? value : value[..separator];
+            var fraction = separator < 0 ? string.Empty : value[(separator + 1)..];
+            if (whole is not ("0" or "1") || fraction.Length > 3)
+                return false;
+            foreach (var digit in fraction)
+                if (digit is < '0' or > '9')
+                    return false;
+            if (whole == "1")
+            {
+                if (fraction.Any(digit => digit != '0'))
+                    return false;
+                quality = 1;
+                return true;
+            }
+            quality = fraction.Length == 0 ? 0 : double.Parse("0." + fraction, CultureInfo.InvariantCulture);
+            return true;
         }
 
         private static CultureInfo? MatchTag(string tag)
