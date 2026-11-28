@@ -134,8 +134,9 @@ the locale catalogs, and `fallbackLocale: 'en'` resolves missing IDs.
 - `calcpad-frontend/src/i18n/community/<locale>.ts` is the human-editable
   community source. Its `ui` and `monaco` sections are merged into the generated
   catalogs and maps.
-- `community/<locale>.provenance.json` is generated: missing origins come from
-  `git blame` on the community `.ts` file.
+- `community/<locale>.provenance.json` is generated: origins come from `git blame`
+  on the community `.ts` file, while unchanged values keep their previous origin
+  and author across squash or rebase. The sidecar also stores a hash per value.
 - `zh` is `"catalog": true`; its shared UI catalog combines the VS Code pack
   with the community file.
   Its Monaco map still comes from `vscode-language-pack-zh-hans`.

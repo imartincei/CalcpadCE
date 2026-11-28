@@ -16,6 +16,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -298,10 +299,15 @@ function readCommunity(locale) {
     return { ui: data.ui ?? {}, monaco: data.monaco ?? {} };
 }
 
-function readCommunityOrigins(locale) {
+function readCommunityProvenance(locale) {
     const file = path.join(communityDir, `${locale}.provenance.json`);
-    if (!fs.existsSync(file)) return {};
-    return readJson(file).ui ?? {};
+    if (!fs.existsSync(file)) return { origins: {}, values: {} };
+    const data = readJson(file);
+    return { origins: data.ui ?? {}, values: data.values ?? {} };
+}
+
+function valueHash(value) {
+    return createHash('sha256').update(value).digest('hex');
 }
 
 function blameCommunity(locale) {
@@ -330,30 +336,6 @@ function blameCommunity(locale) {
 
 function isOriginHash(value) {
     return typeof value === 'string' && ORIGIN_HASH.test(value);
-}
-
-function originState(commit) {
-    try {
-        execFileSync('git', ['rev-parse', '--verify', '--quiet', `${commit}^{commit}`], {
-            cwd: frontendRoot,
-            stdio: 'ignore',
-        });
-    } catch (error) {
-        // rev-parse --verify exits 1 for an unknown object; other codes are git failures.
-        if (error.status === 1) return 'unavailable';
-        throw error;
-    }
-    try {
-        execFileSync('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], {
-            cwd: frontendRoot,
-            stdio: 'ignore',
-        });
-        return 'ancestor';
-    } catch (error) {
-        // merge-base --is-ancestor exits 1 when the commit is not an ancestor.
-        if (error.status === 1) return 'rewritten';
-        throw error;
-    }
 }
 
 function gitMetadata(commit) {
@@ -421,7 +403,15 @@ function importCatalogs() {
         }
 
         const community = readCommunity(locale);
+        let previous = { origins: {}, values: {} };
+        try {
+            previous = readCommunityProvenance(locale);
+        } catch {
+            // A malformed sidecar is reported by the provenance check; regenerate it.
+        }
+        const hasValueHashes = Object.keys(previous.values).length > 0;
         const origins = {};
+        const values = {};
         if (Object.keys(community.ui).length) {
             let blamed = {};
             try {
@@ -429,7 +419,14 @@ function importCatalogs() {
             } catch (error) {
                 errors.push(`community/${locale}.ts: commit the file before running the i18n script (${error.message})`);
             }
-            for (const id of Object.keys(community.ui)) {
+            for (const [id, value] of Object.entries(community.ui)) {
+                if (typeof value !== 'string' || !value) continue;
+                const hash = valueHash(value);
+                values[id] = hash;
+                if (isOriginHash(previous.origins[id]) && (!hasValueHashes || previous.values[id] === hash)) {
+                    origins[id] = previous.origins[id];
+                    continue;
+                }
                 const origin = blamed[id];
                 if (!origin || origin === UNCOMMITTED_ORIGIN) {
                     errors.push(`community "${id}" has no origin; commit community/${locale}.ts first`);
@@ -511,7 +508,10 @@ export default catalog
         const sortedOrigins = Object.fromEntries(
             Object.entries(origins).sort(([a], [b]) => a.localeCompare(b, 'en')),
         );
-        const sidecarText = JSON.stringify({ ui: sortedOrigins }, null, 2) + '\n';
+        const sortedValues = Object.fromEntries(
+            Object.entries(values).sort(([a], [b]) => a.localeCompare(b, 'en')),
+        );
+        const sidecarText = JSON.stringify({ ui: sortedOrigins, values: sortedValues }, null, 2) + '\n';
         const sidecarFile = path.join(communityDir, `${locale}.provenance.json`);
         const provenance = {
             locale,
@@ -812,26 +812,15 @@ function checkProvenance() {
             errors.push(`${path.relative(frontendRoot, communityFile)}: ${error.message}`);
             continue;
         }
-        let origins = {};
+        let provenance = { origins: {}, values: {} };
         let originsValid = true;
         try {
-            origins = readCommunityOrigins(locale);
+            provenance = readCommunityProvenance(locale);
         } catch (error) {
             originsValid = false;
             errors.push(`community/${locale}.provenance.json: ${error.message}`);
         }
-        const originStates = new Map();
-        const reportedOrigins = new Set();
-        const stateOf = origin => {
-            if (!originStates.has(origin)) {
-                try {
-                    originStates.set(origin, { state: originState(origin) });
-                } catch (error) {
-                    originStates.set(origin, { error });
-                }
-            }
-            return originStates.get(origin);
-        };
+        const origins = provenance.origins;
         let blamed = {};
         if (originsValid && Object.keys(community.ui ?? {}).length) {
             try {
@@ -844,6 +833,11 @@ function checkProvenance() {
             if (!english[id])
                 errors.push(`community/${locale}.ts: "${id}" is missing from en.ts`);
             if (!originsValid) continue;
+            const value = community.ui[id];
+            if (typeof value !== 'string' || !value) {
+                errors.push(`community/${locale}.ts: "${id}" has an empty value`);
+                continue;
+            }
             const origin = origins[id];
             if (!origin) {
                 errors.push(`community/${locale}.ts: "${id}" has no origin`);
@@ -853,26 +847,20 @@ function checkProvenance() {
                 errors.push(`community/${locale}.provenance.json: "${id}" has an invalid origin "${origin}"`);
                 continue;
             }
-            const current = blamed[id];
-            if (current === UNCOMMITTED_ORIGIN) {
+            if (blamed[id] === UNCOMMITTED_ORIGIN) {
                 errors.push(`community/${locale}.ts: "${id}" is not committed`);
                 continue;
             }
-            const info = stateOf(origin);
-            if (info.error) {
-                if (!reportedOrigins.has(origin)) {
-                    reportedOrigins.add(origin);
-                    errors.push(`community/${locale}.provenance.json: origin "${origin}": ${info.error.message}`);
-                }
-            } else if (info.state === 'unavailable') {
-                // Squash/rebase can leave the recorded commit unreachable in a clean clone.
-                continue;
-            } else if (info.state === 'ancestor' && current && origin !== current)
+            if (provenance.values[id] !== valueHash(value))
                 errors.push(`community/${locale}.provenance.json: "${id}" is stale; run the i18n script`);
         }
         for (const id of Object.keys(origins)) {
             if (!(id in (community.ui ?? {})))
                 errors.push(`community/${locale}.provenance.json: "${id}" is not in community/${locale}.ts`);
+        }
+        for (const id of Object.keys(provenance.values)) {
+            if (!(id in (community.ui ?? {})))
+                errors.push(`community/${locale}.provenance.json: value hash "${id}" is not in community/${locale}.ts`);
         }
         for (const [id, value] of Object.entries(community.monaco ?? {})) {
             if (!id.includes('::'))

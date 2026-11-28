@@ -7,8 +7,9 @@
 - `../locales.json` is the locale registry; the script generates
   `../locales.generated.ts` from it.
 - `community/<locale>.ts` is the human-editable source, with `ui` and `monaco`
-  sections. The generator merges it with the pinned pack, derives missing
-  origins with `git blame`, and marks overrides with `replaces: "vscode"`.
+  sections. The generator merges it with the pinned pack, preserves origins for
+  unchanged values, derives new origins with `git blame`, and marks overrides
+  with `replaces: "vscode"`.
 - `zh.ts` is generated from `community/zh.ts`; do not edit it directly.
 - The generator reads `scripts/i18n/data/vscode.index.json` (English to VS Code
   module/key) and `vscode.langpack.<locale>.json` (pinned pack subset).

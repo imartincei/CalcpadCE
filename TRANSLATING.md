@@ -25,7 +25,8 @@ A `vscode` entry also records `vscodeSource`: `vscode-monaco` or `vscode-shared-
   `locales.json` next to it lists the tags, endonyms, aliases, and pack folders.
   Each locale catalog has its own `provenance.<locale>.json`; every key has an
   explicit entry and there is no blanket default.
-  `origins` records the commit, author and date that last changed the string.
+  `origins` records the commit, author and date that last changed the translation value.
+  A squash or rebase does not reassign unchanged translations to the person who rewrote history.
 - **Native menu:** the same shared catalogs.
   `Calcpad.Web/frontend/calcpad-frontend/src/i18n/menu.ts` lists the keys the Rust menu uses.
 - **Monaco:** `Calcpad.Web/frontend/calcpad-web/src/editor/monaco-nls/SOURCES.json`.
@@ -52,10 +53,20 @@ A `vscode` entry also records `vscodeSource`: `vscode-monaco` or `vscode-shared-
 }
 ```
 
-`origin` for a community key is the short commit that last changed the line, as reported by `git blame`.
+`origin` for a community key is the short commit that last changed the translation value, as reported by `git blame`.
 A `vscode` entry uses the pack pin in `sources`, records `vscodeSource`, and does not need a commit origin.
-After a squash or rebase, the recorded commit may no longer be an ancestor of `HEAD`, or may not exist in a clean clone.
-A well-formed origin that cannot be resolved is tolerated and its exact comparison is skipped; the next generator run records the current history.
+
+The community sidecar stores both `ui` (the origin per key) and `values` (a SHA-256 of the translation value):
+
+```json
+{
+  "ui": { "common.open": "3e486ccf" },
+  "values": { "common.open": "<sha256>" }
+}
+```
+
+When the value hash is unchanged, the generator keeps the previous origin and author, even if a squash or rebase rewrote the commit.
+When the value changes, the next generation records the current blame commit.
 A malformed origin still fails the check.
 
 ## Automatic locale
