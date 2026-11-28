@@ -83,6 +83,20 @@ The generator uses those locations to read the pinned pack and write the
 translation under the ID.
 It does not copy the index text back into `en.ts`.
 
+`vscode.index.json` is curated with the pipeline, not with individual
+translations.
+Normal translation work does not edit it.
+Only IDs already listed there reuse a VS Code pack translation.
+Adding an ID to `en.ts` does not create an index entry.
+A new string without an existing entry is app-specific, even when the same
+English text happens to exist in VS Code.
+The contributor chooses its ID and English text in `messages/en.ts`, following
+the ID convention, and adds the translation to `community/<locale>.ts`.
+Extending the index is a separate pipeline change: it requires locating the
+real `localize` call at the pinned tag and updating both `vscode.index.json`
+and `en.ts` to the same English text.
+It is not required to translate a Calcpad string.
+
 The data flow is:
 
 ```text
@@ -133,6 +147,10 @@ the locale catalogs, and `fallbackLocale: 'en'` resolves missing IDs.
 - `messages/en.ts` is the hand-edited English source.
   `vscode.index.json` must match its text; a mismatch fails `--check` and is
   never resolved by rewriting either file.
+- Do not edit `vscode.index.json` as part of normal translation work.
+  Only IDs already in the index reuse the pack; new app strings go through
+  `messages/en.ts` and `community/<locale>.ts`.
+  Extending the index is a separate pipeline change.
 - A word can have several translations across modules.
   Only keys with one unique translation are imported; the rest stay English
   until the community decides.

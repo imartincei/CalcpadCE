@@ -102,24 +102,20 @@ The mechanical path is: add the ID and translation to
 `community/<locale>.ts`, commit that file, then run the script.
 Community overrides of a generated key also set `replaces: "vscode"`.
 
-### Adding a shared UI term
+### Shared UI terms
 
-A Calcpad UI string may reuse a VS Code translation only when VS Code has the
-same English text at the pinned tag.
-CI runs `scripts/i18n/check-vscode-english.mjs` to verify that English text:
-Monaco entries against the installed editor, and shared-UI entries against the
-pinned VS Code source, cached under `node_modules/.cache`.
-No English source file is committed.
-
-1. Find the `localize` call in VS Code at that tag and note its module and key.
-2. Add the English text to `scripts/i18n/data/vscode.index.json` with that
-   `module` and `key`.
-3. Run `node scripts/i18n/i18n.mjs --locale=<tag>`. It copies the pinned
-   translation into the subset, then regenerates the catalog and manifest.
-   Never edit the subset by hand.
-
-A Calcpad-only string with no matching VS Code text stays English unless a
-reviewed community entry is added.
+`scripts/i18n/data/vscode.index.json` is a curated bridge created with the
+initial import.
+Normal translation work does not edit it.
+Only IDs already listed there reuse a VS Code translation.
+A new string without an existing entry is app-specific: add the ID and English
+text to `messages/en.ts`, then add the translation to `community/<locale>.ts`.
+Extending the index is a separate pipeline change.
+It requires locating the real `localize` call at the pinned tag and updating
+both `vscode.index.json` and `en.ts` to the same English text.
+It is not required to translate a Calcpad string.
+CI runs `scripts/i18n/check-vscode-english.mjs` to verify every existing entry
+against the pinned source.
 
 ### Why one English word can have several translations
 
