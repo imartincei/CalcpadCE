@@ -657,6 +657,7 @@ import {
 } from 'calcpad-frontend'
 import type { ResultMode, WorkspaceLayout } from './services/workspace-state'
 import { navigationDirection } from './editor/navigation-history'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 const { t } = useI18n()
 
@@ -2397,7 +2398,6 @@ onMounted(async () => {
   document.addEventListener('keydown', onDocumentInteractionForTabMenu)
   window.addEventListener('message', onPreviewWindowMessage)
   if (props.isDesktop) {
-    const { getCurrentWindow } = await import('@tauri-apps/api/window')
     unlistenFileDrag = await getCurrentWindow().onDragDropEvent(({ payload }) => {
       if (payload.type === 'enter') {
         draggedFileNames.value = payload.paths.filter(path => /\.cpdz?$/i.test(path)).map(pathBasename)
