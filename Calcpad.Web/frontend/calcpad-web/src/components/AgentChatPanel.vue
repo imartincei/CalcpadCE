@@ -1,5 +1,5 @@
 <template>
-  <aside class="agent-panel" :aria-label="t('{name} chat', { name: providerName() })">
+  <aside class="agent-panel" :aria-label="t('{name} chat', { name: providerName() })" @contextmenu.prevent>
     <header class="agent-header">
       <div class="agent-brand">
         <span class="agent-logo" aria-hidden="true">

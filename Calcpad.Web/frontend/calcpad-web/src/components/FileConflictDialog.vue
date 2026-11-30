@@ -23,6 +23,7 @@ import * as monaco from 'monaco-editor'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FileConflictChoice } from '../services/file-change-tracker'
+import { disposeDiffEditor } from '../editor/diff-editor'
 
 const props = defineProps<{
   title: string
@@ -68,7 +69,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown, true)
-  diffEditor?.dispose()
+  if (diffEditor) disposeDiffEditor(diffEditor)
   for (const m of models) m.dispose()
 })
 </script>
