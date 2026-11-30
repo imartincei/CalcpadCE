@@ -1,3 +1,6 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { NavigationHistory, type NavigationDirection, type NavigationLocation } from '../editor/navigation-history';
 
 export interface NavigationHistoryClient {
@@ -39,9 +42,6 @@ export function createBrowserNavigationHistory({ confirm, restore }: NavigationC
 }
 
 export async function createDesktopNavigationHistory({ confirm, restore }: NavigationCallbacks): Promise<NavigationHistoryClient> {
-    const [{ invoke }, { listen }, { getCurrentWindow }] = await Promise.all([
-        import('@tauri-apps/api/core'), import('@tauri-apps/api/event'), import('@tauri-apps/api/window'),
-    ]);
     let updates = Promise.resolve();
     const send = (command: string, args: Record<string, unknown>) =>
         updates = updates.then(() => invoke<void>(command, args));

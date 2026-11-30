@@ -1,4 +1,7 @@
 import { reactive } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
+import { emit, listen } from '@tauri-apps/api/event';
+import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window';
 import { applyEdit, findDoc, materialize, prepareEdit, runEditorTool, STALE_NOTE, type AgentEditorContext, type DocRef, type PreparedEdit, type ProposedEdit, type ReadLog } from './agent-tools';
 
 export type ApprovalState = 'pending' | 'allowed' | 'denied' | 'expired';
@@ -298,11 +301,6 @@ function readLog(conversationId: string): ReadLog {
     return log;
 }
 
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    const { invoke } = await import('@tauri-apps/api/core');
-    return invoke<T>(cmd, args);
-}
-
 function errorText(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
@@ -337,8 +335,7 @@ const closedIds = new Set<string>();
 const syncedState = new Map<string, string>();
 
 function broadcast(message: SyncMessage): void {
-    void import('@tauri-apps/api/event')
-        .then(({ emit }) => emit(SYNC_EVENT, { source: windowLabel, ...message }))
+    emit(SYNC_EVENT, { source: windowLabel, ...message })
         .catch(() => { /* other windows just won't sync */ });
 }
 
@@ -889,10 +886,6 @@ export async function resolveEdit(accept: boolean): Promise<void> {
 
 function ensureListening(): Promise<void> {
     listening ??= (async () => {
-        const [{ listen }, { getCurrentWindow }] = await Promise.all([
-            import('@tauri-apps/api/event'),
-            import('@tauri-apps/api/window'),
-        ]);
         const target = getCurrentWindow().label;
         windowLabel = target;
         await listen<{ conversation: string; event: AgentEvent }>('agent-event', e => {
@@ -1263,7 +1256,6 @@ const docWaiters = new Map<string, (response: DocResponse) => void>();
 
 /** Runs `op` in the other window that has the worksheet open; null when none has. */
 async function inOtherWindow(change: ChangeRecord, op: DocRequest['op'], target?: string): Promise<DocResponse | null> {
-    const [{ emit }, { getAllWindows }] = await Promise.all([import('@tauri-apps/api/event'), import('@tauri-apps/api/window')]);
     const others = (await getAllWindows()).filter(w => w.label !== windowLabel).length;
     if (!others) return null;
     const id = crypto.randomUUID();
@@ -1287,7 +1279,7 @@ async function inOtherWindow(change: ChangeRecord, op: DocRequest['op'], target?
 function onDocRequest(request: DocRequest): void {
     if (request.source === windowLabel || (request.window && request.window !== windowLabel)) return;
     const reply = (response: Omit<DocResponse, 'id'>) => {
-        void import('@tauri-apps/api/event').then(({ emit }) => emit(DOC_RESPONSE_EVENT, { id: request.id, ...response }));
+        void emit(DOC_RESPONSE_EVENT, { id: request.id, ...response });
     };
     let doc = null;
     if (editorContext) {

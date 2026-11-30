@@ -1,4 +1,5 @@
 import * as monaco from 'monaco-editor';
+import { emit as send, listen } from '@tauri-apps/api/event';
 import { documentDirty, documentPath, reloadDocument, replaceDocumentText } from '../tabs/tab-manager';
 
 /** Keeps every open copy of a file, in any window, on the same text and saved state. */
@@ -143,7 +144,6 @@ export async function startDocSync(windowLabel: string, syncDeps: DocSyncDeps): 
     deps = syncDeps;
     for (const model of monaco.editor.getModels()) watch(model);
     monaco.editor.onDidCreateModel(watch);
-    const { emit: send, listen } = await import('@tauri-apps/api/event');
     emit = message => {
         void send(EVENT, { source: label, ...message }).catch(() => { /* other windows just won't sync */ });
     };
