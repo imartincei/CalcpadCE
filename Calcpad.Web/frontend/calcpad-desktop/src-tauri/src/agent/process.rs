@@ -105,15 +105,15 @@ impl Link {
 
     /// Asks the user to approve a tool call in the chat panel; true when allowed.
     pub async fn approve(&self, tool_name: &str, input: Value) -> bool {
-        let answer = super::request_window(
-            &self.app,
-            self.key.clone(),
-            "approve_tool",
-            json!({"tool_name": tool_name, "input": input}),
-            None,
-        )
-        .await;
+        let answer = self
+            .permission(json!({"tool_name": tool_name, "input": input}))
+            .await;
         matches!(answer, Ok(v) if v["behavior"] == "allow")
+    }
+
+    /// The chat panel's raw answer to a tool call: `{behavior, updatedInput | message}`.
+    pub async fn permission(&self, args: Value) -> Result<Value, String> {
+        super::request_window(&self.app, self.key.clone(), "approve_tool", args, None).await
     }
 
     /// Asks the user questions in the chat panel; answers keyed by question text, or None if skipped.

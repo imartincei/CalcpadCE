@@ -7,7 +7,7 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 
 use super::harness::{Launch, RESTRICTED_PROMPT, SYSTEM_PROMPT};
-use super::mcp::{auto_approved_tools, APPROVAL_TOOL, SERVER_NAME};
+use super::mcp::{auto_approved_tools, SERVER_NAME};
 use super::process::{self, truncate, Link};
 use super::{AgentBackend, AgentEvent, StartOptions};
 
@@ -82,8 +82,9 @@ pub fn build_args(options: &StartOptions, mcp_config: &Path) -> Vec<String> {
     .collect();
     args.push("--mcp-config".into());
     args.push(mcp_config.to_string_lossy().into_owned());
+    // Over MCP, Claude Code times out prompts the user leaves unanswered.
     args.push("--permission-prompt-tool".into());
-    args.push(format!("mcp__{SERVER_NAME}__{APPROVAL_TOOL}"));
+    args.push("stdio".into());
     args.push("--allowedTools".into());
     args.push(
         auto_approved_tools()
@@ -229,11 +230,37 @@ pub fn map_line(line: &Value) -> Vec<AgentEvent> {
     }
 }
 
+fn is_permission_request(line: &Value) -> bool {
+    line["type"] == "control_request" && line["request"]["subtype"] == "can_use_tool"
+}
+
+/// Asks the chat panel about a `can_use_tool` request and writes back its answer.
+fn answer_permission(link: &Arc<Link>, line: &Value) {
+    let request_id = line["request_id"].clone();
+    let request = &line["request"];
+    let args = json!({
+        "tool_name": request["tool_name"],
+        "input": request["input"],
+        "tool_use_id": request["tool_use_id"]
+    });
+    let link = link.clone();
+    tauri::async_runtime::spawn(async move {
+        let decision = link
+            .permission(args)
+            .await
+            .unwrap_or_else(|err| json!({"behavior": "deny", "message": err}));
+        let _ = link.write(&json!({
+            "type": "control_response",
+            "response": {"subtype": "success", "request_id": request_id, "response": decision}
+        }));
+    });
+}
+
 pub fn start(launch: Launch) -> Result<ClaudeCodeSession, String> {
     let mut servers = serde_json::Map::new();
     let headers: serde_json::Map<String, Value> = launch
         .mcp
-        .headers(&launch.key, true)
+        .headers(&launch.key, false)
         .into_iter()
         .map(|(k, v)| (k.to_string(), Value::String(v)))
         .collect();
@@ -262,6 +289,10 @@ pub fn start(launch: Launch) -> Result<ClaudeCodeSession, String> {
             let Ok(value) = serde_json::from_str::<Value>(line) else {
                 return false;
             };
+            if is_permission_request(&value) {
+                answer_permission(link, &value);
+                return true;
+            }
             for event in map_line(&value) {
                 link.emit(event);
             }
@@ -380,6 +411,19 @@ mod tests {
     }
 
     #[test]
+    fn recognizes_permission_requests() {
+        assert!(is_permission_request(&json!({
+            "type": "control_request",
+            "request_id": "r1",
+            "request": {"subtype": "can_use_tool", "tool_name": "AskUserQuestion", "input": {}}
+        })));
+        assert!(!is_permission_request(&json!({
+            "type": "control_request",
+            "request": {"subtype": "hook_callback"}
+        })));
+    }
+
+    #[test]
     fn args_route_permissions_through_calcpad() {
         let options = StartOptions {
             model: Some(" sonnet ".into()),
@@ -392,10 +436,7 @@ mod tests {
             let i = args.iter().position(|a| a == flag).unwrap();
             args[i + 1].clone()
         };
-        assert_eq!(
-            value_after("--permission-prompt-tool"),
-            "mcp__calcpad__approve_tool"
-        );
+        assert_eq!(value_after("--permission-prompt-tool"), "stdio");
         assert_eq!(value_after("--model"), "sonnet");
         assert_eq!(value_after("--resume"), "abc");
         assert_eq!(value_after("--permission-mode"), "auto");

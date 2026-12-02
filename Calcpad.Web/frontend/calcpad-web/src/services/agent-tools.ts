@@ -13,6 +13,8 @@ export interface AgentEditorContext {
     createDocument(path: string): void;
     /** Closes a worksheet's tab without saving. */
     closeDocument(path: string): void;
+    /** Saves a tab that has a file path; false if it has none or the save failed. */
+    saveDocument(group: EditorGroup, tabId: string): Promise<boolean>;
     pathExists(path: string): Promise<boolean>;
     lint(content: string, sourceFilePath?: string): Promise<LintResponse | null>;
     /** Runs a worksheet as a print report with line anchors, never firing `#write`. */
