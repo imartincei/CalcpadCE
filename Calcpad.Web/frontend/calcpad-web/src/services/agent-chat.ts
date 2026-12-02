@@ -326,6 +326,7 @@ const WINDOW_CLOSED_EVENT = 'agent-window-closed';
 type SyncMessage =
     | { kind: 'conversation'; conversation: Record<string, unknown>; reopen?: boolean }
     | { kind: 'closed' | 'deleted'; id: string }
+    | TabMove
     | { kind: 'settings'; harnessId: string; settings: Record<string, AgentSettings>; models: Record<string, ModelOption[]> }
     | { kind: 'request' };
 
@@ -553,6 +554,9 @@ function applySync(message: SyncMessage & { source: string }): void {
             if (executableChanged) void refreshHarnesses();
             return;
         }
+        case 'tabMoved':
+            applyTabMove(message, false);
+            return;
         case 'request':
             for (const conversation of agentChat.conversations) {
                 if (conversation.owner === windowLabel || saveTimers.has(conversation.id)) void flushNow(conversation);
@@ -1249,7 +1253,7 @@ const DOC_REQUEST_EVENT = 'agent-doc-request';
 const DOC_RESPONSE_EVENT = 'agent-doc-response';
 const DOC_TIMEOUT_MS = 1500;
 
-interface DocRequest { id: string; source: string; window?: string; ref: string; op: 'text' | 'revert' | 'close'; baseline?: string }
+interface DocRequest { id: string; source: string; window?: string; ref: string; op: 'text' | 'revert' | 'close' | 'save'; baseline?: string }
 interface DocResponse { id: string; found: boolean; text?: string; error?: string }
 
 const docWaiters = new Map<string, (response: DocResponse) => void>();
@@ -1293,6 +1297,12 @@ function onDocRequest(request: DocRequest): void {
         reply({ found: false });
         return;
     }
+    if (request.op === 'save') {
+        // Replies first: a save can outlast the reply timeout, and a late reply would be re-sent.
+        reply({ found: true });
+        void editorContext.saveDocument(doc.group, doc.tab.id).catch(() => false);
+        return;
+    }
     try {
         if (request.op === 'revert' && request.baseline !== undefined) {
             const now = doc.model.getValue();
@@ -1326,16 +1336,31 @@ function locatedText(found: Awaited<ReturnType<typeof locate>>): string | null {
 }
 
 let pollingTexts = false;
+/** Unrecoverable changes found closed on the last poll. */
+let closedLastPoll = new Set<string>();
 
-/** Refreshes the text of changed worksheets that are open only in other windows. */
+/** Closed with nothing on disk to revert to: untitled, or created and never saved. */
+async function unrecoverable(change: ChangeRecord): Promise<boolean> {
+    if (!change.path) return true;
+    return !!change.created && !!editorContext && !await editorContext.pathExists(change.path);
+}
+
+/** Refreshes the text of changed worksheets open only in other windows, and drops unrecoverable closed ones. */
 export async function pollChangeTexts(): Promise<void> {
     if (pollingTexts) return;
     pollingTexts = true;
     try {
         const texts: Record<string, string | null> = {};
+        const closed = new Set<string>();
         for (const change of pooledChanges()) {
-            if (!localDoc(change)) texts[change.key] = locatedText(await locate(change, 'text'));
+            if (localDoc(change)) continue;
+            texts[change.key] = locatedText(await locate(change, 'text'));
+            if (texts[change.key] !== null || change.locked || !await unrecoverable(change)) continue;
+            // Twice in a row, so a slow window isn't mistaken for a closed tab.
+            if (closedLastPoll.has(change.key)) forgetChange(change.key);
+            else closed.add(change.key);
         }
+        closedLastPoll = closed;
         agentChat.remoteTexts = texts;
     } finally {
         pollingTexts = false;
@@ -1384,8 +1409,46 @@ function forgetChange(key: string, message?: { text: string; error?: boolean }):
     if (!message?.error && agentChat.reviewChange?.key === key) agentChat.reviewChange = null;
 }
 
-export function keepChange(key: string): void {
-    if (pooledChange(key)?.locked === false) forgetChange(key);
+interface TabMove { kind: 'tabMoved'; from: string; fromTab: string; to: string; toTab: string; path: string | null }
+
+/** Points change records at a dragged tab's new window and id. `from` defaults to this window. */
+export function noteTabMoved(fromTab: string, toTab: string, path: string | null, from = windowLabel): void {
+    const move: TabMove = { kind: 'tabMoved', from, fromTab, to: windowLabel, toTab, path };
+    broadcast(move);
+    applyTabMove(move, true);
+}
+
+/** Each conversation is updated once: by its owner, or by the receiving window when it has none. */
+function applyTabMove(move: TabMove, receiver: boolean): void {
+    const fromKey = move.path ?? `untitled:${move.fromTab}`;
+    for (const conversation of agentChat.conversations) {
+        if (conversation.owner ? conversation.owner !== windowLabel : !receiver) continue;
+        const change = conversation.changes.find(c => c.key === fromKey && (!c.window || c.window === move.from));
+        if (!change) continue;
+        if (!move.path) change.key = `untitled:${move.toTab}`;
+        change.window = move.to;
+        touch(conversation);
+    }
+}
+
+/** Accepts a change and saves the worksheet wherever it is open. */
+export async function keepChange(key: string): Promise<void> {
+    const change = pooledChange(key);
+    if (!change || change.locked) return;
+    if (change.path && editorContext) {
+        try {
+            const found = await locate(change, 'save');
+            if (found && 'response' in found && found.response.error) throw new Error(found.response.error);
+            const saved = found && 'doc' in found
+                ? await editorContext.saveDocument(found.doc.group, found.doc.tab.id)
+                : true;
+            if (!saved) throw new Error(`${change.path} was not saved.`);
+        } catch (err) {
+            forgetChange(key, { text: errorText(err), error: true });
+            return;
+        }
+    }
+    forgetChange(key);
 }
 
 /** Restores the oldest backup as one undoable edit, in whichever window has it open; reopens it if closed. */
@@ -1425,8 +1488,8 @@ export async function revertAllChanges(): Promise<void> {
     for (const change of pooledChanges()) await revertChange(change.key);
 }
 
-export function keepAllChanges(): void {
-    for (const change of pooledChanges()) keepChange(change.key);
+export async function keepAllChanges(): Promise<void> {
+    for (const change of pooledChanges()) await keepChange(change.key);
 }
 
 export function showChanges(show: boolean): void {

@@ -85,7 +85,7 @@ import './editor/vscode-variables.css';
 import 'calcpad-frontend/vue/styles/base.css';
 import './styles/app.css';
 import { MetadataFooterView } from './editor/metadata-footer-view';
-import { registerAgentEditor } from './services/agent-chat';
+import { noteTabMoved, registerAgentEditor } from './services/agent-chat';
 import { registerUiOverrideHints } from './editor/ui-override-hints';
 
 // Monaco worker setup — must run before editor creation
@@ -2355,12 +2355,13 @@ async function bootstrap(): Promise<void> {
             target.tabs.reorder(id, beforeId);
             if (seed && seed !== id) target.tabs.close(seed);
             await persistTransferredTab(id);
+            noteTabMoved(tabId, id, snapshot.filePath);
             source.tabs.close(tabId);
             await handleEmptyGroup(source);
             setActiveGroup(target);
             target.editor.focus();
         },
-        async receive(snapshot, groupId, beforeId, split) {
+        async receive(snapshot, groupId, beforeId, split, from) {
             let target = groups.get(groupId);
             if (!target || !await confirmLeaveUiDoc()) return false;
             const documentGroup = snapshot.filePath
@@ -2389,6 +2390,7 @@ async function bootstrap(): Promise<void> {
             target.tabs.activate(id);
             target.tabs.reorder(id, beforeId);
             await persistTransferredTab(id);
+            noteTabMoved(from.tabId, id, snapshot.filePath, from.windowId);
             if (replaceScratch && scratch.id !== id) target.tabs.close(scratch.id);
             if (isTauri) void getCurrentWindow().setFocus();
             return true;
@@ -2620,6 +2622,12 @@ async function bootstrap(): Promise<void> {
                     const tab = group.tabs.findByPath(path);
                     if (tab) group.tabs.close(tab.id);
                 }
+            },
+            saveDocument: async (group, tabId) => {
+                if (!group.tabs.getFilePath(tabId)) return false;
+                if (activeGroup !== group) setActiveGroup(group);
+                if (group.tabs.activeId !== tabId) group.tabs.activate(tabId);
+                return saveActive();
             },
             pathExists: (path) => invoke<boolean>('agent_path_exists', { path }),
             lint: (content, sourceFilePath) => activeBridge.api.lint(content, sourceFilePath,

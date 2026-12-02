@@ -31,7 +31,7 @@ type DragMessage =
 interface TabDragHooks {
     capture(groupId: string, tabId: string): Promise<TabTransfer | null>;
     move(sourceGroupId: string, tabId: string, groupId: string, beforeId: string | null, split?: SplitSide): Promise<void>;
-    receive(document: TabTransfer, groupId: string, beforeId: string | null, split?: SplitSide): Promise<boolean>;
+    receive(document: TabTransfer, groupId: string, beforeId: string | null, split: SplitSide | undefined, source: TabSource): Promise<boolean>;
     remove(groupId: string, tabId: string, document: TabTransfer): void;
     openWindow(): Promise<string | null>;
 }
@@ -178,7 +178,7 @@ export async function setupTabDragging(desktop: boolean, hooks: TabDragHooks): P
                 if (message.windowId !== windowId) return;
                 const groupId = message.groupId
                     ?? document.querySelector<HTMLElement>('[data-tab-group]')?.dataset.tabGroup;
-                if (groupId && await hooks.receive(message.document, groupId, message.beforeId, message.split)) {
+                if (groupId && await hooks.receive(message.document, groupId, message.beforeId, message.split, message.source)) {
                     await send({ kind: 'accepted', source: message.source });
                 }
                 break;
