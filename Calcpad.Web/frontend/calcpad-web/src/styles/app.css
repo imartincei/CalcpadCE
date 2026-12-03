@@ -71,7 +71,8 @@ select option {
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-width: 0;
+    /* The side panels shrink before the work area goes below this. */
+    min-width: min(360px, 34vw);
     min-height: 0;
 }
 
@@ -709,9 +710,9 @@ button.tab-new:hover {
 .sidebar-pane {
     /* Width is set inline from sidebarWidth in App.vue. Min/max enforced
      * here as a guard rail against bad inline values. */
-    min-width: 180px;
+    min-width: min(180px, 25vw);
     max-width: 600px;
-    flex-shrink: 0;
+    flex-shrink: 1;
     border-right: 1px solid var(--vscode-widget-border);
     overflow: hidden;
     display: flex;

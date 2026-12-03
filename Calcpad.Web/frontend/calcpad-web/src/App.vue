@@ -1662,6 +1662,13 @@ function setLayout(layout: WorkspaceLayout): void {
   activeBottomTab.value = layout.activeBottomTab
 }
 
+/** Widest a side panel can be dragged before the work area reaches its min-width. */
+function maxPanelWidth(panel: HTMLElement, workArea: Element | null): number {
+  if (!(workArea instanceof HTMLElement)) return Infinity
+  const spare = workArea.offsetWidth - parseFloat(getComputedStyle(workArea).minWidth)
+  return panel.offsetWidth + Math.max(0, spare)
+}
+
 // ---- Sidebar drag-to-resize ----
 const SIDEBAR_MIN = 180
 const SIDEBAR_MAX = 600
@@ -1684,14 +1691,17 @@ function onSidebarHandleMouseDown(e: MouseEvent): void {
   }
   e.preventDefault()
   isResizing.value = true
+  const handle = e.currentTarget as HTMLElement
+  const pane = handle.previousElementSibling as HTMLElement
   const startX = e.clientX
-  const startWidth = sidebarWidth.value
+  const startWidth = pane.offsetWidth
+  const max = Math.min(SIDEBAR_MAX, maxPanelWidth(pane, handle.nextElementSibling))
   let moved = false
 
   const onMove = (ev: MouseEvent) => {
     const dx = ev.clientX - startX
     if (!moved && Math.abs(dx) > 2) moved = true
-    const next = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, startWidth + dx))
+    const next = Math.min(max, Math.max(SIDEBAR_MIN, startWidth + dx))
     sidebarWidth.value = next
   }
   const onUp = () => {
@@ -1722,10 +1732,13 @@ function loadAgentPanelWidth(): number {
 function onAgentHandleMouseDown(e: MouseEvent): void {
   e.preventDefault()
   draggingAgentDivider.value = true
+  const handle = e.currentTarget as HTMLElement
+  const panel = handle.nextElementSibling as HTMLElement
   const startX = e.clientX
-  const startWidth = agentPanelWidth.value
+  const startWidth = panel.offsetWidth
+  const max = Math.min(AGENT_PANEL_MAX, maxPanelWidth(panel, handle.previousElementSibling))
   const onMove = (ev: MouseEvent) => {
-    agentPanelWidth.value = Math.min(AGENT_PANEL_MAX, Math.max(AGENT_PANEL_MIN, startWidth - (ev.clientX - startX)))
+    agentPanelWidth.value = Math.min(max, Math.max(AGENT_PANEL_MIN, startWidth - (ev.clientX - startX)))
   }
   const onUp = () => {
     draggingAgentDivider.value = false
