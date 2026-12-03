@@ -785,6 +785,9 @@ namespace Calcpad.Core
                             else
                                 _sb.Append($"<span class=\"err\"{Id(_currentLine)}>{errText}</span>");
                         }
+                        // A calculated condition line has no output of its own
+                        else if (_isVisible && _calculate && !_isCheck && _condition.KeywordLength > 0)
+                            _sb.Append(ErrHtml(errText, _currentLine));
                         var position = ex.Position;
                         var endPosition = ex.EndPosition;
                         if (position < 0 && ex.Name is not null)

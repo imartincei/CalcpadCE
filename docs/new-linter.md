@@ -15,6 +15,7 @@ Diagnostics appear as squiggles in the editor and entries in the Problems panel.
 A macro body is checked with the arguments of each call.
 An error in the body is marked on the call, and the first call also marks the place in the `#def` where the error is.
 Each mark links to the other.
+A calculation error in a macro body is marked the same way when the preview runs.
 
 A custom function body is checked at its first call: every variable the body uses must be defined by then.
 If one is not, the linter marks both the call and the variable in the function body.
