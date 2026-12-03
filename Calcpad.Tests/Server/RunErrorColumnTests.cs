@@ -36,6 +36,27 @@ public class RunErrorColumnTests
         Assert.Equal(expected, Span(source, error.SourceLine, error.StartColumn, error.EndColumn));
     }
 
+    [Theory]
+    [InlineData("#def m$(x$) = x$ + zzq\nr = 1 + m$(2)", 1)]
+    [InlineData("#def m$(x$)\n\ty = 1\n\t#if x$ ≤ 10°\n\t\tz = 1\n\t#end if\n#end def\na = 5*deg^2\nm$(a)", 3)]
+    public void MacroBody_IsAFrameAtTheBodyLine(string source, int bodyLine)
+    {
+        var frame = Assert.Single(Error(source).Functions);
+        Assert.Equal(("m$", bodyLine), (frame.Name, frame.SourceLine));
+    }
+
+    [Fact]
+    public void MacroArgument_HasNoFrame() =>
+        Assert.Null(Error("#def m$(x$) = x$ + 1\nr = 3 + m$(2*zzq)").Functions);
+
+    [Fact]
+    public void FailedCondition_ShowsTheErrorInTheOutput()
+    {
+        var result = new CalcpadService().Convert("a = 5*deg^2\n#if a ≤ 10°\nb = 1\n#end if", debug: true);
+        Assert.Contains("class=\"err\"", result.Html);
+        Assert.Contains("data-error=\"err-", result.Html);
+    }
+
     [Fact]
     public void ContinuedLine_SplitsTheSpanAtEachLine()
     {
