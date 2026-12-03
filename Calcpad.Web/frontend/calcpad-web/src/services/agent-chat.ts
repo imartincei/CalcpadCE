@@ -155,6 +155,8 @@ export interface Conversation {
     owner: string | null;
     items: ChatItem[];
     changes: ChangeRecord[];
+    /** Messages typed during a turn, sent together when it ends. Kept per window, not saved. */
+    queued: string[];
 }
 
 export interface HistoryMeta {
@@ -260,6 +262,7 @@ function createConversation(harnessId: string): Conversation {
         owner: null,
         items: [],
         changes: [],
+        queued: [],
     };
 }
 
@@ -455,6 +458,7 @@ function revive(raw: Record<string, unknown>, live = false): Conversation | null
         owner: live && typeof raw.owner === 'string' ? raw.owner : null,
         items,
         changes: Array.isArray(raw.changes) ? raw.changes as ChangeRecord[] : [],
+        queued: [],
     };
 }
 
@@ -531,7 +535,7 @@ function applySync(message: SyncMessage & { source: string }): void {
             clearTimeout(saveTimers.get(local.id));
             saveTimers.delete(local.id);
             syncedState.set(local.id, syncState(incoming));
-            Object.assign(local, { ...incoming, restartPending: local.restartPending, version: local.version });
+            Object.assign(local, { ...incoming, restartPending: local.restartPending, version: local.version, queued: local.queued });
             return;
         }
         case 'closed':
@@ -655,13 +659,16 @@ function onEvent(conversation: Conversation, event: AgentEvent): void {
             }
             break;
         }
-        case 'turnComplete':
+        case 'turnComplete': {
             finishStreaming(conversation);
             conversation.status = 'ready';
-            if (conversation.restartPending) void restartForMode(conversation);
-            if (event.subtype === 'interrupted' && !event.error) notice(conversation, 'Stopped.');
+            const restarted = conversation.restartPending ? restartForMode(conversation) : Promise.resolve();
+            const interrupted = event.subtype === 'interrupted' && !event.error;
+            if (interrupted) notice(conversation, 'Stopped.');
             else if (event.isError) notice(conversation, event.error || `The turn ended early (${event.subtype}).`, true);
+            if (!interrupted) void restarted.then(() => sendQueued(conversation));
             break;
+        }
         case 'status':
             notice(conversation, event.text);
             break;
@@ -974,10 +981,40 @@ function cwdForActiveDocument(): string | null {
     return cut > 0 ? path.slice(0, cut) : null;
 }
 
-export async function sendMessage(text: string): Promise<void> {
+function isWorking(conversation: Conversation): boolean {
+    return conversation.status === 'starting' || conversation.status === 'busy';
+}
+
+/** Sends to the active conversation, or queues the message while a turn runs. */
+export function sendMessage(text: string): Promise<void> {
     const conversation = activeConversation();
     const trimmed = text.trim();
-    if (!trimmed || !conversation.provider || conversation.status === 'starting' || conversation.status === 'busy') return;
+    if (!trimmed || runningElsewhere(conversation)) return Promise.resolve();
+    if (isWorking(conversation)) {
+        conversation.queued.push(trimmed);
+        return Promise.resolve();
+    }
+    return send(conversation, trimmed);
+}
+
+export function removeQueued(index: number): void {
+    activeConversation().queued.splice(index, 1);
+}
+
+/** Empties the active conversation's queue and returns its text. */
+export function takeQueued(): string {
+    return activeConversation().queued.splice(0).join('\n\n');
+}
+
+function sendQueued(conversation: Conversation): void {
+    if (conversation.queued.length && !isWorking(conversation)) void send(conversation, '');
+}
+
+/** Anything still queued, e.g. after the agent exited, goes ahead of `text`. */
+async function send(conversation: Conversation, text: string): Promise<void> {
+    if (!conversation.provider) return;
+    const trimmed = [...conversation.queued.splice(0), text.trim()].filter(Boolean).join('\n\n');
+    if (!trimmed) return;
     conversation.items.push({ kind: 'user', text: trimmed });
     if (!conversation.title) conversation.title = trimmed.replace(/\s+/g, ' ').slice(0, TITLE_LENGTH);
     touch(conversation);

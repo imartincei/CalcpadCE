@@ -1,5 +1,5 @@
 <template>
-  <aside class="agent-panel" :aria-label="t('{name} chat', { name: providerName() })" @contextmenu.prevent>
+  <aside class="agent-panel" :aria-label="t('{name} chat', { name: providerName() })" @contextmenu.prevent @keydown.esc="onEscape">
     <header class="agent-header">
       <div class="agent-brand">
         <span class="agent-logo" aria-hidden="true">
@@ -339,14 +339,22 @@
         <span class="agent-plan-banner-text">{{ t('Plan mode: {name} can read and plan, but not change anything.', { name: assistantName() }) }}</span>
         <button class="agent-btn ghost" @click="exitPlanMode">{{ t('Exit plan mode') }}</button>
       </div>
+      <ul v-if="conversation.queued.length" class="agent-queue" :aria-label="t('Queued messages')">
+        <li v-for="(text, qi) in conversation.queued" :key="qi" class="agent-queued">
+          <span class="agent-queued-text" :title="t('Sent when the current turn ends')">{{ text }}</span>
+          <button class="agent-icon-btn" :title="t('Remove')" :aria-label="t('Remove')" @click="removeQueued(qi)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.47 4.47a.75.75 0 0 1 1.06 0L8 6.94l2.47-2.47a.75.75 0 1 1 1.06 1.06L9.06 8l2.47 2.47a.75.75 0 1 1-1.06 1.06L8 9.06l-2.47 2.47a.75.75 0 0 1-1.06-1.06L6.94 8 4.47 5.53a.75.75 0 0 1 0-1.06"/></svg>
+          </button>
+        </li>
+      </ul>
       <div class="agent-composer">
         <textarea
           ref="input"
           v-model="draft"
           rows="1"
           :disabled="elsewhere"
-          :placeholder="t('Message {name}…', { name: assistantName() })"
-          :title="t('Enter to send · Shift+Enter for a new line')"
+          :placeholder="isWorking ? t('Queue a message…') : t('Message {name}…', { name: assistantName() })"
+          :title="isWorking ? t('Enter to queue · Esc to stop') : t('Enter to send · Shift+Enter for a new line')"
           @input="autoSize"
           @keydown.enter.exact.prevent="submit"
           @keydown.shift.tab.prevent="cyclePermissionMode"
@@ -355,18 +363,18 @@
           v-if="isWorking"
           class="agent-send stop"
           :disabled="elsewhere"
-          :title="t('Stop')"
+          :title="t('Stop (Esc)')"
           :aria-label="t('Stop')"
-          @click="interrupt"
+          @click="stop"
         >
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
         </button>
         <button
-          v-else
+          v-if="!isWorking || draft.trim()"
           class="agent-send"
           :disabled="!draft.trim()"
-          :title="t('Send')"
-          :aria-label="t('Send')"
+          :title="isWorking ? t('Queue') : t('Send')"
+          :aria-label="isWorking ? t('Queue') : t('Send')"
           @click="submit"
         >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a.75.75 0 0 1 .53.22l4 4a.75.75 0 1 1-1.06 1.06L8.75 5.06v7.69a.75.75 0 0 1-1.5 0V5.06L4.53 7.78a.75.75 0 0 1-1.06-1.06l4-4A.75.75 0 0 1 8 2.5"/></svg>
@@ -426,6 +434,8 @@ import {
   pollChangeTexts,
   pooledChanges,
   cyclePermissionMode,
+  removeQueued,
+  takeQueued,
   deleteFromHistory,
   interrupt,
   keepAllChanges,
@@ -565,11 +575,27 @@ function autoSize(): void {
 }
 
 function submit(): void {
-  if (isWorking.value || !draft.value.trim()) return
+  if (elsewhere.value || !draft.value.trim()) return
   const text = draft.value
   draft.value = ''
   void nextTick(autoSize)
   void sendMessage(text)
+}
+
+/** Stops the turn; queued messages go back into the composer instead of being sent. */
+function stop(): void {
+  const queued = takeQueued()
+  if (queued) {
+    draft.value = draft.value.trim() ? `${queued}\n\n${draft.value}` : queued
+    void nextTick(autoSize)
+  }
+  void interrupt()
+}
+
+function onEscape(event: KeyboardEvent): void {
+  if (!isWorking.value || elsewhere.value || agentChat.pendingEdit || agentChat.reviewChange) return
+  event.preventDefault()
+  stop()
 }
 
 function loadDraft(id: string): void {
@@ -750,10 +776,13 @@ defineExpose({ focus: () => input.value?.focus() })
   --agent-surface-strong: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
   --agent-radius: 10px;
   --agent-mono: var(--vscode-editor-font-family, ui-monospace, monospace);
+  /* Above results-pane content that overflows a narrow work area. */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  min-width: 0;
+  flex-shrink: 1;
+  min-width: min(260px, 40vw);
   height: 100%;
   background: var(--vscode-sideBar-background, var(--vscode-editor-background));
   color: var(--vscode-foreground);
@@ -1349,6 +1378,39 @@ defineExpose({ focus: () => input.value?.focus() })
 
 .agent-composer-wrap {
   padding: 10px 12px 8px;
+}
+.agent-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.agent-queued {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 2px 10px;
+  border: 1px dashed color-mix(in srgb, var(--agent-accent) 45%, transparent);
+  border-radius: 8px;
+  color: var(--agent-muted);
+  font-size: 12px;
+}
+.agent-queued-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.agent-queued .agent-icon-btn {
+  width: 22px;
+  height: 22px;
+}
+.agent-queued .agent-icon-btn svg {
+  width: 12px;
+  height: 12px;
 }
 .agent-composer {
   display: flex;
