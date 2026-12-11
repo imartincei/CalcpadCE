@@ -38,7 +38,11 @@ listing() {
     *.rpm)          have rpm && rpm -qlp "$1" \
                       || { have bsdtar && bsdtar -tf "$1"; } \
                       || { have rpm2cpio && rpm2cpio "$1" | cpio -t 2>/dev/null; } ;;
-    *.zip|*.vsix)   unzip -l "$1" ;;
+    # Git Bash's tar can't read zips; Windows' own tar.exe (bsdtar) can.
+    *.zip|*.vsix)   { have unzip && unzip -l "$1"; } \
+                      || { have bsdtar && bsdtar -tf "$1"; } \
+                      || { [[ -x /c/Windows/System32/tar.exe ]] && /c/Windows/System32/tar.exe -tf "$1"; } \
+                      || python3 -m zipfile -l "$1" ;;
     *.tar.*|*.tgz)  have bsdtar && bsdtar -tf "$1" || tar -taf "$1" ;;
     *)              [[ -d $1 ]] && find "$1" -type f ;;
   esac
