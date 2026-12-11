@@ -60,6 +60,39 @@ export function verifySha512(buffer: Buffer, expected: ExpectedSha512, what: str
     }
 }
 
+const METADATA_TIMEOUT_MS = 60_000;
+const DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
+
+/**
+ * Node's fetch reports every network failure as "fetch failed". The reason
+ * (DNS, refused, certificate, timeout) is further down the `cause` chain.
+ */
+export function describeNetworkError(err: unknown): string {
+    const parts: string[] = [];
+    let current: unknown = err;
+    for (let depth = 0; current !== undefined && current !== null && depth < 5; depth++) {
+        if (!(current instanceof Error)) {
+            parts.push(String(current));
+            break;
+        }
+        const code = (current as NodeJS.ErrnoException).code;
+        let text = current.message || current.name;
+        if (code && !text.includes(code)) text = current.message ? `${text} (${code})` : code;
+        if (text && !parts.includes(text)) parts.push(text);
+        current = (current as { cause?: unknown }).cause;
+    }
+    return parts.join(': ') || 'unknown network error';
+}
+
+/** Run a network step, turning a bare "fetch failed" into an error naming the host and cause. */
+async function explainNetworkFailure<T>(url: string, what: string, step: () => Promise<T>): Promise<T> {
+    try {
+        return await step();
+    } catch (err) {
+        throw new Error(`${what}: could not reach ${new URL(url).host} (${describeNetworkError(err)})`);
+    }
+}
+
 /** GET JSON from an allow-listed host. */
 export async function fetchJsonFromAllowedHost<T>(
     url: string,
@@ -68,12 +101,13 @@ export async function fetchJsonFromAllowedHost<T>(
 ): Promise<T> {
     assertAllowedUrl(url, allowedHosts, what);
 
-    const response = await fetch(url);
+    const response = await explainNetworkFailure(url, what, () =>
+        fetch(url, { signal: AbortSignal.timeout(METADATA_TIMEOUT_MS) }));
     if (!response.ok) {
         throw new Error(`${what}: HTTP ${response.status} fetching ${url}`);
     }
 
-    return await response.json() as T;
+    return await explainNetworkFailure(url, what, () => response.json()) as T;
 }
 
 /**
@@ -91,7 +125,8 @@ export async function downloadVerified(options: {
 
     assertAllowedUrl(url, allowedHosts, what);
 
-    const response = await fetch(url, { redirect: 'follow' });
+    const response = await explainNetworkFailure(url, what, () =>
+        fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }));
     if (!response.ok) {
         throw new Error(`${what}: download failed with HTTP ${response.status}`);
     }
@@ -101,7 +136,7 @@ export async function downloadVerified(options: {
         assertAllowedUrl(response.url, allowedHosts, `${what} (after redirect)`);
     }
 
-    const buffer = Buffer.from(await response.arrayBuffer());
+    const buffer = Buffer.from(await explainNetworkFailure(url, what, () => response.arrayBuffer()));
     verifySha512(buffer, expected, what);
 
     log?.(`${what}: ${(buffer.length / 1024 / 1024).toFixed(1)} MB, SHA512 verified`);
