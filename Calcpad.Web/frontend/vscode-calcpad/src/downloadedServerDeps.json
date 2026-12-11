@@ -1,0 +1,57 @@
+{
+    "managed": [
+        {
+            "nugetPackage": "DocumentFormat.OpenXml",
+            "version": "3.3.0",
+            "dlls": [
+                "DocumentFormat.OpenXml.dll"
+            ]
+        },
+        {
+            "nugetPackage": "DocumentFormat.OpenXml.Framework",
+            "version": "3.3.0",
+            "dlls": [
+                "DocumentFormat.OpenXml.Framework.dll"
+            ]
+        },
+        {
+            "nugetPackage": "PuppeteerSharp",
+            "version": "21.1.1",
+            "dlls": [
+                "PuppeteerSharp.dll"
+            ]
+        },
+        {
+            "nugetPackage": "WebDriverBiDi",
+            "version": "0.0.43",
+            "dlls": [
+                "WebDriverBiDi.dll"
+            ]
+        },
+        {
+            "nugetPackage": "PDFsharp",
+            "version": "6.2.0",
+            "dlls": [
+                "PdfSharp.dll",
+                "PdfSharp.BarCodes.dll",
+                "PdfSharp.Charting.dll",
+                "PdfSharp.Cryptography.dll",
+                "PdfSharp.Quality.dll",
+                "PdfSharp.Shared.dll",
+                "PdfSharp.Snippets.dll",
+                "PdfSharp.System.dll",
+                "PdfSharp.WPFonts.dll"
+            ]
+        }
+    ],
+    "skiaSharp": {
+        "version": "3.119.1",
+        "natives": [
+            { "platform": "linux", "arch": "x64", "nugetPackage": "SkiaSharp.NativeAssets.Linux", "rid": "linux-x64", "file": "libSkiaSharp.so" },
+            { "platform": "win32", "arch": "x64", "nugetPackage": "SkiaSharp.NativeAssets.Win32", "rid": "win-x64", "file": "libSkiaSharp.dll" },
+            { "platform": "win32", "arch": "arm64", "nugetPackage": "SkiaSharp.NativeAssets.Win32", "rid": "win-arm64", "file": "libSkiaSharp.dll" },
+            { "platform": "darwin", "arch": "x64", "nugetPackage": "SkiaSharp.NativeAssets.macOS", "rid": "osx", "file": "libSkiaSharp.dylib" },
+            { "platform": "darwin", "arch": "arm64", "nugetPackage": "SkiaSharp.NativeAssets.macOS", "rid": "osx", "file": "libSkiaSharp.dylib" }
+        ]
+    }
+}
