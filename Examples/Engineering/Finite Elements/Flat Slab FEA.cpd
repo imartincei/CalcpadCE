@@ -1,5 +1,6 @@
 '<!-- Multi-span flat-slab analysis with the 16-DOF Bogner–Fox–Schmit plate element using numerical Gauss integration of the stiffness matrix.
 'Handles arbitrary column grids and returns deflection together with the $M_x$ and $M_y$ bending-moment fields. -->
+#settings {"calculatePost": false}
 'Using numerical formulation of Bogner-Fox-Schmit (BFS)  plate element
 '<h4>Input data</h4>
 'Span lengths
@@ -31,7 +32,7 @@ n_b = ceiling(b/Δb)', 'n_eb = sum(n_b)', 'n_jb = n_eb + 1
 'Total number of elements -'n_e = n_ea*n_eb
 'Total number of joints -'n_j = n_ja*n_jb
 'Supported joints count -'n_s = n_sa*n_sb
-#pause
+#post
 'The solver below works in m, kN and MPa
 #hide
 a_1 = Δa/1m', 'b_1 = Δb/1m
@@ -369,3 +370,4 @@ $Map{M_y(x; y) @ x = 0m : l_a & y = 0m : l_b}
 'Bending moments <var>M</var><sub>xy</sub>
 transp(Mxy)*1kNm/m
 $Map{M_xy(x; y) @ x = 0m : l_a & y = 0m : l_b}
+#end post

@@ -2,6 +2,7 @@
 '<script src="https://code.jquery.com/jquery-3.6.3.min.js"></script>
 #equ
 '<!-- Drop-weight impact of a steel ball on a simply supported reinforced concrete beam: SDOF and 11-node MDOF modal superposition with Rayleigh damping, Hertzian impact contact duration and Duhamel integration of the impulse force. -->
+#settings {"calculatePost": false}
 #UI 'Ball mass -'M_s = 2.1045t
 'Ball material - steel
 #UI 'Modulus of elasticity -'E_s = 206GPa
@@ -80,7 +81,7 @@ y1 = -δ_y
 texth$(x1+4*δ_x;y1;g)
 '</svg>
 #equ
-#pause
+#post
 '<h4>Simple analytical solution</h4>
 'The structure is reduced to a SDOF system for simplicity
 'Dynamically equivalent mass -'M_d = 2*L/π*m
@@ -160,7 +161,7 @@ D = symmetric(n_J)
 		D.(i; j) = D(i; j)*kN/mm
 	#loop
 #loop
-#show
+#end hide
 D'mm/kN
 'Mass matrix
 d_M,j = m*Δx/t
@@ -239,7 +240,7 @@ z_0(t) = H - g/2*(t_0 + t)^2
 z_0 = z_0(0s)
 PlotHeight = 100*(1 + z_0/100mm)
 k_R = PlotWidth*mm/L
-#show
+#end hide
 'Animation of beam elastic response (slowed down)
 #val
 '<style>.fr{display:none;} circle{stroke-width: 0;} .fr circle.Series3{stroke-width:'6*R_s*k_R'px!Important;stroke-opacity:1; fill:none;}</style>
@@ -249,13 +250,14 @@ k_R = PlotWidth*mm/L
 	z = row(Z; k_0)
 	j_m = ceiling(n_J/2)
 	z_b(k) = if(k ≤ n_0; z_0((k - 1)*Δt); -spline(j_m; z)) + R_s*k_R
-	#show
+	#end hide
 	'<div class="fr" id="beamimpact-fr-'k'">
 	$Plot{j*Δx|-spline(j + 1; z) & 0m|-100mm & j_m*Δx|z_b(k) & L|z_0 + 50mm @ j = 0 : n_J + 1}
 	'</div>
 #loop
 '<script>(function(){$("#beamimpact-fr-1").show();var i=1;var fr=$("#beamimpact-fr-1");setInterval(function(){fr.hide();if(++i>'N')i=1;fr=$("#beamimpact-fr-"+i);fr.show();}, 20);})();</script>
 #equ
+#end post
 #markdown
 [1] Harris C. M., Piersol A.G., HARRIS’ SHOCK AND VIBRATION HANDBOOK, Fifth Edition, McGraw-Hill 2002, ISBN 0-07-137081-1
 

@@ -1,4 +1,5 @@
 '<!-- Stresses and settlement in an elastic half-space under a trapezoidal surface pressure on a rectangular footprint, obtained by numerical integration of the Boussinesq point-load kernel for $\sigma_z$, $\tau_{xz}$ and $\tau_{yz}$. -->
+#settings {"calculatePost": false}
 '(by integration of the Boussinesq formula)
 #UI 'Dimensions of loaded area -'a = 2m', 'b = 3m
 'Surface load -'p(x; y) = 100kPa*(1 + (x/a))
@@ -15,7 +16,7 @@ d(x; y) = (1 - ν^2)/E_0*$Integral{σ_z(x; y; z) @ z = H_0 : H}|mm
 #UI 'Maximum depth -'H = 6m
 '<!--'Precision = 2*10^-4','PlotStep = 5','H_0 = 0.01*H','k = 1.5'-->
 #UI 'Plot for plane at'y = 0m
-#pause
+#post
 '<!--'PlotWidth = 300','PlotHeight = 60'-->
 $Plot{p(x; y)*(abs(x) < a/2) @ x = -k*a : k*a}
 '<table><tr><td>
@@ -38,3 +39,4 @@ $Plot{τ_xz(x; y; z)|-z @ z = H_0 : H}
 'Deformations, mm
 '<!--'PlotWidth = 300','PlotHeight = 60'-->
 $Plot{-d(x; y) & 0mm @ x = -k*a : k*a}
+#end post

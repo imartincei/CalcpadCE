@@ -1,5 +1,6 @@
 '<!-- Single-panel simply-supported rectangular slab solved with the 16-DOF Bogner–Fox–Schmit plate element under uniform load.
 'Returns deflection plus the bending moments $M_x$ and $M_y$ on a user-defined mesh — a compact testbed for convergence studies. -->
+#settings {"calculatePost": false}
 '<h4>Input data</h4>
 '<table><tr><td>
 #UI 'Slab dimensions -'a = 6m', 'b = 4m
@@ -15,7 +16,7 @@
 'Total number of joints -'n_j = (n_a + 1)*(n_b + 1)
 'Element dimensions -'Δa = a/n_a', 'Δb = b/n_b
 'Supported joints count -'n_s = 2*(n_a + n_b)
-#pause
+#post
 'The solver below works in m, kN and MPa
 #hide
 a_n = a/1m', 'b_n = b/1m
@@ -366,3 +367,4 @@ $Map{M_y(x; y) @ x = 0 : a_n & y = 0 : b_n}
 transp(Mxy)
 $Map{M_xy(x; y) @ x = 0 : a_n & y = 0 : b_n}
 'Maximal value -'M_xy(0; 0)|kNm/m
+#end post
