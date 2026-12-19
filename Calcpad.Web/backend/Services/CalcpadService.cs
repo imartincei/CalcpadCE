@@ -40,11 +40,11 @@ namespace Calcpad.Server.Services
                         if (output.OutputLine > 0)
                             outputs[output.OutputLine] = output;
                 }
-                var (start, end) = Map(e.OutputLine, e.StartColumn, e.EndColumn);
+                var (start, end, body) = Map(e.OutputLine, e.StartColumn, e.EndColumn);
                 List<CalcpadErrorRange>? more = null;
                 foreach (var r in e.AdditionalRanges ?? [])
                 {
-                    var (rStart, rEnd) = Map(r.OutputLine, r.StartColumn, r.EndColumn);
+                    var (rStart, rEnd, _) = Map(r.OutputLine, r.StartColumn, r.EndColumn);
                     if (rStart >= 0)
                         (more ??= []).Add(r with { StartColumn = rStart, EndColumn = rEnd });
                 }
@@ -63,43 +63,61 @@ namespace Calcpad.Server.Services
                     AdditionalRanges = more,
                     CallSite = e.CallSite,
                     IsFunctionBody = e.IsFunctionBody,
-                    Functions = e.Functions
+                    Functions = WithMacroBody(e.Functions, body)
                 };
             }
             return errors;
 
-            (int, int) Map(int outputLine, int start, int end)
+            (int, int, int) Map(int outputLine, int start, int end)
             {
                 if (start < 0 || !outputs!.TryGetValue(outputLine, out var output) || output.SourceIndex < 0)
-                    return (-1, -1);
+                    return (-1, -1, -1);
 
                 var source = trace.SourceLines[output.SourceIndex];
                 if (source.File is not null)
-                    return (-1, -1);
+                    return (-1, -1, -1);
                 if (output.SourceOffsets is not { } offsets)
-                    return output.Text == source.Text ? (start, end) : (-1, -1);
+                    return output.Text == source.Text ? (start, end, -1) : (-1, -1, -1);
 
                 return MapMacroColumns(trace, output, source.Text, offsets, start, end);
             }
+
+            // A body line in this document is marked like a custom function's body
+            IReadOnlyList<CalcpadFunctionFrame>? WithMacroBody(IReadOnlyList<CalcpadFunctionFrame>? functions, int body)
+            {
+                if (body < 0 || trace.SourceLines[body].File is not null)
+                    return functions;
+
+                var name = trace.Macros.LastOrDefault(m => m.SourceIndex <= body && body <= m.EndSourceIndex)?.Name;
+                if (name is null)
+                    return functions;
+
+                return [.. functions ?? [], new CalcpadFunctionFrame(name, trace.SourceLines[body].RootLine)];
+            }
         }
 
-        // Arguments map to themselves; any body text widens to the macro call it came from
-        private static (int, int) MapMacroColumns(MacroTrace trace, MacroTraceOutputLine output, string line,
+        // Arguments map to themselves; any body text widens to the macro call it came from.
+        // Body is the source index of the first body line the error covers, or -1.
+        private static (int, int, int) MapMacroColumns(MacroTrace trace, MacroTraceOutputLine output, string line,
             IReadOnlyList<int> offsets, int start, int end)
         {
             end = Math.Min(Math.Max(end, start + 1), offsets.Count);
-            int lo = int.MaxValue, hi = -1;
+            int lo = int.MaxValue, hi = -1, body = -1;
             var hasBody = false;
             for (var k = start; k < end; k++)
             {
                 var c = Column(k);
-                if (c < 0)
-                    hasBody = true;
-                else
+                if (c >= 0)
                     (lo, hi) = (Math.Min(lo, c), Math.Max(hi, c + 1));
+                else
+                {
+                    hasBody = true;
+                    if (body < 0 && offsets[k] >= 0 && trace.TryLocate(offsets[k], out var index, out _))
+                        body = index;
+                }
             }
             if (!hasBody)
-                return hi < 0 ? (-1, -1) : (lo, hi);
+                return hi < 0 ? (-1, -1, -1) : (lo, hi, -1);
 
             int before = -1, after = -1;
             for (var k = start - 1; k >= 0 && before < 0; k--)
@@ -119,7 +137,7 @@ namespace Calcpad.Server.Services
                 else if ((before < 0 || e > before) && (after < 0 || s <= after))
                     (callStart, callEnd) = callStart < 0 ? (s, e) : (Math.Min(callStart, s), Math.Max(callEnd, e));
             }
-            return callStart >= 0 ? (callStart, callEnd) : hi >= 0 ? (lo, hi) : (-1, -1);
+            return callStart >= 0 ? (callStart, callEnd, body) : hi >= 0 ? (lo, hi, body) : (-1, -1, body);
 
             int Column(int k) =>
                 k < offsets.Count && offsets[k] >= 0 && trace.TryLocate(offsets[k], out var index, out var column) &&

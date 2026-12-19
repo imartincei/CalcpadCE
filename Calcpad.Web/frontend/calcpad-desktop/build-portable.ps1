@@ -1,11 +1,9 @@
 # Build a portable (no-installer) Windows build of CalcpadCE.
 #
 # Publishes Calcpad.Server via sync-bundled-server.mjs, runs `tauri build
-# --no-bundle` (Tauri copies bundle.resources next to the exe at compile time
-# regardless of bundling — see BaseDirectory::Resource, which resolves to the
-# exe's own directory on Windows), then assembles everything next to the exe
-# into a flat folder and zips it. Tauri has no built-in "portable" target for
-# Windows (only msi/nsis installers), hence the manual assembly.
+# --no-bundle`, then stages the exe and bundle.resources from their source
+# paths into a flat folder and zips it. Resources are not taken from Tauri's
+# build-time copy: since Cargo 1.100 it lands in target\...\release\build\.
 
 param(
     [string]$Rid = 'win-x64',
@@ -51,34 +49,25 @@ if (-not (Test-Path $ReleaseDir)) {
 Remove-Item -Recurse -Force $StageDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 
-$excludedExtensions = '.pdb', '.d', '.lib', '.rlib', '.log'
-# stage-sidecar mirrors the publish tree into target\<profile>\ for the dev
-# loop, and the server writes logs there when run from it. Neither belongs in
-# a shipped zip: the logs carry worksheet content and local source paths.
-$excludedNames = 'appsettings.Development.json'
-Get-ChildItem -Path $ReleaseDir -File |
-    Where-Object {
-        $_.Extension -notin $excludedExtensions -and
-        $_.Name -notin $excludedNames -and
-        -not $_.Name.StartsWith('.cargo-')
-    } |
-    Copy-Item -Destination $StageDir
+Copy-Item (Join-Path $ReleaseDir 'calcpad-desktop.exe') -Destination (Join-Path $StageDir 'CalcpadCE.exe')
+Copy-Item (Join-Path $ReleaseDir 'version.txt') -Destination $StageDir
 
-foreach ($sub in 'bg', 'zh', 'Fonts', 'agent-docs') {
-    $srcSub = Join-Path $ReleaseDir $sub
-    if (Test-Path $srcSub) {
-        Copy-Item -Recurse -Path $srcSub -Destination (Join-Path $StageDir $sub)
-    }
+# Mirrors bundle.resources in tauri.conf.json + tauri.windows.conf.json.
+$resourceFiles = '*.dll', '*.html', 'Calcpad.Server.exe', 'Calcpad.Server.deps.json',
+    'Calcpad.Server.runtimeconfig.json', 'Calcpad.Server.staticwebassets.endpoints.json',
+    'appsettings.json', 'THIRD-PARTY-NOTICES.txt', 'LICENSE.txt'
+foreach ($pattern in $resourceFiles) {
+    Copy-Item -Path (Join-Path $BinariesDir $pattern) -Destination $StageDir
 }
+foreach ($sub in 'bg', 'zh', 'Fonts') {
+    Copy-Item -Recurse -Path (Join-Path $BinariesDir $sub) -Destination (Join-Path $StageDir $sub)
+}
+Copy-Item -Recurse -Path (Join-Path $ScriptDir 'src-tauri\agent-docs') -Destination (Join-Path $StageDir 'agent-docs')
 
-# Staged explicitly rather than relying on Tauri's resource copy under --no-bundle.
-Copy-Item (Join-Path $RepoRoot 'THIRD-PARTY-NOTICES.txt') -Destination $StageDir -Force
-Copy-Item (Join-Path $RepoRoot 'LICENSE') -Destination (Join-Path $StageDir 'LICENSE.txt') -Force
-
-$exeSrc = Join-Path $StageDir 'calcpad-desktop.exe'
-$exeDst = Join-Path $StageDir 'CalcpadCE.exe'
-if (Test-Path $exeSrc) {
-    Move-Item -Force -Path $exeSrc -Destination $exeDst
+foreach ($required in 'CalcpadCE.exe', 'Calcpad.Server.exe', 'Calcpad.Server.dll', 'template.html') {
+    if (-not (Test-Path (Join-Path $StageDir $required))) {
+        throw "Portable staging is missing $required"
+    }
 }
 
 Remove-Item -Force $ZipPath -ErrorAction SilentlyContinue

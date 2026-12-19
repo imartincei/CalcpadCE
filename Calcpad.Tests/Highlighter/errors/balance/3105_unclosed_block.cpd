@@ -31,6 +31,7 @@ g(n) = $Inline{t = n; $Sum{k*t @ k = 1 : n}
 x = 1
 #def show$
 x
+x
 #end def
 'expect: CPD-3105, CPD-3106
 y = $Inline{show$}

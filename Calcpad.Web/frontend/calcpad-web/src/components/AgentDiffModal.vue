@@ -24,6 +24,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as monaco from 'monaco-editor'
+import { disposeDiffEditor } from '../editor/diff-editor'
 
 const props = defineProps<{ title: string; summary: string; original: string; modified: string; review?: boolean }>()
 const emit = defineEmits<{ resolve: [accept: boolean]; revert: []; keep: []; close: [] }>()
@@ -58,7 +59,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
-  diffEditor?.dispose()
+  if (diffEditor) disposeDiffEditor(diffEditor)
   for (const model of models) model.dispose()
 })
 </script>

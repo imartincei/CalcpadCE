@@ -4,6 +4,8 @@ import type { Composer } from 'vue-i18n';
 import App from './App.vue';
 import { createCalcpadI18n, readLocaleSetting, menuLabelsFor } from 'calcpad-frontend/i18n';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import CalcpadAppVue from 'calcpad-frontend/vue/components/CalcpadApp.vue';
 import { initMessaging } from 'calcpad-frontend/vue/services/messaging';
 import { discardMetadataDraft } from 'calcpad-frontend/vue/metadata-drafts';
@@ -83,7 +85,7 @@ import './editor/vscode-variables.css';
 import 'calcpad-frontend/vue/styles/base.css';
 import './styles/app.css';
 import { MetadataFooterView } from './editor/metadata-footer-view';
-import { registerAgentEditor } from './services/agent-chat';
+import { noteTabMoved, registerAgentEditor } from './services/agent-chat';
 import { registerUiOverrideHints } from './editor/ui-override-hints';
 
 // Monaco worker setup — must run before editor creation
@@ -253,9 +255,7 @@ async function bootstrap(): Promise<void> {
     const pendingServerRawLogs: { line: string; stream: 'stdout' | 'stderr' }[] = [];
 
     if (isTauri) {
-        windowLabel = (await import('@tauri-apps/api/window')).getCurrentWindow().label;
-        const { invoke } = await import('@tauri-apps/api/core');
-        const { listen } = await import('@tauri-apps/api/event');
+        windowLabel = getCurrentWindow().label;
         const updatePrimaryWindow = (label: string) => {
             isPrimaryWindow = windowLabel === label;
             serverManager?.setAutoRestartEnabled(isPrimaryWindow);
@@ -2355,12 +2355,13 @@ async function bootstrap(): Promise<void> {
             target.tabs.reorder(id, beforeId);
             if (seed && seed !== id) target.tabs.close(seed);
             await persistTransferredTab(id);
+            noteTabMoved(tabId, id, snapshot.filePath);
             source.tabs.close(tabId);
             await handleEmptyGroup(source);
             setActiveGroup(target);
             target.editor.focus();
         },
-        async receive(snapshot, groupId, beforeId, split) {
+        async receive(snapshot, groupId, beforeId, split, from) {
             let target = groups.get(groupId);
             if (!target || !await confirmLeaveUiDoc()) return false;
             const documentGroup = snapshot.filePath
@@ -2389,8 +2390,9 @@ async function bootstrap(): Promise<void> {
             target.tabs.activate(id);
             target.tabs.reorder(id, beforeId);
             await persistTransferredTab(id);
+            noteTabMoved(from.tabId, id, snapshot.filePath, from.windowId);
             if (replaceScratch && scratch.id !== id) target.tabs.close(scratch.id);
-            if (isTauri) (await import('@tauri-apps/api/window')).getCurrentWindow().setFocus();
+            if (isTauri) void getCurrentWindow().setFocus();
             return true;
         },
         remove(groupId, tabId, snapshot) {
@@ -2409,7 +2411,6 @@ async function bootstrap(): Promise<void> {
         },
         async openWindow() {
             try {
-                const { invoke } = await import('@tauri-apps/api/core');
                 return await invoke<string>('new_window', { atCursor: true });
             } catch (err) {
                 appInstance.appendOutput('error', `Could not open a new window: ${err}`);
@@ -2421,24 +2422,15 @@ async function bootstrap(): Promise<void> {
 
     // Tauri-specific: native menu clicks + file operations
     if (isTauri && tauriBridge) {
-        const [
-            { listen: tauriListen },
-            { getCurrentWindow },
-            tauriClipboard,
-            { invoke: tauriInvoke },
-            { exists: fileExists },
-        ] = await Promise.all([
-            import('@tauri-apps/api/event'),
-            import('@tauri-apps/api/window'),
+        const [tauriClipboard, { exists: fileExists }] = await Promise.all([
             import('@tauri-apps/plugin-clipboard-manager'),
-            import('@tauri-apps/api/core'),
             import('@tauri-apps/plugin-fs'),
         ]);
-        invokeTauri = tauriInvoke;
+        invokeTauri = invoke;
         // An unscoped listener answers every `emit_to` whatever its target, so anything
         // addressed to one window has to name this window to stay out of the others.
         const listenHere = <T>(event: string, handler: (e: { payload: T }) => void) =>
-            tauriListen<T>(event, handler, { target: windowLabel });
+            listen<T>(event, handler, { target: windowLabel });
         navigationHistory = await createDesktopNavigationHistory(historyCallbacks);
         await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
             if (!focused) return;
@@ -2490,7 +2482,7 @@ async function bootstrap(): Promise<void> {
             const title = g.tabs.getTitle(tabId) ?? UNTITLED_TITLE;
             const filename = filePath ? title : `${title}.cpd`;
             try {
-                await tauriInvoke('draft_write', {
+                await invoke('draft_write', {
                     id: draftIdFor(tabId),
                     filename,
                     filePath,
@@ -2514,7 +2506,7 @@ async function bootstrap(): Promise<void> {
                 draftTimers.delete(tabId);
             }
             try {
-                await tauriInvoke('draft_delete', { id });
+                await invoke('draft_delete', { id });
             } catch { /* swallow — draft may not exist yet */ }
         }
 
@@ -2533,7 +2525,7 @@ async function bootstrap(): Promise<void> {
 
         async function restoreDraft(info: DraftInfo): Promise<void> {
             try {
-                const drafted = await tauriInvoke<DraftContent | null>('draft_read', { id: info.id });
+                const drafted = await invoke<DraftContent | null>('draft_read', { id: info.id });
                 if (!drafted) return;
                 const displayTitle = drafted.filePath
                     ? drafted.filename
@@ -2573,7 +2565,7 @@ async function bootstrap(): Promise<void> {
                 appInstance.appendOutput('info', `Recovered ${drafts.length} draft(s).`);
             } else if (choice === 'no') {
                 for (const d of drafts) {
-                    try { await tauriInvoke('draft_delete', { id: d.id }); }
+                    try { await invoke('draft_delete', { id: d.id }); }
                     catch { /* ignored */ }
                 }
                 appInstance.appendOutput('info', `Discarded ${drafts.length} draft(s).`);
@@ -2631,10 +2623,13 @@ async function bootstrap(): Promise<void> {
                     if (tab) group.tabs.close(tab.id);
                 }
             },
-            pathExists: async (path) => {
-                const { invoke } = await import('@tauri-apps/api/core');
-                return invoke<boolean>('agent_path_exists', { path });
+            saveDocument: async (group, tabId) => {
+                if (!group.tabs.getFilePath(tabId)) return false;
+                if (activeGroup !== group) setActiveGroup(group);
+                if (group.tabs.activeId !== tabId) group.tabs.activate(tabId);
+                return saveActive();
             },
+            pathExists: (path) => invoke<boolean>('agent_path_exists', { path }),
             lint: (content, sourceFilePath) => activeBridge.api.lint(content, sourceFilePath,
                 { isComplex: activeBridge.getSettings().math.isComplex }),
             run: async (content, sourceFilePath) => {
@@ -2696,7 +2691,7 @@ async function bootstrap(): Promise<void> {
         // steal files the launch handed to the first.
         if (isTauri && windowLabel === 'main') {
             try {
-                const pending = await tauriInvoke<string[]>('take_pending_launch_files');
+                const pending = await invoke<string[]>('take_pending_launch_files');
                 for (const path of pending) await loadFile(path);
             } catch {
                 /* older desktop builds may not expose the command; ignore */
@@ -2891,7 +2886,7 @@ async function bootstrap(): Promise<void> {
         };
 
         async function openNewWindow(): Promise<void> {
-            try { await tauriInvoke('new_window'); }
+            try { await invoke('new_window'); }
             catch (err) { appInstance.appendOutput('error', `Could not open a new window: ${err}`); }
         }
 
