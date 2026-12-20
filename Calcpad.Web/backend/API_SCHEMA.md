@@ -447,6 +447,8 @@ interface HighlightToken {
 | 26 | Input | Input markers (? or #{...}) |
 | 27 | Format | Format specifiers (e.g., :f2, :e3) |
 | 28 | SettingsJson | Embedded settings JSON in a metadata comment |
+| 29 | StringVariable | String variable name (e.g., title$) |
+| 30 | StringLiteral | Quoted string literal in string context |
 
 **Example Request:**
 ```json
@@ -560,6 +562,7 @@ An error in a macro or custom function body found at a call is reported on the c
 | CPD-2211 | Macro | Invalid character in macro parameter |
 | CPD-2212 | Macro | Duplicate macro parameter |
 | CPD-2213 | Macro | Required parameter after optional parameter |
+| CPD-2214 | Macro | Macro name is a built-in string function |
 | **Stage 3: Balance (CPD-31xx)** |||
 | CPD-3101 | Balance | Unmatched opening parenthesis |
 | CPD-3102 | Balance | Unmatched closing parenthesis |
@@ -574,10 +577,15 @@ An error in a macro or custom function body found at a call is reported on the c
 | CPD-3205 | Naming | Variable name conflicts with a built-in constant |
 | CPD-3206 | Naming | Function must have at least one parameter |
 | CPD-3207 | Naming | Required parameter after optional parameter in function definition |
+| CPD-3208 | Naming | Unknown character name in chr$ |
+| CPD-3209 | Naming | parsejson$ error: invalid JSON or path |
+| CPD-3211 | Naming | String literal not closed |
+| CPD-3212 | Naming | String name is a built-in string function |
+| CPD-3213 | Naming | String name ends with a macro or macro parameter name |
 | **Stage 3: Usage (CPD-33xx)** |||
 | CPD-3301 | Usage | Undefined variable |
-| CPD-3302 | Usage | Function called with the wrong number of parameters |
-| CPD-3303 | Usage | Undefined macro |
+| CPD-3302 | Usage | Function or string function called with the wrong number of parameters |
+| CPD-3303 | Usage | Undefined macro or string |
 | CPD-3304 | Usage | Macro called with the wrong number of parameters |
 | CPD-3305 | Usage | Undefined function |
 | CPD-3307 | Usage | Too few parameters |
@@ -867,6 +875,7 @@ interface CustomUnitDefinitionDto {
 | 6 | InlineMacro | Inline macro |
 | 7 | MultilineMacro | Multiline macro |
 | 8 | Various | Type varies (assigned different types in different places) |
+| 9 | String | String variable (name$ = 'text') |
 
 **Example Request:**
 ```json

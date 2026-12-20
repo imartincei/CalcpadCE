@@ -519,7 +519,9 @@ tan_angle = tan(angle°)";
         {
             try
             {
-                return new CalcpadTokenizer().Tokenize(string.Join('\n', lineTexts)).TokensByLine;
+                var tokenizer = new CalcpadTokenizer();
+                tokenizer.SetStringNames(CalcpadTokenizer.FindStringNames(lineTexts));
+                return tokenizer.Tokenize(string.Join('\n', lineTexts)).TokensByLine;
             }
             catch (Exception ex)
             {

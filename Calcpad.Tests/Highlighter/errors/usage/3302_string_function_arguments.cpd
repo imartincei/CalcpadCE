@@ -1,0 +1,20 @@
+' CPD-3302: string function called with the wrong number of arguments
+'expect: CPD-3302
+a = len$('a'; 'b')
+
+' Too few
+'expect: CPD-3302
+b$ = left$('abc')
+
+' Too many for the optional argument
+'expect: CPD-3302
+c$ = string$(1; 'true'; 3)
+
+' No arguments
+'expect: CPD-3302
+d$ = concat$()
+
+' A correct call between the wrong ones
+ok$ = mid$('abcdef'; 2; 3)
+'expect: CPD-3302
+e$ = mid$('abcdef'; 2)

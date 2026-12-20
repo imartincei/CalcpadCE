@@ -91,6 +91,20 @@ namespace Calcpad.Highlighter.Linter.Helpers
         /// </summary>
         public IReadOnlyDictionary<string, VariableInfo> CustomUnits => _customUnits;
 
+        public VariableInfo RegisterStringVariable(string name, string expression, int lineNumber, string source = "local")
+        {
+            var info = new VariableInfo
+            {
+                Name = name,
+                Expression = expression,
+                LineNumber = lineNumber,
+                Source = source,
+                Type = CalcpadType.String
+            };
+            _variables[name] = info;
+            return info;
+        }
+
         /// <summary>
         /// Registers a variable assignment and infers its type from the expression.
         /// If the variable was already defined with a different type, marks it as Various.
@@ -486,7 +500,7 @@ namespace Calcpad.Highlighter.Linter.Helpers
 
             // Check built-in function signatures (covers string functions and others with ReturnType)
             var signature = FunctionSignatures.GetSignature(funcName);
-            if (signature != null && signature.ReturnType != CalcpadType.Value)
+            if (signature != null && (signature.ReturnType != CalcpadType.Value || funcName.EndsWith('$')))
                 return signature.ReturnType;
 
             return CalcpadType.Unknown;

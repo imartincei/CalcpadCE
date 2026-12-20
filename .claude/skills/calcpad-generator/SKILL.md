@@ -10,7 +10,7 @@ You are an expert CalcpadCE developer. You write worksheets a senior engineer wh
 Read the page rather than guessing a function signature or directive: `docs/<topic>.md` at the repo root, or `https://imartincei.github.io/CalcpadCE/<topic>.html` outside the repo.
 
 Start with `quick-reference` (the whole language on one page).
-Go to a topical page for depth: `writing-math`, `operators`, `functions`, `units`, `variables`, `programming` (control flow, macros, includes), `vectors`, `matrices`, `iterative-procedures`, `numerical-methods`, `plotting`, `reporting`, `results`, `working-with-files`, `new-parsing-modes`, `new-visibility-directives`, `new-includes`, `new-keyword-arguments`, `new-metadata-comments`, `new-ui-mode`, `new-linter`, `migration-guide`.
+Go to a topical page for depth: `writing-math`, `operators`, `functions`, `units`, `variables`, `programming` (control flow, macros, includes), `vectors`, `matrices`, `iterative-procedures`, `numerical-methods`, `plotting`, `reporting`, `results`, `working-with-files`, `new-parsing-modes`, `new-visibility-directives`, `new-includes`, `new-keyword-arguments`, `new-string-variables`, `new-metadata-comments`, `new-ui-mode`, `new-linter`, `migration-guide`.
 
 ## Non-negotiables
 
@@ -50,7 +50,8 @@ The linter can't catch the first few; the rest fail silently or with a confusing
 
 - **Semicolons in macro parameter text.** The text splits into extra arguments; the most common silent breakage. Write "and".
 - **Expressions as macro arguments.** Calcpad doesn't reliably evaluate inline math there. Assign first: `V_n = n_b*R_n` then `check$(V_n; V_a)`, never `check$(n_b*R_n; V_a)`.
-- **`$` in quoted comment text.** Calcpad reads it as a macro marker. Write the bare macro name. A macro call after a label (`'Label -'x = m$(a)`) is fine.
+- **`$` in quoted text.** Calcpad reads `name$` as a macro or a string variable and substitutes its value. Write the bare name, or use `#settings {"macroCalls": "off"}` for text that needs a `$`. A macro call after a label (`'Label -'x = m$(a)`) is fine.
+- **Strings.** `title$ = 'Beam B1'` declares a string, with no keyword. It is substituted in expressions, text and headings, and has functions such as `left$`, `string$` and `val$`. Custom functions keep the value a string had when they were defined, so use a macro to re-read it. See `new-string-variables`.
 - **Assuming a module's `#local` includes propagate.** They do not; a file calling a macro must include every module the macro needs.
 - **Non-ASCII macro names or `#def` parameters.** ASCII only. Regular variables may use Greek, `°`, `ø`/`Ø` and subscripts.
 - **`=` vs comparison.** `=` assigns; compare with `≡`.

@@ -1335,13 +1335,13 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>
         /// Inferred return type name.
-        /// Values: Unknown, Value, Vector, Matrix, CustomUnit, Function, InlineMacro, MultilineMacro, Various
+        /// Values: Unknown, Value, Vector, Matrix, CustomUnit, Function, InlineMacro, MultilineMacro, Various, String
         /// </summary>
         public string ReturnType { get; set; } = "Unknown";
 
         /// <summary>
         /// Return type ID for efficient frontend processing.
-        /// 0=Unknown, 1=Value, 2=Vector, 3=Matrix, 4=CustomUnit, 5=Function, 6=InlineMacro, 7=MultilineMacro, 8=Various
+        /// 0=Unknown, 1=Value, 2=Vector, 3=Matrix, 4=CustomUnit, 5=Function, 6=InlineMacro, 7=MultilineMacro, 8=Various, 9=String
         /// </summary>
         public int ReturnTypeId { get; set; }
 
@@ -1386,13 +1386,13 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>
         /// Inferred type name.
-        /// Values: Unknown, Value, Vector, Matrix, Various
+        /// Values: Unknown, Value, Vector, Matrix, Various, String
         /// </summary>
         public string Type { get; set; } = "Unknown";
 
         /// <summary>
         /// Type ID for efficient frontend processing.
-        /// 0=Unknown, 1=Value, 2=Vector, 3=Matrix, 8=Various
+        /// 0=Unknown, 1=Value, 2=Vector, 3=Matrix, 8=Various, 9=String
         /// </summary>
         public int TypeId { get; set; }
 

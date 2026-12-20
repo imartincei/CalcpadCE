@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Calcpad.Core;
 using Calcpad.Highlighter.Linter.Helpers;
 using Calcpad.Highlighter.Linter.Models;
 using Calcpad.Highlighter.Parsing;
@@ -64,6 +66,8 @@ namespace Calcpad.Highlighter.ContentResolution
             // Tokenize in Lint mode: extracts full definition metadata
             var tokenizer = new CalcpadTokenizer();
             tokenizer.SetIncludeMap(filteredIncludeMap);
+            tokenizer.SetStringNames(stage2.StringNames);
+            tokenizer.SetMacroCalls(stage2.MacroCalls);
             var source = JoinLines(lines);
             var tokenizerResult = tokenizer.Tokenize(source, TokenizerMode.Lint);
 
@@ -143,6 +147,8 @@ namespace Calcpad.Highlighter.ContentResolution
                     ? info.OriginalLine
                     : MapToRootLine(stage3Line);
 
+            AddStringDefinitions(stage2, lines, filteredIncludeMap, variablesWithDefs, typeTracker);
+
             var variableFirstLines = new Dictionary<string, int>(StringComparer.Ordinal);
             void AddFirstLine(string name, int stage3Line)
             {
@@ -152,6 +158,10 @@ namespace Calcpad.Highlighter.ContentResolution
             }
             foreach (var v in variablesWithDefs) AddFirstLine(v.Name, v.LineNumber);
             foreach (var (name, line) in tokenizerResult.DefinedVariables) AddFirstLine(name, line);
+
+            var stringFirstLines = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var (name, line) in stage2.StringNames)
+                stringFirstLines[name] = MapToRootLine(line);
 
             foreach (var f in functionsWithParams) f.LineNumber = MapDefLineToOriginal(f.LineNumber);
             foreach (var v in variablesWithDefs) v.LineNumber = MapDefLineToOriginal(v.LineNumber);
@@ -168,6 +178,7 @@ namespace Calcpad.Highlighter.ContentResolution
                 UserDefinedMacros = userDefinedMacros,
                 DefinedVariables = variables,
                 VariableFirstLines = variableFirstLines,
+                StringFirstLines = stringFirstLines,
                 VariablesWithDefinitions = variablesWithDefs,
                 CustomUnits = customUnits,
                 TypeTracker = typeTracker,
@@ -242,6 +253,32 @@ namespace Calcpad.Highlighter.ContentResolution
         /// <summary>
         /// Populates the TypeTracker with all definitions in order of appearance.
         /// </summary>
+        private static void AddStringDefinitions(Stage2Result stage2, List<string> lines,
+            Dictionary<int, SourceInfo> includeMap, List<VariableDefinition> definitions, TypeTracker typeTracker)
+        {
+            foreach (var (name, line) in stage2.StringNames.OrderBy(n => n.Value))
+            {
+                var definition = string.Empty;
+                if (line >= 0 && line < lines.Count &&
+                    StringSyntax.TryReadAssignmentTarget(lines[line], out _, out var rhsStart))
+                {
+                    var end = StringSyntax.ReadStringExpression(lines[line], rhsStart, stage2.StringNames.ContainsKey,
+                        out _, out _);
+                    definition = lines[line][rhsStart..end].Trim();
+                }
+                var info = includeMap.GetValueOrDefault(line);
+                definitions.Add(new VariableDefinition
+                {
+                    Name = name,
+                    Definition = definition,
+                    LineNumber = line,
+                    Source = info?.Source ?? "local",
+                    SourceFile = info?.SourceFile
+                });
+                typeTracker.RegisterStringVariable(name, definition, line, info?.Source ?? "local");
+            }
+        }
+
         private void PopulateTypeTracker(
             TypeTracker typeTracker,
             List<VariableDefinition> variables,

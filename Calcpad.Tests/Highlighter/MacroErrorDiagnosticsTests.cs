@@ -15,6 +15,15 @@ namespace Calcpad.Tests.Highlighter
         private static string Marked(string content, LinterDiagnostic d) =>
             content.Split('\n')[d.Line][d.Column..d.EndColumn];
 
+        [Fact]
+        public void StringNameEndingWithMacroAndParameter_WarnsForBoth()
+        {
+            var warnings = Lint("#def ng$ = test\n#def test$(g$) = thing$ = \"hello\"\ntest$(text)")
+                .Where(d => d.Code == "CPD-3213").Select(d => d.Message).ToArray();
+            Assert.Equal(2, warnings.Length);
+            Assert.NotEqual(warnings[0], warnings[1]);
+        }
+
         [Theory]
         [InlineData("#def m$(a$) = a$\nx = 1 + m$(1; 2) + 3", "CPD-3304", "m$(1; 2)")]
         [InlineData("#def m$(a$; b$; c$ = 1) = a$ + b$ + c$\nr = m$(1)", "CPD-3304", "m$(1)")]

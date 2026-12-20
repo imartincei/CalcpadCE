@@ -1,0 +1,8 @@
+' CPD-3211: a string literal that is never closed
+'expect: CPD-3211
+a$ = 'abc
+
+'expect: CPD-3211
+b$ = "abc
+
+ok$ = 'closed'

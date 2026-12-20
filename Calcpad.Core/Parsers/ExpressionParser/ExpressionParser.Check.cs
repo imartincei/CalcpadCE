@@ -66,6 +66,7 @@ namespace Calcpad.Core
             _loopErrors.Clear();
             _recursiveFunctions.Clear();
             _functionBodies.Clear();
+            _stringTargetIsNumeric = false;
             if (_isCheck)
             {
                 _parser.ReadNames = [];
@@ -213,6 +214,9 @@ namespace Calcpad.Core
             ResolveLoopReads();
             foreach (var read in _readNames)
             {
+                if (_stringTargetIsNumeric)
+                    break;
+
                 if (read.Defined ?? IsCheckDefined(read.Name))
                     continue;
 

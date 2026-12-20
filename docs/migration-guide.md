@@ -225,3 +225,19 @@ ReturnAngleUnits = 0
 ```
 
 Write `1∠(45rad)` to keep a radian phasor angle under `#deg`.
+
+## Migrate from 8.0.x
+
+### String variables
+
+[String variables](new-string-variables.md) give `name$ = 'text'` functionality and adds built-in functions that end with `$`.
+Two existing patterns change.
+
+#### What breaks
+
+- `#def` with the name of a built-in string function, such as `#def left$ = …`, is an error (`CPD-2214`).
+- A `$` macro call that has the same name as a built-in string function now uses the function. `#def t$ = …`, `left$` used to be `lef` followed by the macro `t$`. It now calls the function `left$` instead.
+
+#### How to update
+
+Rename the macro or the macro call that ends with it.

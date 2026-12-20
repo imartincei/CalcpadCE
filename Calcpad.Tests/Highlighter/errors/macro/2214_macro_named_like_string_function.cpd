@@ -1,0 +1,12 @@
+' CPD-2214: a macro cannot be named like a built-in string function
+'expect: CPD-2214
+#def len$ = 1
+
+'expect: CPD-2214
+#def left$(a$; b$) = a$ + b$
+
+' A multi-line definition
+'expect: CPD-2214
+#def trim$
+    'trimmed
+#end def

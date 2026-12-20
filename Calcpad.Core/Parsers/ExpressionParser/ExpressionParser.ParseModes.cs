@@ -35,6 +35,9 @@ namespace Calcpad.Core
             if (!_isVisible || _htmlLines >= MaxHtmlLines)
                 return;
 
+            if (StringsActive && _calculate && !_isCheck && line.Contains('$'))
+                line = ExpandText(line.ToString());
+
             if (++_htmlLines == MaxHtmlLines)
             {
                 FlushMarkdown();

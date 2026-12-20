@@ -17,7 +17,7 @@ Calcpad.Highlighter/
 │   │                                 .Helpers, .Macros, .Parsing, .TypeResolution)
 │   └── Models/
 │       ├── Token.cs                - Token structure
-│       ├── TokenType.cs            - 29 token types (0 None … 28 SettingsJson)
+│       ├── TokenType.cs            - 31 token types (0 None … 30 StringLiteral)
 │       └── TokenizerResult.cs
 ├── Linter/
 │   ├── CalcpadLinter.cs            - Main orchestrator

@@ -287,7 +287,7 @@
         <value>Duplicate macro parameter names: {0} and {1}.</value>
     </data>
   <data name="Macro_not_defined_0" xml:space="preserve">
-        <value>Macro not defined: {0}.</value>
+        <value>Macro or string variable not defined: {0}.</value>
     </data>
   <data name="Required_parameter_after_optional_0" xml:space="preserve">
         <value>Required parameter "{0}" cannot follow an optional parameter.</value>
@@ -699,5 +699,41 @@
   </data>
   <data name="Unrecognized_UI_property_0" xml:space="preserve">
     <value>'{0}' is not a recognized #UI property.</value>
+  </data>
+  <data name="Unknown_character_name_0_for_chr" xml:space="preserve">
+    <value>chr$: unknown character name "{0}". Known names: {1}.</value>
+  </data>
+  <data name="Invalid_JSON_0" xml:space="preserve">
+    <value>parsejson$: invalid JSON. {0}</value>
+  </data>
+  <data name="Json_cannot_index_non_array_0" xml:space="preserve">
+    <value>parsejson$: cannot index a value that is not an array with [{0}].</value>
+  </data>
+  <data name="Json_index_out_of_range_0" xml:space="preserve">
+    <value>parsejson$: array index [{0}] is out of range.</value>
+  </data>
+  <data name="Json_cannot_access_property_0" xml:space="preserve">
+    <value>parsejson$: cannot read property "{0}" of a value that is not an object.</value>
+  </data>
+  <data name="Json_property_0_not_found" xml:space="preserve">
+    <value>parsejson$: property "{0}" not found.</value>
+  </data>
+  <data name="Json_invalid_array_index_0" xml:space="preserve">
+    <value>parsejson$: invalid array index "{0}".</value>
+  </data>
+  <data name="String_literal_not_closed" xml:space="preserve">
+    <value>String literal is not closed.</value>
+  </data>
+  <data name="Macro_name_0_is_a_string_function" xml:space="preserve">
+    <value>Macro name {0} is the name of a built-in string function.</value>
+  </data>
+  <data name="String_name_0_is_a_string_function" xml:space="preserve">
+    <value>String name {0} is the name of a built-in string function.</value>
+  </data>
+  <data name="String_name_0_ends_with_macro_1" xml:space="preserve">
+    <value>String name {0} ends with macro {1}.</value>
+  </data>
+  <data name="String_name_0_ends_with_macro_parameter_1" xml:space="preserve">
+    <value>String name {0} ends with macro parameter {1}.</value>
   </data>
 </root>

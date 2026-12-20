@@ -147,6 +147,14 @@
       {
         "id": "settingsJson",
         "description": "JSON payload of #settings and #UI"
+      },
+      {
+        "id": "stringVariable",
+        "description": "String variables (title$)"
+      },
+      {
+        "id": "stringLiteral",
+        "description": "String literals in string context"
       }
     ],
     "semanticTokenModifiers": [
@@ -241,6 +249,12 @@
           ],
           "settingsJson": [
             "meta.embedded.block.json.calcpad"
+          ],
+          "stringVariable": [
+            "variable.other.string.calcpad"
+          ],
+          "stringLiteral": [
+            "string.quoted.calcpad"
           ]
         }
       }
@@ -883,6 +897,8 @@
           "units:calcpad": "#00CED1",
           "setting:calcpad": "#4FC1FF",
           "settingsJson:calcpad": "#4FC1FF",
+          "stringVariable:calcpad": "#E27BB5",
+          "stringLiteral:calcpad": "#CE9178",
           "controlBlockKeyword:calcpad": "#FF80FF",
           "endKeyword:calcpad": "#FF80FF",
           "command:calcpad": "#FF80FF",
@@ -930,6 +946,8 @@
             "units:calcpad": "#007FA8",
             "setting:calcpad": "#0070C1",
             "settingsJson:calcpad": "#0070C1",
+            "stringVariable:calcpad": "#A0276E",
+            "stringLiteral:calcpad": "#A0522D",
             "controlBlockKeyword:calcpad": "#CF00CF",
             "endKeyword:calcpad": "#CF00CF",
             "command:calcpad": "#CF00CF",

@@ -314,6 +314,12 @@ namespace Calcpad.Highlighter.ContentResolution
         /// <summary>Stage 2 lines MacroParser rejected; Core shows them as errors and skips them.</summary>
         public HashSet<int> MacroErrorLines { get; set; } = [];
 
+        /// <summary>Each declared string name and the Stage 3 line of its first declaration.</summary>
+        public Dictionary<string, int> StringNames { get; set; } = new(System.StringComparer.Ordinal);
+
+        /// <summary>The app-level macro call mode this was resolved with.</summary>
+        public Calcpad.Core.MacroCallMode MacroCalls { get; set; }
+
         /// <summary>MacroParser's errors, on Stage 2 lines.</summary>
         public List<MacroError> MacroErrors { get; set; } = [];
 
@@ -323,7 +329,8 @@ namespace Calcpad.Highlighter.ContentResolution
 
     /// <param name="StartColumn">Column in the Stage 2 line, or -1 for the whole line.</param>
     /// <param name="IsIncluded">The line was read from an included file.</param>
-    public readonly record struct MacroError(int Line, string Code, string Message, int StartColumn, int EndColumn, bool IsIncluded);
+    public readonly record struct MacroError(int Line, string Code, string Message, int StartColumn, int EndColumn, bool IsIncluded,
+        CalcpadErrorSeverity Severity = CalcpadErrorSeverity.Error);
 
     public class Stage3Result
     {
@@ -341,6 +348,9 @@ namespace Calcpad.Highlighter.ContentResolution
         /// Included and macro-generated definitions map to their #include or call line.
         /// </summary>
         public Dictionary<string, int> VariableFirstLines { get; set; } = new(System.StringComparer.Ordinal);
+
+        /// <summary>Each declared string name and the first root line it counts from, as for <see cref="VariableFirstLines"/>.</summary>
+        public Dictionary<string, int> StringFirstLines { get; set; } = new(System.StringComparer.Ordinal);
 
         public List<VariableDefinition> VariablesWithDefinitions { get; set; }
         public List<CustomUnitDefinition> CustomUnits { get; set; }

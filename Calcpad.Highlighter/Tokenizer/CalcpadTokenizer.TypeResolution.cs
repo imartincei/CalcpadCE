@@ -464,7 +464,8 @@ namespace Calcpad.Highlighter.Tokenizer
 
         private bool IsKnownFunction(string name)
         {
-            return CalcpadBuiltIns.Functions.Contains(name) || _definedFunctions.Contains(name) ||
+            return CalcpadBuiltIns.Functions.Contains(name) || Calcpad.Core.StringCalculator.IsFunction(name) ||
+                   _definedFunctions.Contains(name) ||
                    _parent?._definedFunctions.Contains(name) == true;
         }
 
@@ -481,6 +482,8 @@ namespace Calcpad.Highlighter.Tokenizer
             SetMacroParameters(staged.Stage2.MacroParameterOrder);
             _callSiteExpansions = staged.Stage3.CallSiteExpansions;
             _resolvedVariableLines = staged.Stage3.VariableFirstLines;
+            _stringFirstLines = staged.Stage3.StringFirstLines;
+            _defaultMacroCalls = staged.Stage2.MacroCalls;
         }
 
         private bool IsKnownVariable(string name)

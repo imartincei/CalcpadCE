@@ -170,13 +170,13 @@ x = 6.12345
 y = 6.12345
 ```
 
-`macroCalls` controls when `name$` is parsed as a macro call.
+`macroCalls` controls when `name$` is parsed as a macro call or a [string variable](new-string-variables.md).
 
 | Value | Behavior |
 | --- | --- |
-| `"auto"` (default) | Once a macro has been defined with `#def`. |
+| `"auto"` (default) | Once a macro has been defined with `#def` or a string has been assigned. |
 | `"on"` | Always. An undefined `name$` is an error, even before any `#def`. |
-| `"off"` | Never. `$` stays as text, so `'name$` is safe after a `#def`. |
+| `"off"` | Never. `$` stays as text, so `'name$` is safe after a `#def`, and JavaScript with `$` works. |
 
 ```calcpad
 #def area$ = b*h

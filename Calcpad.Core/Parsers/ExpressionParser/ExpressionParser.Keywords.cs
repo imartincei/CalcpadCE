@@ -160,6 +160,7 @@ namespace Calcpad.Core
             if (s[0] == '#' && keyword == Keyword.None)
                 keyword = GetKeyword(s);
 
+            TrackMacroCalls(keyword, s);
             if (_postSkipDepth > 0)
             {
                 if (keyword == Keyword.Post)
@@ -397,7 +398,20 @@ namespace Calcpad.Core
 
             try
             {
-                _parser.Parse(expr);
+                if (StringsActive && HasStringMarker(expr) && (!_isCheck || UsesStrings(expr.ToString())))
+                {
+                    var text = expr.ToString();
+                    if (_isCheck)
+                    {
+                        CheckStringCalls(text);
+                        return false;
+                    }
+                    SubstituteStrings(text, out text);
+                    _parser.Parse(text);
+                }
+                else
+                    _parser.Parse(expr);
+
                 if (_isCheck)
                     return false;
 

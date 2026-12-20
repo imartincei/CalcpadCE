@@ -288,8 +288,41 @@ namespace Calcpad.Core
         internal static MathParserException ConditionResultInvalid(string s) =>
             new(string.Format(Messages.Condition_result_is_invalid_0, s), "CPD-5420", K.Values);
 
+        internal static MathParserException UnknownCharacterName(string name, string known) =>
+            new(string.Format(Messages.Unknown_character_name_0_for_chr, name, known), "CPD-3208", K.Values);
+
+        internal static MathParserException InvalidJson(string detail) =>
+            new(string.Format(Messages.Invalid_JSON_0, detail), "CPD-3209", K.Values);
+
+        internal static MathParserException JsonCannotIndexNonArray(int index) =>
+            new(string.Format(Messages.Json_cannot_index_non_array_0, index), "CPD-3209", K.Values);
+
+        internal static MathParserException JsonIndexOutOfRange(int index) =>
+            new(string.Format(Messages.Json_index_out_of_range_0, index), "CPD-3209", K.Values);
+
+        internal static MathParserException JsonCannotAccessProperty(string name) =>
+            new(string.Format(Messages.Json_cannot_access_property_0, name), "CPD-3209", K.Values);
+
+        internal static MathParserException JsonPropertyNotFound(string name) =>
+            new(string.Format(Messages.Json_property_0_not_found, name), "CPD-3209", K.Values);
+
+        internal static MathParserException JsonInvalidArrayIndex(string text) =>
+            new(string.Format(Messages.Json_invalid_array_index_0, text), "CPD-3209", K.Values);
+
+        internal static MathParserException StringFunctionArguments() =>
+            new(Messages.Invalid_number_of_arguments, "CPD-3302", K.Syntax);
+
+        internal static MathParserException UnterminatedStringLiteral() =>
+            new(Messages.String_literal_not_closed, "CPD-3211", K.Syntax);
+
+        internal static MathParserException StringNameIsFunction(string name) =>
+            new(string.Format(Messages.String_name_0_is_a_string_function, name), "CPD-3212", K.Names) { Name = name };
+
+        internal static MathParserException MacroNameIsStringFunction(string name) =>
+            new(string.Format(Messages.Macro_name_0_is_a_string_function, name), "CPD-2214", K.Structure);
+
         internal static MathParserException UndefinedMacro(string s) =>
-            new(string.Format(Messages.Macro_not_defined_0, s), "CPD-3303", K.Names);
+            new(string.Format(Messages.Macro_not_defined_0, s), "CPD-3303", K.Names) { Name = s };
 
         internal static MathParserException RequiredParameterAfterOptional(string name) =>
             new(string.Format(Messages.Required_parameter_after_optional_0, name), "CPD-3207", K.Syntax);

@@ -254,6 +254,11 @@ namespace Calcpad.Core
                             continue;
                         }
                         _parser.IsCalculation = _isVal != -1;
+                        if (keyword == Keyword.None && StringsActive && ParseStringAssignment(textSpan, lineOffset))
+                        {
+                            _lineCache[_currentLine] = new(null, keyword, _parser.Line);
+                            continue;
+                        }
                         if ((textSpan[0] != '$' || !ParsePlot(textSpan, lineOffset)) &&
                             ParseCondition(textSpan, keyword))
                         {
@@ -266,7 +271,7 @@ namespace Calcpad.Core
                                     keyword == Keyword.Const ? KeywordLength(Keyword.Const) : _condition.KeywordLength;
                                 if (lineOffset >= 0)
                                     _lineOffset = lineOffset + skipChars;
-                                tokens = GetTokens(textSpan[skipChars..]);
+                                tokens = GetTokens(textSpan[skipChars..], _condition.KeywordLength > 0);
                                 if (!_isCheck)
                                 {
                                     if (_isMarkdownOn)
@@ -344,6 +349,31 @@ namespace Calcpad.Core
                 {
                     if (_isVisible && IsEnabled())
                     {
+                        var plotText = s;
+                        var isSubstituted = false;
+                        if (StringsActive && HasStringMarker(s) && (!_isCheck || UsesStrings(s.ToString())))
+                        {
+                            try
+                            {
+                                if (_isCheck)
+                                    CheckStringCalls(s.ToString());
+
+                                if (_isCheck || !_calculate)
+                                    return true;
+
+                                if (SubstituteStrings(s.ToString(), out var substituted))
+                                {
+                                    plotText = substituted;
+                                    isSubstituted = true;
+                                }
+                            }
+                            catch (MathParserException ex)
+                            {
+                                var (a, b) = lineOffset < 0 ? (-1, -1) : ErrorColumns(lineOffset, s, -1, -1);
+                                AppendError(s.ToString(), ex, _currentLine, a, b);
+                                return true;
+                            }
+                        }
                         PlotParser plotParser;
                         if (s.StartsWith("$p", StringComparison.OrdinalIgnoreCase))
                             plotParser = new ChartParser(_parser, Settings.Plot);
@@ -353,7 +383,7 @@ namespace Calcpad.Core
                         try
                         {
                             _parser.IsPlotting = true;
-                            var s1 = plotParser.Parse(s, _calculate);
+                            var s1 = plotParser.Parse(plotText, _calculate);
                             _parser.ReadNames?.RemoveAll(n => plotParser.Variables.Contains(n.Name));
                             if (_isCheck)
                                 TakeReadNames(_currentLine, _parser.Line, nameColumn: lineOffset);
@@ -362,8 +392,9 @@ namespace Calcpad.Core
                         catch (MathParserException ex)
                         {
                             ClearReads();
-                            var (start, end) = lineOffset < 0 ? (-1, -1) : ErrorColumns(lineOffset, s, ex.Position, ex.EndPosition);
-                            AppendError(s.ToString(), ex, _currentLine, start, end);
+                            var (start, end) = lineOffset < 0 ? (-1, -1) :
+                                isSubstituted ? ErrorColumns(lineOffset, s, -1, -1) : ErrorColumns(lineOffset, s, ex.Position, ex.EndPosition);
+                            AppendError(plotText.ToString(), ex, _currentLine, start, end);
                         }
                         finally
                         {
@@ -616,6 +647,7 @@ namespace Calcpad.Core
             _outputModeStack.Clear();
             _substitutionStack.Clear();
             _settingsStack.Clear();
+            ResetStrings();
             _isMarkdownOn = false;
             _parseMode = ParseMode.Cpd;
             _modeSuppressed = false;
@@ -698,14 +730,55 @@ namespace Calcpad.Core
                     // What was actually parsed: a control's entered value replaces the right
                     // hand side, and an error has to name that rather than the source.
                     var expression = token.Value;
+                    var isSubstituted = false;
                     if (Trace is not null)
                         TraceExpression(expression);
                     try
                     {
                         ui = TakeUiControl(token.Value);
                         var cacheID = ui is null ? token.CacheID : -1;
+                        if (ui is null && StringsActive && HasStringMarker(token.Value))
+                        {
+                            if (_isCheck)
+                            {
+                                if (FindUndeclaredString(token.Value) is string undeclared)
+                                    throw Exceptions.UndefinedMacro(undeclared);
+
+                                if (UsesStrings(token.Value))
+                                {
+                                    var stub = CheckStringToken(token.Value);
+                                    if (stub is null)
+                                        continue;
+
+                                    expression = stub;
+                                    isSubstituted = true;
+                                }
+                            }
+                            else if (!_calculate || _isVal == -1)
+                            {
+                                if (isOutput)
+                                    _sb.Append($"<span class=\"eq\">{HttpUtility.HtmlEncode(token.Value)}</span>");
+
+                                continue;
+                            }
+                            else if (TryGetWholeString(token.Value, out var whole))
+                            {
+                                if (isOutput)
+                                    _sb.Append(HttpUtility.HtmlEncode(whole));
+
+                                continue;
+                            }
+                            else if (SubstituteStrings(token.Value, out var substituted))
+                            {
+                                expression = substituted;
+                                isSubstituted = true;
+                                cacheID = -1;
+                            }
+                        }
                         if (ui is not null)
                             _parser.Parse(expression = PrepareUiExpression(ui, token.Value));
+                        else if (isSubstituted)
+                            _parser.Parse(expression);
                         else if (cacheID < 0)
                         {
                             _parser.Parse(token.Value);
@@ -790,6 +863,8 @@ namespace Calcpad.Core
                             _sb.Append(ErrHtml(errText, _currentLine));
                         var position = ex.Position;
                         var endPosition = ex.EndPosition;
+                        if (isSubstituted)
+                            (position, endPosition) = (-1, -1);
                         if (position < 0 && ex.Name is not null)
                             (position, endPosition) = FindName(token.Value, ex.Name);
                         var (start, end) = ErrorColumns(token, ui is null ? position : -1, endPosition);
@@ -804,7 +879,7 @@ namespace Calcpad.Core
                     }
                 }
                 else if (isOutput)
-                    _sb.Append(token.Value);
+                    _sb.Append(ExpandText(token.Value));
             }
         }
 

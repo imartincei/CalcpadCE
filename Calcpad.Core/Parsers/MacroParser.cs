@@ -6,7 +6,7 @@ using System.Text;
 
 namespace Calcpad.Core
 {
-    public class MacroParser
+    public partial class MacroParser
     {
         // Offset in the text read of each character, or -1 for text not read from the source
         private readonly struct Origins(int[] columns, int offset)
@@ -152,18 +152,22 @@ namespace Calcpad.Core
                 new(Messages.Invalid_number_of_arguments, "CPD-3304", CalcpadErrorKind.Names);
 
             // One pass, so inserted arguments are never substituted again
-            internal Mapped Run(Mapped[] arguments, bool track)
+            internal Mapped Run(Mapped[] arguments, bool track, Func<string, bool> isString, Action<string, string> onProtected)
             {
                 if (ParameterCount == 0)
                     return new(_contents, _origins);
 
                 var body = _contents.AsSpan();
+                HashSet<string> targets = null;
                 var sb = new MappedBuilder(body.Length + 64, track);
                 for (int i = 0, len = body.Length; i < len;)
                 {
                     var next = body[i..].IndexOfAny(_starts);
                     next = next < 0 ? len : i + next;
                     var j = next < len ? MatchParameter(body[next..]) : -1;
+                    if (j >= 0 && IsProtected(body, next, j, isString, ref targets, onProtected))
+                        j = -1;
+
                     if (j < 0 && next < len)
                         ++next;
 
@@ -178,6 +182,42 @@ namespace Calcpad.Core
                     i += _parameters[j].Length;
                 }
                 return sb.ToMapped();
+            }
+
+            // A parameter inside a longer string name or built-in function name is left alone
+            private bool IsProtected(ReadOnlySpan<char> body, int at, int j, Func<string, bool> isString,
+                ref HashSet<string> targets, Action<string, string> onProtected)
+            {
+                var parameter = _parameters[j];
+                if (isString is null || at == 0 || parameter[^1] != '$')
+                    return false;
+
+                var dollar = at + parameter.Length - 1;
+                var start = StringSyntax.NameStart(body, dollar);
+                if (start < 0 || start >= at)
+                    return false;
+
+                var name = body[start..(dollar + 1)].ToString();
+                if (StringCalculator.IsFunction(name))
+                    return true;
+
+                targets ??= FindTargets(body, isString);
+                if (!isString(name) && !targets.Contains(name))
+                    return false;
+
+                onProtected?.Invoke(name, parameter);
+                return true;
+            }
+
+            private static HashSet<string> FindTargets(ReadOnlySpan<char> body, Func<string, bool> isString)
+            {
+                var targets = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var line in body.EnumerateLines())
+                    if (StringSyntax.TryReadAssignmentTarget(line, out var name, out var rhs) &&
+                        StringSyntax.IsStringExpression(line, rhs, isString))
+                        targets.Add(name);
+
+                return targets;
             }
 
             private int MatchParameter(ReadOnlySpan<char> s)
@@ -221,15 +261,14 @@ namespace Calcpad.Core
         private PathRoots _pathRoots = new();
         public PathRoots PathRoots => _pathRoots;
         private readonly Dictionary<string, Macro> _macros = new(StringComparer.Ordinal);
-        private MacroCallMode _macroCalls;
+        private readonly MacroCallsTracker _macroCalls = new();
         /// <summary>Mode at the start of the document, before any <c>#settings</c>.</summary>
         public MacroCallMode DefaultMacroCalls { get; set; }
-        private readonly Stack<MacroCallMode> _macroCallsStack = new();
-        private bool ParsesMacroCalls => _macroCalls switch
+        private bool ParsesMacroCalls => _macroCalls.Mode switch
         {
             MacroCallMode.On => true,
             MacroCallMode.Off => false,
-            _ => _macros.Count != 0
+            _ => _macros.Count != 0 || _strings.Count != 0
         };
         public Func<string, Queue<string>, string> Include;
         public string SourceFilePath { get; set; }
@@ -321,8 +360,11 @@ namespace Calcpad.Core
             {
                 sb = new StringBuilder(sourceCode.Length);
                 _macros.Clear();
-                _macroCalls = DefaultMacroCalls;
-                _macroCallsStack.Clear();
+                _strings.Clear();
+                _warned.Clear();
+                _newStrings.Clear();
+                _warnings.Clear();
+                _macroCalls.Reset(DefaultMacroCalls);
                 _lineNumbers.Clear();
                 _includeStack.Clear();
                 _parsedLineNumber = 0;
@@ -402,12 +444,13 @@ namespace Calcpad.Core
                         continue;
                     }
 
-                    if (ParsesMacroCalls)
+                    if (_macroCalls.Mode != MacroCallMode.Off && (ParsesMacroCalls || sourceLine.Contains('$')))
                     {
+                        var firstOutput = _parsedLineNumber + 1;
                         try
                         {
                             var expanded = Trace is null ? null : new List<string>();
-                            var insertCode = ApplyMacros(sourceLine, Debug ? new Origins(null, lineOffset) : Origins.None, null, expanded);
+                            var insertCode = ApplyLine(sourceLine, Debug ? new Origins(null, lineOffset) : Origins.None, null, expanded);
                             if (expanded is { Count: > 0 })
                                 AppendExpansion(insertCode, expanded);
                             else
@@ -416,6 +459,7 @@ namespace Calcpad.Core
                                 foreach (var line in insertLines)
                                     AppendLine(line);
                             }
+                            TraceStringNames(insertCode.Text, firstOutput);
                         }
                         catch (Exception ex)
                         {
@@ -424,6 +468,8 @@ namespace Calcpad.Core
                             AppendError(lineContent, ex.Message, mpe?.Code ?? "CPD-2200", mpe?.Kind ?? CalcpadErrorKind.Structure,
                                 mpe?.Position ?? -1, mpe?.EndPosition ?? -1);
                         }
+                        _newStrings.Clear();
+                        AppendWarnings(firstOutput, sourceLine);
                         continue;
                     }
                     AppendLine(sourceLine);
@@ -485,13 +531,10 @@ namespace Calcpad.Core
                         return true;
                     // Left in the output for ExpressionParser
                     case Keywords.Settings when macroDefCount == 0:
-                        _macroCallsStack.Push(_macroCalls);
-                        if (ReadMacroCalls(lineContent[SettingsKeyword.Length..]) is MacroCallMode mode)
-                            _macroCalls = mode;
+                        _macroCalls.EnterSettings(lineContent[SettingsKeyword.Length..]);
                         return false;
                     case Keywords.EndSettings when macroDefCount == 0:
-                        if (_macroCallsStack.Count > 0)
-                            _macroCalls = _macroCallsStack.Pop();
+                        _macroCalls.ExitSettings();
                         return false;
                     default:
                         return false;
@@ -631,6 +674,16 @@ namespace Calcpad.Core
                     if (!IsInlineDef(lineContent))
                         OpenDef(lineContent);
 
+                    return;
+                }
+                if (_macroCalls.Mode != MacroCallMode.Off && StringCalculator.IsFunction(macroName))
+                {
+                    var error = Exceptions.MacroNameIsStringFunction(macroName);
+                    AppendError(lineContent, error.Message, error.Code, error.Kind);
+                    if (!IsInlineDef(lineContent))
+                        OpenDef(lineContent);
+
+                    macroName = string.Empty;
                     return;
                 }
                 if (_macros.ContainsKey(macroName))
@@ -831,9 +884,57 @@ namespace Calcpad.Core
                 });
             }
 
+            void AppendWarnings(int outputLine, ReadOnlySpan<char> line = default)
+            {
+                foreach (var (message, name) in _warnings)
+                {
+                    var column = FindName(line, name);
+                    var end = column < 0 ? -1 : column + name.Length;
+                    Trace?.Errors.Add(new(traceSource, message, StringNameWarningCode,
+                        column < 0 ? -1 : lineOffset + column, column < 0 ? -1 : lineOffset + end,
+                        CalcpadErrorSeverity.Warning));
+                    _errorList.Add(new CalcpadError
+                    {
+                        SourceLine = lineNumber,
+                        OutputLine = outputLine,
+                        Message = message,
+                        Source = CalcpadErrorSource.Macro,
+                        Code = StringNameWarningCode,
+                        Kind = CalcpadErrorKind.Names,
+                        Severity = CalcpadErrorSeverity.Warning,
+                        StartColumn = column,
+                        EndColumn = end,
+                    });
+                }
+                _warnings.Clear();
+            }
+
+            void TraceStringNames(string text, int firstOutput)
+            {
+                if (Trace is null || _newStrings.Count == 0)
+                    return;
+
+                var k = 0;
+                foreach (var line in text.AsSpan().EnumerateLines())
+                {
+                    if (StringSyntax.TryReadAssignmentTarget(line, out var name, out _) && _newStrings.Contains(name))
+                        Trace.StringNames.TryAdd(name, firstOutput + k);
+
+                    ++k;
+                }
+            }
+
             void AddMacro(string name, string contents, Origins origins, List<string> parameters, List<string> defaults, bool isInline)
             {
                 var isAdded = _macros.TryAdd(name, new Macro(contents, origins, parameters, defaults));
+                if (isAdded)
+                {
+                    foreach (var s in _strings)
+                        if (s.Length > name.Length && s.EndsWith(name, StringComparison.Ordinal))
+                            WarnEndsWithMacro(s, name, false);
+
+                    AppendWarnings(0);
+                }
                 Trace?.Macros.Add(new()
                 {
                     Name = name,
@@ -892,21 +993,6 @@ namespace Calcpad.Core
                 lines.Add(line.ToString());
 
             return lines;
-        }
-
-        private static MacroCallMode? ReadMacroCalls(ReadOnlySpan<char> json)
-        {
-            json = json.Trim();
-            if (json.IndexOf("macroCalls", StringComparison.OrdinalIgnoreCase) < 0)
-                return null;
-            try
-            {
-                return SettingsDto.Parse(json.ToString())?.ParsedMacroCalls;
-            }
-            catch (System.Text.Json.JsonException)
-            {
-                return null;
-            }
         }
 
         public static Queue<string> GetFields(ReadOnlySpan<char> s, char delimiter)
@@ -1003,17 +1089,26 @@ namespace Calcpad.Core
                 {
                     textSpan.Expand();
                     var macroName = textSpan.ToString();
-                    int j, mlen = macroName.Length - 1;
+                    int j = 0, mlen = macroName.Length - 1;
                     macroKey = null;
-                    for (j = 0; j < mlen; ++j)
+                    if (_macros.TryGetValue(macroName, out macro))
+                        macroKey = macroName;
+                    else if (_strings.Contains(macroName) || StringCalculator.IsFunction(macroName))
                     {
-                        var candidate = macroName[j..];
-                        if (_macros.TryGetValue(candidate, out macro))
-                        {
-                            macroKey = candidate;
-                            break;
-                        }
+                        stringBuilder.Append(macroName, origins.Slice(textSpan.Start));
+                        textSpan.Reset(i + 1);
+                        continue;
                     }
+                    else
+                        for (j = 1; j < mlen; ++j)
+                        {
+                            var candidate = macroName[j..];
+                            if (_macros.TryGetValue(candidate, out macro))
+                            {
+                                macroKey = candidate;
+                                break;
+                            }
+                        }
 
                     callStart = textSpan.Start + (macro.IsEmpty ? 0 : j);
                     callEnd = i + 1;
@@ -1044,7 +1139,8 @@ namespace Calcpad.Core
                         textSpan.Reset(i);
                         macro = emptyMacro;
                     }
-                    if (Validator.IsMacroLetter(c, textSpan.Length))
+                    if (Validator.IsMacroLetter(c, textSpan.Length) ||
+                        (textSpan.IsEmpty ? StringSyntax.IsNameStart(c) : StringSyntax.IsNameChar(c)))
                     {
                         if (textSpan.IsEmpty)
                             textSpan.Reset(i);
@@ -1104,8 +1200,9 @@ namespace Calcpad.Core
             currentlyExpanding.Add(macroKey);
             var arguments = macro.ResolveArguments(macroArguments, keywordArguments);
             expanded?.Add(macroKey);
-            var body = macro.Run(arguments, Debug);
-            try { return ApplyMacros(body.Text, body.Origins, currentlyExpanding, expanded); }
+            var body = macro.Run(arguments, Debug, _macroCalls.Mode == MacroCallMode.Off ? null : _strings.Contains,
+                (name, parameter) => WarnEndsWithMacro(name, parameter, true));
+            try { return ApplyBody(body, currentlyExpanding, expanded); }
             finally { currentlyExpanding.Remove(macroKey); }
         }
 

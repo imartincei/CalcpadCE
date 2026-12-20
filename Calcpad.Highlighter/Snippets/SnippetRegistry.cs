@@ -51,6 +51,7 @@ namespace Calcpad.Highlighter.Snippets
             allItems.AddRange(FunctionSnippets.Items);
             allItems.AddRange(VectorFunctionSnippets.Items);
             allItems.AddRange(MatrixFunctionSnippets.Items);
+            allItems.AddRange(StringFunctionSnippets.Items);
             allItems.AddRange(KeywordSnippets.Items);
             allItems.AddRange(CommandSnippets.Items);
             allItems.AddRange(SettingSnippets.Items);
@@ -120,6 +121,12 @@ namespace Calcpad.Highlighter.Snippets
                     names.Add(name);
             }
             foreach (var snippet in MatrixFunctionSnippets.Items)
+            {
+                var name = ExtractFunctionName(snippet.Insert);
+                if (!string.IsNullOrEmpty(name))
+                    names.Add(name);
+            }
+            foreach (var snippet in StringFunctionSnippets.Items)
             {
                 var name = ExtractFunctionName(snippet.Insert);
                 if (!string.IsNullOrEmpty(name))
@@ -327,6 +334,7 @@ namespace Calcpad.Highlighter.Snippets
             allFunctions.AddRange(FunctionSnippets.Items);
             allFunctions.AddRange(VectorFunctionSnippets.Items);
             allFunctions.AddRange(MatrixFunctionSnippets.Items);
+            allFunctions.AddRange(StringFunctionSnippets.Items);
 
             var snippets = allFunctions
                 .GroupBy(s => ExtractFunctionName(s.Insert), StringComparer.OrdinalIgnoreCase)
@@ -363,6 +371,7 @@ namespace Calcpad.Highlighter.Snippets
             allFunctions.AddRange(FunctionSnippets.Items);
             allFunctions.AddRange(VectorFunctionSnippets.Items);
             allFunctions.AddRange(MatrixFunctionSnippets.Items);
+            allFunctions.AddRange(StringFunctionSnippets.Items);
 
             var overloads = allFunctions
                 .GroupBy(s => ExtractFunctionName(s.Insert), StringComparer.OrdinalIgnoreCase)

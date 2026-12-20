@@ -18,6 +18,9 @@ namespace Calcpad.Core
         public List<MacroTraceInclude> Includes { get; } = [];
         public List<MacroTraceError> Errors { get; } = [];
 
+        /// <summary>Each declared string name and the 1-based output line of its first declaration.</summary>
+        public Dictionary<string, int> StringNames { get; } = new(System.StringComparer.Ordinal);
+
         /// <summary>False when parsing stopped before the end of the document.</summary>
         public bool IsComplete { get; internal set; }
 
@@ -99,5 +102,6 @@ namespace Calcpad.Core
 
     /// <param name="Start">Offset for <see cref="MacroTrace.TryLocate"/> where the error starts, or -1 for the whole line.</param>
     /// <param name="End">Offset past the error's last character, or -1.</param>
-    public readonly record struct MacroTraceError(int SourceIndex, string Message, string Code = null, int Start = -1, int End = -1);
+    public readonly record struct MacroTraceError(int SourceIndex, string Message, string Code = null, int Start = -1, int End = -1,
+        CalcpadErrorSeverity Severity = CalcpadErrorSeverity.Error);
 }

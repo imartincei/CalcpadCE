@@ -30,6 +30,7 @@ namespace Calcpad.Highlighter.Linter.Constants
             ["CPD-2211"] = "Invalid character in macro parameter",
             ["CPD-2212"] = "Duplicate macro parameter",
             ["CPD-2213"] = "Required parameter after optional parameter",
+            ["CPD-2214"] = "Macro name is a built-in string function",
 
             // Stage 3: Balance (CPD-31xx)
             ["CPD-3101"] = "Unmatched opening parenthesis",
@@ -46,11 +47,16 @@ namespace Calcpad.Highlighter.Linter.Constants
             ["CPD-3205"] = "Variable name conflicts with a built-in constant",
             ["CPD-3206"] = "Function must have at least one parameter",
             ["CPD-3207"] = "Required parameter after optional parameter in function definition",
+            ["CPD-3208"] = "Unknown character name in chr$",
+            ["CPD-3209"] = "parsejson$ error: invalid JSON or path",
+            ["CPD-3211"] = "String literal not closed",
+            ["CPD-3212"] = "String name is a built-in string function",
+            ["CPD-3213"] = "String name ends with a macro or macro parameter name",
 
             // Stage 3: Usage (CPD-33xx)
             ["CPD-3301"] = "Undefined variable",
-            ["CPD-3302"] = "Function called with the wrong number of parameters",
-            ["CPD-3303"] = "Undefined macro",
+            ["CPD-3302"] = "Function or string function called with the wrong number of parameters",
+            ["CPD-3303"] = "Undefined macro or string",
             ["CPD-3304"] = "Macro called with the wrong number of parameters",
             ["CPD-3305"] = "Undefined function",
             ["CPD-3307"] = "Too few parameters",

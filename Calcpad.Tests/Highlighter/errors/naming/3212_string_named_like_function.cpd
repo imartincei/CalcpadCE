@@ -1,0 +1,9 @@
+' CPD-3212: a string cannot be named like a built-in string function
+'expect: CPD-3212
+len$ = 'x'
+
+'expect: CPD-3212
+left$ = "y"
+
+'expect: CPD-3212
+mid$ = 'a' + 'b'

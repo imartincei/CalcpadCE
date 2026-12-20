@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using StringSyntax = Calcpad.Core.StringSyntax;
 using Calcpad.Highlighter.Parsing;
 
 namespace Calcpad.Highlighter.Tokenizer
@@ -18,8 +19,8 @@ namespace Calcpad.Highlighter.Tokenizer
         private static bool IsMacroIdentChar(char c, int position)
         {
             if (position == 0)
-                return char.IsLetter(c) || c == '_';
-            return char.IsLetterOrDigit(c) || c == '_' || c == '$';
+                return char.IsLetter(c) || c == '_' || StringSyntax.IsNameStart(c);
+            return char.IsLetterOrDigit(c) || c == '_' || c == '$' || StringSyntax.IsNameChar(c);
         }
 
         private static bool IsPlotLine(ReadOnlySpan<char> text)

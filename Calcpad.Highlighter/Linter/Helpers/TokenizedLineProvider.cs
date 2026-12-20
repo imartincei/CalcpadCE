@@ -29,6 +29,13 @@ namespace Calcpad.Highlighter.Linter.Helpers
             _tokenizer.SetMacroParameters(paramOrder);
         }
 
+        /// <summary>Sets the declared strings and the macro call mode from Stage 2. Call this before Tokenize().</summary>
+        public void SetStrings(IReadOnlyDictionary<string, int> stringNames, Calcpad.Core.MacroCallMode macroCalls)
+        {
+            _tokenizer.SetStringNames(stringNames);
+            _tokenizer.SetMacroCalls(macroCalls);
+        }
+
         /// <summary>
         /// Tokenize full source and cache results
         /// </summary>

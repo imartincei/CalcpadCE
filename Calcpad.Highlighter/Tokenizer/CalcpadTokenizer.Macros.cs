@@ -4,6 +4,7 @@ using Calcpad.Highlighter.ContentResolution;
 using Calcpad.Highlighter.Linter.Constants;
 using Calcpad.Highlighter.Linter.Helpers;
 using Calcpad.Highlighter.Tokenizer.Models;
+using StringSyntax = Calcpad.Core.StringSyntax;
 
 namespace Calcpad.Highlighter.Tokenizer
 {
@@ -163,6 +164,10 @@ namespace Calcpad.Highlighter.Tokenizer
                 // Using a macro parameter in the macro body (exact match)
                 _state.CurrentType = TokenType.MacroParameter;
             }
+            else if (TryClassifyStringName())
+            {
+                // A declared string or a string function call, which beat a suffix macro
+            }
             else if (_inMacroDefinition && TrySplitMacroParameterSuffix())
             {
                 // A macro parameter matched a suffix of the builder (e.g., "st$" split into "s" + "t$")
@@ -191,16 +196,14 @@ namespace Calcpad.Highlighter.Tokenizer
             _state.IsMacro = false;
         }
 
-        /// <summary>
-        /// Peeks ahead in the current line to check if the next non-whitespace character is '('.
-        /// Used to distinguish string function calls from string variable references.
-        /// </summary>
-        private bool IsFollowedByOpenParen()
+        private bool TryClassifyStringName()
         {
-            var text = _state.Text.Span;
-            var pos = _state.TokenStartColumn + _builder.Length;
-            ParsingHelpers.SkipWhitespace(text, ref pos);
-            return pos < text.Length && text[pos] == '(';
+            var type = ClassifyStringName(_builder.ToString(), IsFollowedBy('('));
+            if (type == TokenType.None)
+                return false;
+
+            _state.CurrentType = type;
+            return true;
         }
 
         /// <summary>
@@ -288,7 +291,7 @@ namespace Calcpad.Highlighter.Tokenizer
         private void ParseMacroInComment(TokenType type)
         {
             var len = _builder.Length;
-            if (len < 2)
+            if (len < 2 || MacroCallsOff)
                 return;
 
             // Find the leftmost extent of identifier characters before the trailing $
@@ -302,6 +305,10 @@ namespace Calcpad.Highlighter.Tokenizer
 
             // Try each possible starting position, longest candidate first
             var s = _builder.ToString();
+            var nameStart = identStart;
+            while (nameStart < len - 1 && !StringSyntax.IsNameStart(s[nameStart]))
+                ++nameStart;
+
             for (int j = identStart; j < len - 1; j++)
             {
                 var candidate = s[j..];
@@ -322,6 +329,16 @@ namespace Calcpad.Highlighter.Tokenizer
                     Append(type);
                     _builder.Append(candidate);
                     Append(TokenType.Macro);
+                    _state.CurrentType = type;
+                    return;
+                }
+                if (j == nameStart && ClassifyStringName(candidate, IsFollowedBy('(')) is var stringType &&
+                    stringType != TokenType.None)
+                {
+                    _builder.Remove(j, len - j);
+                    Append(type);
+                    _builder.Append(candidate);
+                    Append(stringType);
                     _state.CurrentType = type;
                     return;
                 }

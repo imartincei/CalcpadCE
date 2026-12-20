@@ -40,10 +40,12 @@ export const SEMANTIC_TOKEN_TYPES = [
     'css',                // 24: CSS code
     'svg',                // 25: SVG markup
 
-    // Special (26-28)
+    // Special (26-30)
     'input',              // 26: Input markers
     'format',             // 27: Format specifiers
     'settingsJson',       // 28: #settings / #UI JSON payload
+    'stringVariable',     // 29: String variables (title$)
+    'stringLiteral',      // 30: String literals in string context
 ];
 
 /**
@@ -78,6 +80,8 @@ export const TOKEN_TYPE_MAP: Record<number, string> = {
     [CalcpadTokenType.Input]: 'input',
     [CalcpadTokenType.Format]: 'format',
     [CalcpadTokenType.SettingsJson]: 'settingsJson',
+    [CalcpadTokenType.StringVariable]: 'stringVariable',
+    [CalcpadTokenType.StringLiteral]: 'stringLiteral',
 };
 
 /**

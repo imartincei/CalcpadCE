@@ -28,14 +28,24 @@ namespace Calcpad.Core
             Error
         }
 
-        private List<Token> GetTokens(ReadOnlySpan<char> s)
+        private List<Token> GetTokens(ReadOnlySpan<char> s, bool isCondition = false)
         {
             var tokens = new List<Token>();
             var ts = new TextSpan(s);
             var currentSeparator = ' ';
+            var strings = StringsActive && (isCondition || HasStringMarker(s));
+            var literals = strings ? StringSyntax.FindLiterals(s) : null;
+            var literal = 0;
             for (int i = 0, len = s.Length; i < len; ++i)
             {
                 var c = s[i];
+                if (literals is not null && literal < literals.Count && literals[literal].Start == i)
+                {
+                    var end = literals[literal++].End;
+                    ts.ExpandBy(end - i);
+                    i = end - 1;
+                    continue;
+                }
                 if (c == '\'' || c == '\"')
                 {
                     if (currentSeparator == ' ' || currentSeparator == c)
@@ -71,8 +81,11 @@ namespace Calcpad.Core
 
         private void AddToken(List<Token> tokens, ReadOnlySpan<char> value, char separator, int start)
         {
-            var tokenValue = value.ToString().Replace("\"\"", "&quot;").Replace("''", "&apos;");
             var tokenType = GetTokenType(separator);
+            var tokenValue = value.ToString();
+            if (tokenType != TokenTypes.Expression)
+                tokenValue = tokenValue.Replace("\"\"", "&quot;").Replace("''", "&apos;");
+
             if (tokenType == TokenTypes.Expression)
             {
                 if (value.IsWhiteSpace())

@@ -130,9 +130,10 @@ namespace Calcpad.Highlighter.Tokenizer.Models
         /// <summary>JSON payload of the #settings and #UI directives (`#settings {...}`, `#UI {...} x = 1`).</summary>
         SettingsJson = 28,
 
-        // [Future Reserved] 29-30 previously held StringFunction, StringTable.
-        // Kept as reserved ordinals to avoid renumbering serialized values.
-        FutureReserved29 = 29,
-        FutureReserved30 = 30
+        /// <summary>String variable name (e.g., title$)</summary>
+        StringVariable = 29,
+
+        /// <summary>Quoted string literal in string context (e.g., 'Beam')</summary>
+        StringLiteral = 30
     }
 }

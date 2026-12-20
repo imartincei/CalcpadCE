@@ -435,6 +435,26 @@ Results will appear in the "**Output**" box on the right as a professionally for
         #end def
         ```
 
+    - **String variables**
+      - Declare or assign: `name$ = 'text'` or `name$ = "text"`, joined with `+`
+      - Comparison: `≡`, `≠`, `==`, `!=` with a string on either side
+      - len$(*s*) - length of *s*
+      - trim$(*s*), ltrim$(*s*), rtrim$(*s*) - removes spaces from both ends, the start or the end
+      - ucase$(*s*), lcase$(*s*) - upper or lower case
+      - string$(*x*; *true*) - the number *x* as text, optionally with units
+      - val$(*s*; *true*) - the text *s* as a number, optionally with units
+      - space$(*n*) - *n* spaces
+      - chr$('newline') - a named character
+      - typeOf$(*x*) - the type of *x* as text
+      - left$(*s*; *n*), right$(*s*; *n*) - the first or last *n* characters
+      - mid$(*s*; *start*; *len*) - *len* characters from position *start*
+      - compare$(*s1*; *s2*) - -1, 0 or 1
+      - find$(*needle*; *haystack*) - position or positions of *needle*, 0 if absent
+      - instr$(*start*; *s*; *needle*) - position of *needle* in *s* from *start*
+      - replace$(*s*; *find*; *repl*) - replaces every *find* with *repl*
+      - concat$(*s1*; *s2*; …) - joins strings
+      - parsejson$(*json*; *path*) - a value from JSON text
+
     - **Breakpoints for step-by-step execution**
       - `#pause` - calculates down to the current line and waits for the user to resume manually
       - `#input` - renders an input form to the current line and waits for user input.  

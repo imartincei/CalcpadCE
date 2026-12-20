@@ -115,6 +115,7 @@ namespace Calcpad.Highlighter.Tokenizer
             ResetCommentState();
             ResetTypeResolutionState();
             ResetMacroState();
+            ResetStringState();
             _explicitLineBreak = false;
             _continueLine = false;
 
@@ -137,12 +138,17 @@ namespace Calcpad.Highlighter.Tokenizer
                         _result.RawLines.Add(lineNum);
                         AddRawLineMacroTokens(lineMemory.Span, lineNum++);
                         _continueLine = false;
+                        if (!inMacroBody)
+                            TrackMacroCalls(trimmed);
                         continue;
                     }
                 }
                 TokenizeLineInternal(lineMemory, lineNum++);
                 if (!inMacroBody)
+                {
                     parseModes.Apply(trimmed);
+                    TrackMacroCalls(trimmed);
+                }
             }
 
             return _result;
@@ -151,7 +157,7 @@ namespace Calcpad.Highlighter.Tokenizer
         /// <summary>HTML/markdown content lines only highlight the macro calls that expand inside them.</summary>
         private void AddRawLineMacroTokens(ReadOnlySpan<char> text, int lineNumber)
         {
-            if (_definedMacros.Count == 0)
+            if (MacroCallsOff || _definedMacros.Count == 0 && _stringFirstLines is null)
                 return;
 
             for (int end = text.IndexOf('$'); end >= 0;)
@@ -171,6 +177,12 @@ namespace Calcpad.Highlighter.Tokenizer
                         _result.AddToken(new Token(lineNumber, i, candidate.Length, TokenType.Macro, candidate));
                         break;
                     }
+                    if (i == start && _stringFirstLines is not null &&
+                        _stringFirstLines.TryGetValue(candidate, out var first) && first <= lineNumber)
+                    {
+                        _result.AddToken(new Token(lineNumber, i, candidate.Length, TokenType.StringVariable, candidate));
+                        break;
+                    }
                 }
                 var next = text[(end + 1)..].IndexOf('$');
                 end = next < 0 ? -1 : end + 1 + next;
@@ -188,6 +200,7 @@ namespace Calcpad.Highlighter.Tokenizer
             _explicitLineBreak = false;
             _continueLine = false;
             _argTokensLine = -1;
+            ResetStringState();
             TokenizeLineInternal(line.AsMemory(), lineNumber);
             return _result;
         }
@@ -198,6 +211,7 @@ namespace Calcpad.Highlighter.Tokenizer
             var text = textMemory.Span;
             _builder.Clear();
             _tagState = TagState.None;
+            FindLiterals(text);
 
             for (int i = 0, len = text.Length; i < len; i++)
             {
@@ -220,6 +234,12 @@ namespace Calcpad.Highlighter.Tokenizer
                 {
                     ParseLineBreak(i);
                     break;
+                }
+
+                if (TryEmitLiteral(i, text, out var afterLiteral))
+                {
+                    i = afterLiteral - 1;
+                    continue;
                 }
 
                 // Format string handling - accumulate format specifier characters
@@ -351,7 +371,7 @@ namespace Calcpad.Highlighter.Tokenizer
                         _state.CurrentType = TokenType.None;
                     }
                 }
-                else if (c == '$' && _builder.Length > 0)
+                else if (c == '$' && _builder.Length > 0 && !MacroCallsOff)
                 {
                     ParseMacro();
                 }

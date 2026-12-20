@@ -199,9 +199,11 @@ export enum CalcpadTokenType {
     /** JSON payload of the #settings and #UI directives */
     SettingsJson = 28,
 
-    // [Future Reserved] 29-30 used to hold StringFunction, StringTable
-    FutureReserved29 = 29,
-    FutureReserved30 = 30
+    /** String variable name (e.g., title$) */
+    StringVariable = 29,
+
+    /** Quoted string literal in string context (e.g., 'Beam') */
+    StringLiteral = 30
 }
 
 // ============================================
@@ -333,7 +335,8 @@ export enum CalcpadTypeId {
     Function = 5,
     InlineMacro = 6,
     MultilineMacro = 7,
-    Various = 8
+    Various = 8,
+    String = 9
 }
 
 // ============================================

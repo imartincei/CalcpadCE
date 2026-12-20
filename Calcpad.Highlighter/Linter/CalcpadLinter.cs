@@ -55,6 +55,7 @@ namespace Calcpad.Highlighter.Linter
             var tokenProvider = new TokenizedLineProvider();
 
             tokenProvider.SetMacroParameters(staged.Stage2.MacroParameterOrder);
+            tokenProvider.SetStrings(staged.Stage2.StringNames, staged.Stage2.MacroCalls);
 
             tokenProvider.Tokenize(stage3Context.Lines);
 
@@ -91,15 +92,17 @@ namespace Calcpad.Highlighter.Linter
         // Errors from included or macro lines can land on the same source span; the kept one takes the others' links
         private static void RemoveDuplicates(LinterResult result)
         {
-            var kept = new Dictionary<(int, string, int, int, LinterSeverity), LinterDiagnostic>();
+            var kept = new Dictionary<(int, string, int, int, LinterSeverity, string), LinterDiagnostic>();
             var duplicates = new HashSet<LinterDiagnostic>();
             foreach (var d in result.Diagnostics)
             {
-                if (kept.TryAdd((d.Line, d.Code, d.Column, d.EndColumn, d.Severity), d))
+                // Name warnings on one line are told apart by their message
+                var key = (d.Line, d.Code, d.Column, d.EndColumn, d.Severity, d.Code == "CPD-3213" ? d.Message : null);
+                if (kept.TryAdd(key, d))
                     continue;
 
                 duplicates.Add(d);
-                var first = kept[(d.Line, d.Code, d.Column, d.EndColumn, d.Severity)];
+                var first = kept[key];
                 foreach (var r in d.Related ?? [])
                     if (first.Related?.Exists(f => f.Line == r.Line && f.Column == r.Column && f.EndColumn == r.EndColumn) != true)
                         (first.Related ??= []).Add(r);

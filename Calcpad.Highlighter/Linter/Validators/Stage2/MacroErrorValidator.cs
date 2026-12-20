@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Calcpad.Core;
 using Calcpad.Highlighter.ContentResolution;
 using Calcpad.Highlighter.Linter.Helpers;
 using Calcpad.Highlighter.Linter.Models;
@@ -47,7 +48,7 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage2
             EndColumn = end,
             Code = error.Code,
             Message = message,
-            Severity = LinterSeverity.Error
+            Severity = error.Severity == CalcpadErrorSeverity.Warning ? LinterSeverity.Warning : LinterSeverity.Error
         };
 
         private static (int, int) WholeLine(string text) =>

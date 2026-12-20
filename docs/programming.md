@@ -339,6 +339,9 @@ Errors in the unwrapped code are displayed in the output as well.
 Line numbers in error descriptions refer to the unwrapped code.
 You can go to the respective line by clicking the link on the line number.
 
+A string variable, which holds text as a value and is declared with `name$ = 'text'`, is a separate feature.
+See [String Variables](new-string-variables.md).
+
 ## Import/Export of External Data
 
 You can import and export numerical data from/to text, CSV and Excel files.

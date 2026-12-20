@@ -61,6 +61,65 @@ namespace Calcpad.Tests
             Assert.Empty(Check("#read M from data.csv\ny = M"));
         }
 
+        [Theory]
+        [InlineData("s$ = 'abc'\nn = len$(s$)\nm = n + 1")]
+        [InlineData("s$ = 'abc'\nt$ = s$ + 'd' + string$(1)\n'Name: t$")]
+        [InlineData("s$ = 'abc'\na = s$ ≡ 'abc'\n#if s$ ≡ 'abc'\nb = a\n#end if")]
+        [InlineData("s$ = 'abc'\nx = len$(s$) +* 2 + val$('1')")]
+        [InlineData("s$ = 'a'\nb = left$(s$; 1) ≡ 'a'")]
+        public void StringLines_AreNotChecked(string code)
+        {
+            var errors = Check(code);
+            Assert.DoesNotContain(errors, e => e.Code == "CPD-3301");
+            Assert.DoesNotContain(errors, e => e.Code == "CPD-3401");
+        }
+
+        [Fact]
+        public void StringFunctionDefinition_IsRegistered()
+        {
+            Assert.Empty(Check("s$ = 'abc'\nf(x) = len$(s$)*x\ny = f(2)"));
+        }
+
+        [Fact]
+        public void StringLine_SkipsSyntaxChecks()
+        {
+            Assert.Empty(Check("s$ = 'abc'\nx = len$(s$) + \n"));
+        }
+
+        [Fact]
+        public void StringTarget_WithNumber_SuppressesUndefinedNames()
+        {
+            Assert.Empty(Check("var$ = 'zz'\nvar$ = 5\nb = zz + 1"));
+        }
+
+        [Fact]
+        public void StringTarget_WithoutNumber_StillReportsUndefinedNames()
+        {
+            Assert.Equal([(2, "CPD-3301")], Check("var$ = 'zz'\nb = zz + 1"));
+        }
+
+        [Theory]
+        [InlineData("s$ = left$('abc')", 1)]
+        [InlineData("s$ = 'a'\nx = len$(s$; 1)", 2)]
+        [InlineData("s$ = 'a'\nx = len$(left$(s$))", 2)]
+        [InlineData("s$ = concat$()", 1)]
+        public void StringFunction_WrongArity_IsReported(string code, int line)
+        {
+            Assert.Equal([(line, "CPD-3302")], Check(code));
+        }
+
+        [Fact]
+        public void UnterminatedLiteral_IsReported()
+        {
+            Assert.Equal([(1, "CPD-3211")], Check("s$ = 'abc"));
+        }
+
+        [Fact]
+        public void MacroCallsOff_ChecksDollarAsPlainText()
+        {
+            Assert.Empty(Check("#settings {\"macroCalls\": \"off\"}\n'Cost a$\n#end settings"));
+        }
+
         [Fact]
         public void UndefinedName_CoversTheName()
         {

@@ -72,6 +72,7 @@ nav:
     - Parsing Modes: new-parsing-modes.md
     - Metadata Comments: new-metadata-comments.md
     - Keyword Arguments: new-keyword-arguments.md
+    - String Variables: new-string-variables.md
     - Running the Server: new-web-deployment.md
     - Migration Guide: migration-guide.md
   - Quick Reference:

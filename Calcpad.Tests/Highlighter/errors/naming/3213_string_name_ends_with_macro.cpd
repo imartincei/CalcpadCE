@@ -1,0 +1,19 @@
+' CPD-3213: a string name that ends with a macro name or a macro parameter name
+#def x$ = abc
+'expect: CPD-3213
+ax$ = 'text'
+
+' Once for the macro and once for the parameter
+#def ng$ = test
+#def test$(g$) = thing$ = "hello"
+'expect: CPD-3213, CPD-3213
+test$(text)
+
+' A string already declared before the macro
+later$ = 'a'
+'expect: CPD-3213
+#def ter$ = 1
+
+' The file needs an error to be an error sample
+'expect: CPD-3303
+b = zz$

@@ -48,6 +48,11 @@ namespace Calcpad.Highlighter.Linter.Models
         /// <summary>
         /// Variable type changed during execution - less strict linting applies
         /// </summary>
-        Various
+        Various,
+
+        /// <summary>
+        /// String value (name$ = 'text')
+        /// </summary>
+        String
     }
 }

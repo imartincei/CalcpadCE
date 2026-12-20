@@ -278,7 +278,7 @@
     <value>宏参数名称重复： {0} 和 {1}.</value>
   </data>
   <data name="Macro_not_defined_0" xml:space="preserve">
-    <value>未定义的宏：{0}.</value>
+    <value>未定义的宏或字符串变量：{0}。</value>
   </data>
   <data name="Missing_0_in_surface_map_command" xml:space="preserve">
     <value>曲面投影命令中缺少 {0}.</value>
@@ -615,5 +615,41 @@
   </data>
   <data name="Unrecognized_UI_property_0" xml:space="preserve">
     <value>'{0}' 不是可识别的 #UI 属性。</value>
+  </data>
+  <data name="Unknown_character_name_0_for_chr" xml:space="preserve">
+    <value>chr$：未知的字符名称 "{0}"。已知名称：{1}。</value>
+  </data>
+  <data name="Invalid_JSON_0" xml:space="preserve">
+    <value>parsejson$：无效的 JSON。{0}</value>
+  </data>
+  <data name="Json_cannot_index_non_array_0" xml:space="preserve">
+    <value>parsejson$：无法用 [{0}] 索引非数组的值。</value>
+  </data>
+  <data name="Json_index_out_of_range_0" xml:space="preserve">
+    <value>parsejson$：数组索引 [{0}] 超出范围。</value>
+  </data>
+  <data name="Json_cannot_access_property_0" xml:space="preserve">
+    <value>parsejson$：无法从非对象的值读取属性 "{0}"。</value>
+  </data>
+  <data name="Json_property_0_not_found" xml:space="preserve">
+    <value>parsejson$：未找到属性 "{0}"。</value>
+  </data>
+  <data name="Json_invalid_array_index_0" xml:space="preserve">
+    <value>parsejson$：无效的数组索引 "{0}"。</value>
+  </data>
+  <data name="String_literal_not_closed" xml:space="preserve">
+    <value>字符串字面量未闭合。</value>
+  </data>
+  <data name="Macro_name_0_is_a_string_function" xml:space="preserve">
+    <value>宏名称 {0} 是内置字符串函数的名称。</value>
+  </data>
+  <data name="String_name_0_is_a_string_function" xml:space="preserve">
+    <value>字符串名称 {0} 是内置字符串函数的名称。</value>
+  </data>
+  <data name="String_name_0_ends_with_macro_1" xml:space="preserve">
+    <value>字符串名称 {0} 以宏 {1} 结尾。</value>
+  </data>
+  <data name="String_name_0_ends_with_macro_parameter_1" xml:space="preserve">
+    <value>字符串名称 {0} 以宏参数 {1} 结尾。</value>
   </data>
 </root>

@@ -943,6 +943,27 @@ namespace Calcpad.Core
             }
         }
 
+        /// <summary>The result as <see cref="ResultAsVal"/>, followed by its units as the parser reads them.</summary>
+        internal string ResultAsValWithUnits
+        {
+            get
+            {
+                var s = ResultAsVal;
+                if (Units is null || _result is not IScalarValue scalar)
+                    return s;
+
+                return (scalar.IsComplex ? $"({s})" : s) + ResultUnitsInputText;
+            }
+        }
+
+        internal string ResultTypeName => _result switch
+        {
+            Matrix => "matrix",
+            Vector => "vector",
+            IScalarValue { IsComplex: true } => "complex",
+            _ => "value"
+        };
+
         public override string ToString() => _output.Render(OutputWriter.OutputFormat.Text);
         public string ToHtml() => _output.Render(OutputWriter.OutputFormat.Html);
         public string ToXml() => _output.Render(OutputWriter.OutputFormat.Xml)

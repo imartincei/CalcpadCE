@@ -281,7 +281,7 @@
         <value>Дублиране на имената на параметрите на макрос: {0} и {1}.</value>
     </data>
   <data name="Macro_not_defined_0" xml:space="preserve">
-        <value>Недефиниран макрос: {0}.</value>
+        <value>Недефиниран макрос или текстова променлива: {0}.</value>
     </data>
   <data name="Missing_0_in_surface_map_command" xml:space="preserve">
         <value>Липсва {0} в команда за 2D графика.</value>
@@ -609,5 +609,41 @@
   </data>
   <data name="Unrecognized_UI_property_0" xml:space="preserve">
     <value>'{0}' не е разпознато свойство на #UI.</value>
+  </data>
+  <data name="Unknown_character_name_0_for_chr" xml:space="preserve">
+    <value>chr$: непознато име на символ "{0}". Известни имена: {1}.</value>
+  </data>
+  <data name="Invalid_JSON_0" xml:space="preserve">
+    <value>parsejson$: невалиден JSON. {0}</value>
+  </data>
+  <data name="Json_cannot_index_non_array_0" xml:space="preserve">
+    <value>parsejson$: стойност, която не е масив, не може да се индексира с [{0}].</value>
+  </data>
+  <data name="Json_index_out_of_range_0" xml:space="preserve">
+    <value>parsejson$: индексът на масива [{0}] е извън допустимия диапазон.</value>
+  </data>
+  <data name="Json_cannot_access_property_0" xml:space="preserve">
+    <value>parsejson$: свойството "{0}" не може да се прочете от стойност, която не е обект.</value>
+  </data>
+  <data name="Json_property_0_not_found" xml:space="preserve">
+    <value>parsejson$: свойството "{0}" не е намерено.</value>
+  </data>
+  <data name="Json_invalid_array_index_0" xml:space="preserve">
+    <value>parsejson$: невалиден индекс на масив "{0}".</value>
+  </data>
+  <data name="String_literal_not_closed" xml:space="preserve">
+    <value>Низовият литерал не е затворен.</value>
+  </data>
+  <data name="Macro_name_0_is_a_string_function" xml:space="preserve">
+    <value>Името на макроса {0} е име на вградена текстова функция.</value>
+  </data>
+  <data name="String_name_0_is_a_string_function" xml:space="preserve">
+    <value>Името на текстовата променлива {0} е име на вградена текстова функция.</value>
+  </data>
+  <data name="String_name_0_ends_with_macro_1" xml:space="preserve">
+    <value>Името на текстовата променлива {0} завършва с макроса {1}.</value>
+  </data>
+  <data name="String_name_0_ends_with_macro_parameter_1" xml:space="preserve">
+    <value>Името на текстовата променлива {0} завършва с параметъра на макрос {1}.</value>
   </data>
 </root>

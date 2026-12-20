@@ -87,7 +87,7 @@ enum CalcpadTokenType {
     Include = 16, FilePath = 17, DataExchangeKeyword = 18,
     Comment = 19, HtmlComment = 20, Tag = 21, HtmlContent = 22,
     JavaScript = 23, Css = 24, Svg = 25, Input = 26, Format = 27,
-    SettingsJson = 28
+    SettingsJson = 28, StringVariable = 29, StringLiteral = 30
 }
 
 // Variable/function types — mirrors the server's CalcpadType

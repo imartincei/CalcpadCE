@@ -36,7 +36,7 @@ namespace Calcpad.Server.Services
                 DefaultMacroCalls = macroCalls,
             };
             macroParser.Parse(content, out var expanded, null, 0, false);
-            foreach (var error in macroParser.Errors)
+            foreach (var error in macroParser.Errors.Where(e => e.Severity == CalcpadErrorSeverity.Error))
                 errors.Add($"Line {error.SourceLine}: {error.Message}");
 
             if (errors.Count > 0)

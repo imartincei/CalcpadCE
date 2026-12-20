@@ -1,0 +1,16 @@
+' CPD-3303: a name ending in $ that is neither a string nor a macro
+'expect: CPD-3303
+a = q$
+
+' A string used before its first assignment
+'expect: CPD-3303
+x = later$ + 1
+later$ = 'text'
+
+' A numeric right-hand side does not declare a string
+'expect: CPD-3303
+nmae$ = 5
+
+' As an argument of a string function
+'expect: CPD-3303
+n = len$(missing$)

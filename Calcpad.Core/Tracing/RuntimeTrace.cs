@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Calcpad.Core
 {
-    public enum TraceValueKind : byte { Scalar, Vector, Matrix }
+    public enum TraceValueKind : byte { Scalar, Vector, Matrix, String }
     public enum TraceOutputMode : sbyte { NoCalculation = -1, Equations, Values }
     public enum TraceAngleUnits : byte { Degrees, Radians, Gradians }
     public enum TraceSubstitution : byte { VariablesAndSubstitutions, VariablesOnly, SubstitutionsOnly }

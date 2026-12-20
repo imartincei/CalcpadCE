@@ -19,7 +19,8 @@ public class UnwrappedListingHighlightTests
         "#settings {\"decimals\": 4}\n" +
         "#UI {\"type\": \"entry\"} d = 10m\n" +
         "L = half$(4)*1m\n" +
-        "$Plot{L @ d = 0 : 1}\n";
+        "$Plot{L @ d = 0 : 1}\n" +
+        "title$ = 'Beam ' + 'B1'\n";
 
     private static string Unwrapped() =>
         new CalcpadService().Convert(Document, forceUnwrappedCode: true).Html;
@@ -38,6 +39,8 @@ public class UnwrappedListingHighlightTests
     [InlineData("operator")]
     [InlineData("bracket")]
     [InlineData("settingsJson")]
+    [InlineData("stringVariable")]
+    [InlineData("stringLiteral")]
     public void CanonicalTokenClasses_AreEmitted(string tokenClass) =>
         Assert.Contains($"class=\"{tokenClass}\"", Unwrapped());
 

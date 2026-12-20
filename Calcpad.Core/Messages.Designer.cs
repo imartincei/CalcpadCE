@@ -961,7 +961,7 @@ namespace Calcpad.Core {
         }
 
         // / <summary>
-        // /   Looks up a localized string similar to Macro not defined: {0}..
+        // /   Looks up a localized string similar to Macro or string variable not defined: {0}..
         // / </summary>
         public static string Macro_not_defined_0 {
             get {
@@ -1983,6 +1983,114 @@ namespace Calcpad.Core {
         public static string Unrecognized_UI_property_0 {
             get {
                 return ResourceManager.GetString("Unrecognized_UI_property_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to chr$: unknown character name &quot;{0}&quot;. Known names: {1}..
+        // / </summary>
+        public static string Unknown_character_name_0_for_chr {
+            get {
+                return ResourceManager.GetString("Unknown_character_name_0_for_chr", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to parsejson$: invalid JSON. {0}.
+        // / </summary>
+        public static string Invalid_JSON_0 {
+            get {
+                return ResourceManager.GetString("Invalid_JSON_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to parsejson$: cannot index a value that is not an array with [{0}]..
+        // / </summary>
+        public static string Json_cannot_index_non_array_0 {
+            get {
+                return ResourceManager.GetString("Json_cannot_index_non_array_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to parsejson$: array index [{0}] is out of range..
+        // / </summary>
+        public static string Json_index_out_of_range_0 {
+            get {
+                return ResourceManager.GetString("Json_index_out_of_range_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to parsejson$: cannot read property &quot;{0}&quot; of a value that is not an object..
+        // / </summary>
+        public static string Json_cannot_access_property_0 {
+            get {
+                return ResourceManager.GetString("Json_cannot_access_property_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to parsejson$: property &quot;{0}&quot; not found..
+        // / </summary>
+        public static string Json_property_0_not_found {
+            get {
+                return ResourceManager.GetString("Json_property_0_not_found", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to parsejson$: invalid array index &quot;{0}&quot;..
+        // / </summary>
+        public static string Json_invalid_array_index_0 {
+            get {
+                return ResourceManager.GetString("Json_invalid_array_index_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to String literal is not closed..
+        // / </summary>
+        public static string String_literal_not_closed {
+            get {
+                return ResourceManager.GetString("String_literal_not_closed", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to Macro name {0} is the name of a built-in string function..
+        // / </summary>
+        public static string Macro_name_0_is_a_string_function {
+            get {
+                return ResourceManager.GetString("Macro_name_0_is_a_string_function", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to String name {0} is the name of a built-in string function..
+        // / </summary>
+        public static string String_name_0_is_a_string_function {
+            get {
+                return ResourceManager.GetString("String_name_0_is_a_string_function", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to String name {0} ends with macro {1}..
+        // / </summary>
+        public static string String_name_0_ends_with_macro_1 {
+            get {
+                return ResourceManager.GetString("String_name_0_ends_with_macro_1", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to String name {0} ends with macro parameter {1}..
+        // / </summary>
+        public static string String_name_0_ends_with_macro_parameter_1 {
+            get {
+                return ResourceManager.GetString("String_name_0_ends_with_macro_parameter_1", resourceCulture);
             }
         }
     }

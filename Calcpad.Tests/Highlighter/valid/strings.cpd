@@ -1,0 +1,78 @@
+"String variables
+' Both quote styles, doubled quotes for escapes, and + for concatenation
+single$ = 'Beam B-1'
+double$ = "Column ""C-2"""
+quoted$ = 'It''s fine'
+joined$ = single$ + ' and ' + double$
+joined$
+' The name is replaced in text: single$ and joined$
+"Heading for single$
+
+' Case-sensitive names, with Greek letters
+α$ = 'alpha'
+Ω$ = 'omega'
+ω$ = α$ + Ω$
+'Greek: ω$
+
+' Functions
+n = len$(single$)
+upper$ = ucase$(single$)
+lower$ = lcase$(single$)
+trimmed$ = trim$('  padded  ')
+left_trimmed$ = ltrim$('  padded')
+right_trimmed$ = rtrim$('padded  ')
+gap$ = space$(3)
+newline$ = chr$('newline')
+first$ = left$(single$; 4)
+last$ = right$(single$; 3)
+part$ = mid$(single$; 6; 3)
+swapped$ = replace$(single$; 'Beam'; 'Girder')
+all$ = concat$(first$; gap$; last$)
+json$ = parsejson$('{"width": 300}'; 'width')
+kind$ = typeOf$(n)
+pos = instr$(1; single$; 'B')
+found = find$('-'; single$)
+order = compare$(first$; last$)
+x = 2.25
+text$ = string$(x)
+text_units$ = string$(x*1m; 'true')
+back = val$(text$)
+back_units = val$(text$; 'true')
+back + n + pos + found + order
+back_units
+
+' Comparisons in conditions
+#if single$ ≡ 'Beam B-1'
+    'Same beam
+#else if single$ ≠ double$
+    'Different members
+#else
+    'Unreachable
+#end if
+check = single$ ≡ 'Beam B-1'
+check
+
+' A string in HTML and markdown
+#html
+<p>Member: single$ and len$(single$)</p>
+#end html
+
+' A line continued inside a literal
+long$ = 'This literal _
+ continues here'
+long$
+
+' A macro that produces a string assignment
+#def declare$
+    made$ = 'from a macro'
+#end def
+declare$
+made$
+#def title$ = Report
+' Macro text next to a string: title$ and single$
+
+' A block where macroCalls is off keeps $ as plain text
+#settings {"macroCalls": "off"}
+' var price$ = total$ + tax$;
+'Template literal: ${total} and cost$
+#end settings
