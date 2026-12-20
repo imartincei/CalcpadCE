@@ -93,9 +93,142 @@ namespace Calcpad.Core
             return true;
         }
 
+        /// <summary>The string name a line declares: an assignment, <c>#read</c> or <c>#UI</c>.</summary>
+        public static bool TryReadDeclaredName(ReadOnlySpan<char> line, out string name) =>
+            TryReadAssignmentTarget(line, out name, out _) || TryReadDataTarget(line, out name) || TryReadUiTarget(line, out name, out _);
+
+        /// <summary>Reads <c>#read name$ ...</c>, which declares the name.</summary>
+        public static bool TryReadDataTarget(ReadOnlySpan<char> line, out string name)
+        {
+            name = null;
+            var i = SkipBlanks(line, 0);
+            if (!line[i..].StartsWith("#read", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            i = SkipBlanks(line, i + 5);
+            var start = i;
+            if (i >= line.Length || !IsNameStart(line[i]))
+                return false;
+
+            while (i < line.Length && IsNameChar(line[i]))
+                ++i;
+
+            if (i >= line.Length || line[i] != '$')
+                return false;
+
+            name = line[start..(i + 1)].ToString();
+            return true;
+        }
+
+        /// <summary>The first character of the <c>type=</c> option of a #read or #write line, or '\0' when there is none.</summary>
+        public static char ReadTypeOption(ReadOnlySpan<char> line)
+        {
+            var skipped = 0;
+            foreach (var range in line.Split(' '))
+            {
+                var token = line[range];
+                if (token.IsEmpty)
+                    continue;
+
+                if (++skipped > 4 && token.StartsWith("type=", StringComparison.OrdinalIgnoreCase) && token.Length > 5)
+                    return token[5];
+            }
+            return '\0';
+        }
+
+        /// <summary>Syntax only: a bracket literal, a table function call, or a name that <paramref name="isTableName"/> accepts.</summary>
+        public static bool IsTableShape(string expr, Func<string, bool> isTableName)
+        {
+            var t = expr.Trim();
+            if (t.Length == 0)
+                return false;
+
+            if (t[0] == '[')
+                return true;
+
+            if (!TryReadName(t, 0, out var start, out var k) || start != 0)
+                return false;
+
+            var name = t[..k];
+            if (k == t.Length)
+                return isTableName(name);
+
+            return t[k] == '(' && FindClose(t, k) == t.Length - 1 && StringCalculator.ReturnsTable(name);
+        }
+
+        /// <summary>Reads <c>#UI {json} name$ =</c>. <paramref name="bodyStart"/> is where <c>name$</c> starts.</summary>
+        public static bool TryReadUiTarget(ReadOnlySpan<char> line, out string name, out int bodyStart)
+        {
+            name = null;
+            bodyStart = -1;
+            var i = SkipBlanks(line, 0);
+            if (!line[i..].StartsWith("#UI", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            i = SkipBlanks(line, i + 3);
+            if (i < line.Length && line[i] == '{')
+            {
+                var close = line[i..].IndexOf('}');
+                if (close < 0)
+                    return false;
+
+                i = SkipBlanks(line, i + close + 1);
+            }
+            if (!TryReadAssignmentTarget(line[i..], out name, out _))
+                return false;
+
+            bodyStart = i;
+            return true;
+        }
+
+        private static int SkipBlanks(ReadOnlySpan<char> s, int i)
+        {
+            while (i < s.Length && (s[i] == ' ' || s[i] == '\t'))
+                ++i;
+
+            return i;
+        }
+
+        /// <summary>Reads <c>name$(args) =</c> at the start of a line. <paramref name="args"/> is the text between the parentheses.</summary>
+        public static bool TryReadElementTarget(ReadOnlySpan<char> line, out string name, out string args, out int rhsStart)
+        {
+            name = args = null;
+            rhsStart = -1;
+            var i = 0;
+            while (i < line.Length && (line[i] == ' ' || line[i] == '\t'))
+                ++i;
+
+            var start = i;
+            if (i >= line.Length || !IsNameStart(line[i]))
+                return false;
+
+            while (i < line.Length && IsNameChar(line[i]))
+                ++i;
+
+            if (i + 1 >= line.Length || line[i] != '$' || line[i + 1] != '(')
+                return false;
+
+            var open = i + 1;
+            var close = FindClose(line, open);
+            if (close < 0)
+                return false;
+
+            i = close + 1;
+            while (i < line.Length && (line[i] == ' ' || line[i] == '\t'))
+                ++i;
+
+            if (i >= line.Length || line[i] != '=' || i + 1 < line.Length && line[i + 1] == '=')
+                return false;
+
+            name = line[start..open].ToString();
+            args = line[(open + 1)..close].ToString();
+            rhsStart = i + 1;
+            return true;
+        }
+
         /// <summary>
-        /// Reads <c>part ('+' part)*</c>, where a part is a literal, a built-in string function call,
-        /// a declared string name or a run of other text up to the next top-level <c>+</c> or quote.
+        /// Reads <c>part ('+' part)*</c>, where a part is a literal, a table literal, a built-in string function call,
+        /// a declared string name, an element <c>name$(i; j)</c> or a run of other text up to the next top-level <c>+</c> or quote.
         /// Returns the index after the last part.
         /// </summary>
         public static int ReadStringExpression(ReadOnlySpan<char> s, int start, Func<string, bool> isStringName,
@@ -122,6 +255,8 @@ namespace Calcpad.Core
                     }
                     i = n;
                 }
+                else if (i < len && s[i] == '[' && TryReadTableLiteral(s, ref i, isStringName))
+                    hasStringPart = true;
                 else if (!TryReadNamePart(s, ref i, isStringName, out var isString))
                     i = SkipNumericRun(s, i);
                 else if (isString)
@@ -147,6 +282,13 @@ namespace Calcpad.Core
 
             var rest = s[end..].TrimStart();
             return rest.IsEmpty || rest[0] == '\'' || rest[0] == '"';
+        }
+
+        /// <summary>True if the text is one bracket literal with a string in at least one cell.</summary>
+        public static bool IsTableLiteral(ReadOnlySpan<char> s, Func<string, bool> isStringName)
+        {
+            var i = 0;
+            return s.Length > 0 && s[0] == '[' && TryReadTableLiteral(s, ref i, isStringName) && i == s.Length;
         }
 
         // A function call or declared name at i; false if the text there is neither
@@ -177,12 +319,37 @@ namespace Calcpad.Core
             if (!isStringName(name))
                 return false;
 
+            if (j < s.Length && s[j] == '(')
+            {
+                var close = FindClose(s, j);
+                i = close < 0 ? s.Length : close + 1;
+                return true;
+            }
             i = j;
             return true;
         }
 
+        // A bracket literal with a string in at least one cell
+        private static bool TryReadTableLiteral(ReadOnlySpan<char> s, ref int i, Func<string, bool> isStringName)
+        {
+            var close = FindClose(s, i, '[', ']');
+            if (close < 0)
+                return false;
+
+            var content = s[(i + 1)..close].ToString();
+            foreach (var row in SplitTopLevel(content, '|'))
+                foreach (var cell in SplitTopLevel(row, ';'))
+                    if (IsStringExpression(cell, 0, isStringName))
+                    {
+                        i = close + 1;
+                        return true;
+                    }
+
+            return false;
+        }
+
         /// <summary>Index of the bracket closing the one at <paramref name="open"/>, skipping literals, or -1.</summary>
-        internal static int FindClose(ReadOnlySpan<char> s, int open)
+        public static int FindClose(ReadOnlySpan<char> s, int open, char opening = '(', char closing = ')')
         {
             var depth = 0;
             for (var i = open; i < s.Length; ++i)
@@ -196,16 +363,16 @@ namespace Calcpad.Core
 
                     i = end - 1;
                 }
-                else if (c == '(')
+                else if (c == opening)
                     ++depth;
-                else if (c == ')' && --depth == 0)
+                else if (c == closing && --depth == 0)
                     return i;
             }
             return -1;
         }
 
         /// <summary>Splits at top-level <paramref name="separator"/>, outside brackets and literals.</summary>
-        internal static List<string> SplitTopLevel(string t, char separator)
+        public static List<string> SplitTopLevel(string t, char separator)
         {
             var parts = new List<string>();
             var depth = 0;
@@ -285,6 +452,9 @@ namespace Calcpad.Core
                 var k = SkipBack(s, j - 1);
                 if (k > 0 && s[k] == '$' && IsNameChar(s[k - 1]) && !IsMacroEndingAt(s, k, isMacro))
                     return true;
+
+                if (k > 0 && s[k] == ')' && IsElementTarget(s, k))
+                    return true;
             }
             else if (c == '+')
             {
@@ -295,13 +465,43 @@ namespace Calcpad.Core
             return IsLiteralBeforeComparison(s, quote);
         }
 
+        // t$(i; j) =, with the name first on the line
+        private static bool IsElementTarget(ReadOnlySpan<char> s, int close)
+        {
+            var depth = 0;
+            for (var m = close; m >= 0; --m)
+            {
+                if (s[m] == ')')
+                    ++depth;
+                else if (s[m] == '(' && --depth == 0)
+                {
+                    var n = m > 0 && s[m - 1] == '$' ? NameStart(s, m - 1) : -1;
+                    return n >= 0 && s[..n].IsWhiteSpace();
+                }
+            }
+            return false;
+        }
+
+        // [ right after name$ =
+        private static bool IsTableRoot(ReadOnlySpan<char> s, int bracket, Func<string, bool> isMacro)
+        {
+            var j = SkipBack(s, bracket - 1);
+            if (j < 0 || s[j] != '=' || j > 0 && s[j - 1] is '<' or '>' or '=' or '!')
+                return false;
+
+            var k = SkipBack(s, j - 1);
+            return k > 0 && s[k] == '$' && IsNameChar(s[k - 1]) && !IsMacroEndingAt(s, k, isMacro);
+        }
+
         /// <summary>The ranges of the string literals in an expression, an unclosed one running to the end.</summary>
         public static List<(int Start, int End)> FindLiterals(ReadOnlySpan<char> s, Func<string, bool> isMacro = null)
         {
             var found = new List<(int, int)>();
             var separator = ' ';
             var calls = new Stack<bool>();
+            var brackets = new Stack<bool>();
             var stringCalls = 0;
+            var tables = 0;
             for (var i = 0; i < s.Length; ++i)
             {
                 var c = s[i];
@@ -320,7 +520,19 @@ namespace Calcpad.Core
                         if (calls.Count > 0 && calls.Pop())
                             --stringCalls;
                     }
-                    else if ((c == '\'' || c == '"') && IsLiteralContext(s, i, stringCalls > 0, isMacro))
+                    else if (c == '[')
+                    {
+                        var isTable = tables > 0 || IsTableRoot(s, i, isMacro);
+                        brackets.Push(isTable);
+                        if (isTable)
+                            ++tables;
+                    }
+                    else if (c == ']')
+                    {
+                        if (brackets.Count > 0 && brackets.Pop())
+                            --tables;
+                    }
+                    else if ((c == '\'' || c == '"') && IsLiteralContext(s, i, stringCalls > 0 || tables > 0, isMacro))
                     {
                         var end = LiteralEnd(s, i);
                         if (end < 0)
@@ -393,7 +605,7 @@ namespace Calcpad.Core
                 else if (s[m] == '(' && --depth == 0)
                 {
                     var n = m > 0 && s[m - 1] == '$' ? NameStart(s, m - 1) : -1;
-                    return n >= 0 && StringCalculator.IsFunction(s[n..m].ToString());
+                    return n >= 0 && (StringCalculator.IsFunction(s[n..m].ToString()) || !IsMacroEndingAt(s, m - 1, isMacro));
                 }
             }
             return false;

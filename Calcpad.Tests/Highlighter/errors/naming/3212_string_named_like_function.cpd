@@ -7,3 +7,10 @@ left$ = "y"
 
 'expect: CPD-3212
 mid$ = 'a' + 'b'
+
+' Table functions too
+'expect: CPD-3212
+rowT$ = ['a'; 'b']
+
+'expect: CPD-3212
+table$ = ['a'; 'b' | 'c'; 'd']

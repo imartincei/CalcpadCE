@@ -109,8 +109,8 @@ namespace Calcpad.Highlighter.Snippets.Data
             new SnippetItem
             {
                 Insert = "string$(§; §)",
-                Description = "Converts a number to a string",
-                Documentation = "Writes the scalar `x` as text, always with a dot as the decimal separator. With `'true'` as the second argument the units are kept.",
+                Description = "Converts a number to a string, or a vector or matrix to a table",
+                Documentation = "Writes the scalar `x` as text, always with a dot as the decimal separator. A vector gives a table of one row and a matrix a table of the same shape. With `'true'` as the second argument the units are kept.",
                 Example = "s$ = string$(12.5)  ' '12.5'",
                 Category = "Functions/String",
                 KeywordType = "Function",
@@ -118,15 +118,15 @@ namespace Calcpad.Highlighter.Snippets.Data
                 ReturnTypeDescription = "String",
                 Parameters =
                 [
-                    new SnippetParameter { Name = "x", Type = ParameterType.Scalar, Description = "Number to convert" },
+                    new SnippetParameter { Name = "x", Type = ParameterType.Any, Description = "Number, vector or matrix to convert" },
                     new SnippetParameter { Name = "keepUnits", Type = ParameterType.Any, Description = "Pass 'true' to keep the units", IsOptional = true }
                 ]
             },
             new SnippetItem
             {
                 Insert = "val$(§; §)",
-                Description = "Converts a string to a number",
-                Documentation = "Reads `s` as a number, with a dot or the system decimal separator, or `NaN` if it is not one. With `'true'` as the second argument the units are kept.",
+                Description = "Converts a string to a number, or a table to a matrix",
+                Documentation = "Reads `s` as a number, with a dot or the system decimal separator, or `NaN` if it is not one. A table gives a matrix, and a cell that is not a number is an error. With `'true'` as the second argument the units are kept.",
                 Example = "n = val$('12.5')  ' 12.5",
                 Category = "Functions/String",
                 KeywordType = "Function",
@@ -172,7 +172,7 @@ namespace Calcpad.Highlighter.Snippets.Data
             {
                 Insert = "typeOf$(§)",
                 Description = "The type of a value",
-                Documentation = "Returns the type of `x` as text: `string`, `value`, `vector`, `matrix` or `complex`.",
+                Documentation = "Returns the type of `x` as text: `string`, `table`, `value`, `vector`, `matrix` or `complex`.",
                 Example = "t$ = typeOf$(a)",
                 Category = "Functions/String",
                 KeywordType = "Function",
@@ -328,6 +328,243 @@ namespace Calcpad.Highlighter.Snippets.Data
                 [
                     new SnippetParameter { Name = "s", Type = ParameterType.Any, Description = "Text" },
                     new SnippetParameter { Name = "more", Type = ParameterType.Any, Description = "More text", IsVariadic = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "name$ = ['§'; '§' | '§'; '§']",
+                Description = "Assigns a table of strings to a string variable",
+                Documentation = "Declares or reassigns a table. Cells in a row are separated by `;` and rows by `|`, as in a matrix. A cell is any string expression. Short rows are padded with empty cells. Read a cell with `name$(row; column)` and change it with `name$(row; column) = 'x'`. Rows and columns start at 1.",
+                Example = "t$ = ['a'; 'b' | 'c'; 'd']",
+                Category = "Functions/String"
+            },
+            new SnippetItem
+            {
+                Insert = "table$(§; §)",
+                Description = "Creates a table of empty strings",
+                Documentation = "Returns a table with `rows` rows and `cols` columns of empty strings.",
+                Example = "t$ = table$(2; 3)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of empty strings",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "rows", Type = ParameterType.Integer, Description = "Number of rows" },
+                    new SnippetParameter { Name = "cols", Type = ParameterType.Integer, Description = "Number of columns" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "split$(§; §; §)",
+                Description = "Splits a string into a table",
+                Documentation = "Splits `s` at every `rowDelimiter` into rows, and each row at every `colDelimiter` into cells. Without a column delimiter each row is one cell. Short rows are padded with empty cells.",
+                Example = "t$ = split$('a,b;c,d'; ';'; ',')",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of the pieces",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "s", Type = ParameterType.Any, Description = "Text to split" },
+                    new SnippetParameter { Name = "rowDelimiter", Type = ParameterType.Any, Description = "Text between rows" },
+                    new SnippetParameter { Name = "colDelimiter", Type = ParameterType.Any, Description = "Text between cells", IsOptional = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "join$(§; §; §)",
+                Description = "Joins a table into a string",
+                Documentation = "Joins the cells of `t`, with `colDelimiter` between the cells of a row and `rowDelimiter` between rows. Without a column delimiter every cell is joined with the row delimiter.",
+                Example = "s$ = join$(t$; ';'; ',')",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "Joined string",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "rowDelimiter", Type = ParameterType.Any, Description = "Text between rows", IsOptional = true },
+                    new SnippetParameter { Name = "colDelimiter", Type = ParameterType.Any, Description = "Text between cells", IsOptional = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "rowT$(§; §)",
+                Description = "One row of a table",
+                Documentation = "Returns row `row` of `t` as a table of one row.",
+                Example = "r$ = rowT$(t$; 2)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of one row",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "row", Type = ParameterType.Integer, Description = "Row number, from 1" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "colT$(§; §)",
+                Description = "One column of a table",
+                Documentation = "Returns column `col` of `t` as a table of one column.",
+                Example = "c$ = colT$(t$; 2)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of one column",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "col", Type = ParameterType.Integer, Description = "Column number, from 1" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "extractRowsT$(§; §)",
+                Description = "Selected rows of a table",
+                Documentation = "Returns the given rows of `t`, in the given order. The row numbers can be separate arguments or a vector.",
+                Example = "r$ = extractRowsT$(t$; 3; 1)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of the rows",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "rows", Type = ParameterType.Any, Description = "Row numbers, from 1", IsVariadic = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "extractColsT$(§; §)",
+                Description = "Selected columns of a table",
+                Documentation = "Returns the given columns of `t`, in the given order. The column numbers can be separate arguments or a vector.",
+                Example = "c$ = extractColsT$(t$; [1; 3])",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of the columns",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "cols", Type = ParameterType.Any, Description = "Column numbers, from 1", IsVariadic = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "subTable$(§; §; §; §; §)",
+                Description = "A rectangular part of a table",
+                Documentation = "Returns the cells from (`r1`; `c1`) to (`r2`; `c2`). Corners given in reverse order are swapped.",
+                Example = "s$ = subTable$(t$; 2; 2; 3; 3)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Table of the cells",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "r1", Type = ParameterType.Integer, Description = "First row" },
+                    new SnippetParameter { Name = "c1", Type = ParameterType.Integer, Description = "First column" },
+                    new SnippetParameter { Name = "r2", Type = ParameterType.Integer, Description = "Last row" },
+                    new SnippetParameter { Name = "c2", Type = ParameterType.Integer, Description = "Last column" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "transposeT$(§)",
+                Description = "Swaps the rows and columns of a table",
+                Documentation = "Returns `t` with its rows and columns swapped.",
+                Example = "u$ = transposeT$(t$)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Transposed table",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "augmentT$(§; §)",
+                Description = "Puts tables side by side",
+                Documentation = "Returns the tables joined left to right. A shorter table is padded with empty cells.",
+                Example = "u$ = augmentT$(a$; b$)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Combined table",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t1", Type = ParameterType.Any, Description = "First table" },
+                    new SnippetParameter { Name = "t2", Type = ParameterType.Any, Description = "Second table" },
+                    new SnippetParameter { Name = "more", Type = ParameterType.Any, Description = "More tables", IsVariadic = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "stackT$(§; §)",
+                Description = "Puts tables one below the other",
+                Documentation = "Returns the tables joined top to bottom. A narrower table is padded with empty cells.",
+                Example = "u$ = stackT$(a$; b$)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Table,
+                ReturnTypeDescription = "Combined table",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t1", Type = ParameterType.Any, Description = "First table" },
+                    new SnippetParameter { Name = "t2", Type = ParameterType.Any, Description = "Second table" },
+                    new SnippetParameter { Name = "more", Type = ParameterType.Any, Description = "More tables", IsVariadic = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "rowToStringArray$(§; §)",
+                Description = "A row as a JSON array of strings",
+                Documentation = "Returns row `row` of `t` as JSON text, such as `[\"a\", \"b\"]`.",
+                Example = "j$ = rowToStringArray$(t$; 1)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "JSON text",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "row", Type = ParameterType.Integer, Description = "Row number, from 1" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "colToStringArray$(§; §)",
+                Description = "A column as a JSON array of strings",
+                Documentation = "Returns column `col` of `t` as JSON text, such as `[\"a\", \"c\"]`.",
+                Example = "j$ = colToStringArray$(t$; 1)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "JSON text",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "col", Type = ParameterType.Integer, Description = "Column number, from 1" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "tableToStringArray$(§)",
+                Description = "A table as a JSON array of arrays",
+                Documentation = "Returns `t` as JSON text, an array of rows, each an array of strings.",
+                Example = "j$ = tableToStringArray$(t$)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "JSON text",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" }
                 ]
             },
         ];

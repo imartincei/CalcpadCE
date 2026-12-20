@@ -106,7 +106,10 @@ namespace Calcpad.Highlighter.ContentResolution
             // Build TypeTracker from collected definitions
             var typeTracker = new TypeTracker();
             typeTracker.SetTokensByLine(tokenizerResult.TokensByLine);
+            var stringDefinitions = new List<VariableDefinition>();
+            AddStringDefinitions(stage2, lines, filteredIncludeMap, stringDefinitions, typeTracker);
             PopulateTypeTracker(typeTracker, variablesWithDefs, functionsWithParams, stage2.MacroDefinitions, customUnits);
+            typeTracker.ResolveStringTypes();
 
             // Collect variable assignments and usages from Lint-mode tokens for usage analysis
             var (variableAssignments, variableUsages) = CollectVariableAssignmentsAndUsages(tokenizerResult, lines);
@@ -147,7 +150,7 @@ namespace Calcpad.Highlighter.ContentResolution
                     ? info.OriginalLine
                     : MapToRootLine(stage3Line);
 
-            AddStringDefinitions(stage2, lines, filteredIncludeMap, variablesWithDefs, typeTracker);
+            variablesWithDefs.AddRange(stringDefinitions);
 
             var variableFirstLines = new Dictionary<string, int>(StringComparer.Ordinal);
             void AddFirstLine(string name, int stage3Line)
@@ -256,28 +259,72 @@ namespace Calcpad.Highlighter.ContentResolution
         private static void AddStringDefinitions(Stage2Result stage2, List<string> lines,
             Dictionary<int, SourceInfo> includeMap, List<VariableDefinition> definitions, TypeTracker typeTracker)
         {
+            var registered = new HashSet<string>(StringComparer.Ordinal);
+            for (var line = 0; line < lines.Count; ++line)
+            {
+                if (!TryReadStringDeclaration(lines[line], stage2.StringNames, out var name, out var definition, out var known) ||
+                    !stage2.StringNames.TryGetValue(name, out var first) || line < first)
+                    continue;
+
+                var info = includeMap.GetValueOrDefault(line);
+                if (registered.Add(name))
+                    AddStringDefinition(name, definition, line, info, definitions);
+
+                typeTracker.RegisterStringVariable(name, definition, line, info?.Source ?? "local", known);
+            }
             foreach (var (name, line) in stage2.StringNames.OrderBy(n => n.Value))
             {
-                var definition = string.Empty;
-                if (line >= 0 && line < lines.Count &&
-                    StringSyntax.TryReadAssignmentTarget(lines[line], out _, out var rhsStart))
-                {
-                    var end = StringSyntax.ReadStringExpression(lines[line], rhsStart, stage2.StringNames.ContainsKey,
-                        out _, out _);
-                    definition = lines[line][rhsStart..end].Trim();
-                }
+                if (!registered.Add(name))
+                    continue;
+
                 var info = includeMap.GetValueOrDefault(line);
-                definitions.Add(new VariableDefinition
-                {
-                    Name = name,
-                    Definition = definition,
-                    LineNumber = line,
-                    Source = info?.Source ?? "local",
-                    SourceFile = info?.SourceFile
-                });
-                typeTracker.RegisterStringVariable(name, definition, line, info?.Source ?? "local");
+                AddStringDefinition(name, string.Empty, line, info, definitions);
+                typeTracker.RegisterStringVariable(name, string.Empty, line, info?.Source ?? "local");
             }
         }
+
+        // An assignment, a #read with TYPE=X or T, or a #UI line
+        private static bool TryReadStringDeclaration(string line, Dictionary<string, int> names, out string name, out string definition, out CalcpadType? type)
+        {
+            definition = string.Empty;
+            type = null;
+            if (StringSyntax.TryReadAssignmentTarget(line, out name, out var rhsStart))
+            {
+                if (!StringSyntax.IsStringExpression(line, rhsStart, names.ContainsKey))
+                    return false;
+
+                var end = StringSyntax.ReadStringExpression(line, rhsStart, names.ContainsKey, out _, out _);
+                definition = line[rhsStart..end].Trim();
+                return true;
+            }
+            if (StringSyntax.TryReadDataTarget(line, out name))
+            {
+                var isTable = StringSyntax.ReadTypeOption(line) == 'T';
+                definition = isTable ? "#read table" : "#read string";
+                type = isTable ? CalcpadType.Table : CalcpadType.String;
+                return true;
+            }
+            if (StringSyntax.TryReadUiTarget(line, out name, out var body) &&
+                StringSyntax.TryReadAssignmentTarget(line.AsSpan(body), out _, out var uiRhs))
+            {
+                var rhs = line.AsSpan(body + uiRhs);
+                var end = StringSyntax.ReadStringExpression(rhs, 0, names.ContainsKey, out _, out _);
+                definition = rhs[..end].Trim().ToString();
+                type = CalcpadType.String;
+                return true;
+            }
+            return false;
+        }
+
+        private static void AddStringDefinition(string name, string definition, int line, SourceInfo info, List<VariableDefinition> definitions) =>
+            definitions.Add(new VariableDefinition
+            {
+                Name = name,
+                Definition = definition,
+                LineNumber = line,
+                Source = info?.Source ?? "local",
+                SourceFile = info?.SourceFile
+            });
 
         private void PopulateTypeTracker(
             TypeTracker typeTracker,

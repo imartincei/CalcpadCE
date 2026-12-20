@@ -91,18 +91,57 @@ namespace Calcpad.Highlighter.Linter.Helpers
         /// </summary>
         public IReadOnlyDictionary<string, VariableInfo> CustomUnits => _customUnits;
 
-        public VariableInfo RegisterStringVariable(string name, string expression, int lineNumber, string source = "local")
+        /// <summary>Registers a string or table name. A name assigned both kinds is Various.</summary>
+        public VariableInfo RegisterStringVariable(string name, string expression, int lineNumber, string source = "local", CalcpadType? knownType = null)
         {
+            var type = knownType ?? InferStringType(expression);
+            if (_variables.TryGetValue(name, out var existing))
+            {
+                if (existing.Type != type)
+                    existing.Type = CalcpadType.Various;
+
+                return existing;
+            }
             var info = new VariableInfo
             {
                 Name = name,
                 Expression = expression,
                 LineNumber = lineNumber,
                 Source = source,
-                Type = CalcpadType.String
+                Type = type
             };
             _variables[name] = info;
             return info;
+        }
+
+        /// <summary>Types the string$ calls whose argument is a numeric variable, once those are registered.</summary>
+        public void ResolveStringTypes()
+        {
+            foreach (var info in _variables.Values)
+            {
+                if (info.Type is CalcpadType.String or CalcpadType.Table && info.Expression.TrimStart().StartsWith("string$(", StringComparison.Ordinal))
+                    info.Type = InferStringType(info.Expression);
+            }
+        }
+
+        private CalcpadType InferStringType(string expression)
+        {
+            var t = expression.Trim();
+            if (Calcpad.Core.StringSyntax.IsTableShape(t, n => _variables.TryGetValue(n, out var v) && v.Type == CalcpadType.Table))
+                return CalcpadType.Table;
+
+            var paren = t.IndexOf('(');
+            if (paren > 0 && Calcpad.Core.StringSyntax.FindClose(t, paren) == t.Length - 1 &&
+                t[..paren].Trim() == "string$" && IsArrayArgument(t[(paren + 1)..^1]))
+                return CalcpadType.Table;
+
+            return CalcpadType.String;
+        }
+
+        private bool IsArrayArgument(string arguments)
+        {
+            var first = Calcpad.Core.StringSyntax.SplitTopLevel(arguments, ';')[0];
+            return InferTypeFromExpression(first) is CalcpadType.Vector or CalcpadType.Matrix;
         }
 
         /// <summary>
@@ -498,12 +537,24 @@ namespace Calcpad.Highlighter.Linter.Helpers
                     return funcInfo.ReturnType;
             }
 
+            if (funcName == "val$" && IsTableArgument(expression, parenIndex))
+                return CalcpadType.Matrix;
+
+            if (funcName == "string$" && IsArrayArgument(expression[(parenIndex + 1)..]))
+                return CalcpadType.Table;
+
             // Check built-in function signatures (covers string functions and others with ReturnType)
             var signature = FunctionSignatures.GetSignature(funcName);
             if (signature != null && (signature.ReturnType != CalcpadType.Value || funcName.EndsWith('$')))
                 return signature.ReturnType;
 
             return CalcpadType.Unknown;
+        }
+
+        private bool IsTableArgument(string expression, int parenIndex)
+        {
+            var first = Calcpad.Core.StringSyntax.SplitTopLevel(expression[(parenIndex + 1)..], ';')[0].Trim();
+            return _variables.TryGetValue(first.TrimEnd(')'), out var info) && info.Type == CalcpadType.Table;
         }
 
         private CalcpadType InferTypeFromVariableReference(string expression)

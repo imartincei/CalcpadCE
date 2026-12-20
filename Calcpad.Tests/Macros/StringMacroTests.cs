@@ -45,8 +45,8 @@ public class StringMacroTests
     public void NumericAssignment_DoesNotDeclare()
     {
         var (parser, _) = Parse("#def m$ = 1\nx$ = 5 'c\ny = x$");
-        Assert.Equal(["CPD-3303", "CPD-3303"], Codes(parser, CalcpadErrorSeverity.Error));
-        Assert.Equal([2, 3], parser.Errors.Select(e => e.SourceLine));
+        Assert.Equal(["CPD-3303"], Codes(parser, CalcpadErrorSeverity.Error));
+        Assert.Equal([3], parser.Errors.Select(e => e.SourceLine));
     }
 
     [Fact]

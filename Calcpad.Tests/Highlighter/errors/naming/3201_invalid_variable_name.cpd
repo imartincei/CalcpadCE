@@ -16,3 +16,9 @@ M = [1; 2 | 3; 4]
 'expect: CPD-3201
     #append 3N to ../includes/out.csv
 #end if
+
+' A name ending in $ given a number or a matrix
+'expect: CPD-3201
+nmae$ = 5
+'expect: CPD-3201
+vec$ = [1; 2]

@@ -156,6 +156,7 @@ namespace Calcpad.Highlighter.ContentResolution
             TraceValueKind.Vector => CalcpadType.Vector,
             TraceValueKind.Matrix => CalcpadType.Matrix,
             TraceValueKind.String => CalcpadType.String,
+            TraceValueKind.Table => CalcpadType.Table,
             _ => CalcpadType.Value
         };
 

@@ -52,6 +52,9 @@ namespace Calcpad.Highlighter.Linter.Constants
             ["CPD-3211"] = "String literal not closed",
             ["CPD-3212"] = "String name is a built-in string function",
             ["CPD-3213"] = "String name ends with a macro or macro parameter name",
+            ["CPD-3214"] = "Table row or column index out of range, or a table with no rows or columns",
+            ["CPD-3215"] = "A table cell is not a number (val$)",
+            ["CPD-3216"] = "A table used as a string, or a string used as a table",
 
             // Stage 3: Usage (CPD-33xx)
             ["CPD-3301"] = "Undefined variable",

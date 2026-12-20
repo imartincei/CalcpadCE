@@ -582,6 +582,9 @@ An error in a macro or custom function body found at a call is reported on the c
 | CPD-3211 | Naming | String literal not closed |
 | CPD-3212 | Naming | String name is a built-in string function |
 | CPD-3213 | Naming | String name ends with a macro or macro parameter name |
+| CPD-3214 | Naming | Table row or column index out of range, or a table with no rows or columns |
+| CPD-3215 | Naming | A table cell is not a number (val$) |
+| CPD-3216 | Naming | A table used as a string, or a string used as a table |
 | **Stage 3: Usage (CPD-33xx)** |||
 | CPD-3301 | Usage | Undefined variable |
 | CPD-3302 | Usage | Function or string function called with the wrong number of parameters |
@@ -876,6 +879,7 @@ interface CustomUnitDefinitionDto {
 | 7 | MultilineMacro | Multiline macro |
 | 8 | Various | Type varies (assigned different types in different places) |
 | 9 | String | String variable (name$ = 'text') |
+| 10 | Table | Table of strings (name$ = ['a'; 'b']) |
 
 **Example Request:**
 ```json

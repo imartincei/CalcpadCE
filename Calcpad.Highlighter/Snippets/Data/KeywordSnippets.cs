@@ -234,7 +234,8 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Insert = "#read M from filename.csv@R1C1:R2C2 TYPE=R SEP=','",
                 Description = "Read matrix from a CSV/text file with all options. " +
                     "@R1C1:R2C2 = cell range (row, column). " +
-                    "TYPE: R=Raw (default), D=Diagonal, C=Column, L=Lower triangular, U=Upper triangular, S=Symmetric, V=Vector. " +
+                    "TYPE: R=Raw (default), D=Diagonal, C=Column, L=Lower triangular, U=Upper triangular, S=Symmetric, V=Vector, " +
+                    "X=the whole file as a string (name ends with $), T=cells as a table of text (name ends with $). " +
                     "SEP: column separator character (default ',').",
                 Label = "#read M from file.csv (all options)",
                 Category = "External Data"
@@ -246,6 +247,20 @@ namespace Calcpad.Highlighter.Snippets.Data
                     "@Sheet!A1:B2 = sheet name and cell range. " +
                     "TYPE: R=Raw (default), D=Diagonal, C=Column, L=Lower triangular, U=Upper triangular, S=Symmetric, V=Vector.",
                 Label = "#read M from file.xlsx (all options)",
+                Category = "External Data"
+            },
+            new SnippetItem
+            {
+                Insert = "#read s$ from filename.txt TYPE=X",
+                Description = "Read a whole file into a string. A row range such as @R2:R5 picks lines.",
+                Label = "#read s$ from file TYPE=X",
+                Category = "External Data"
+            },
+            new SnippetItem
+            {
+                Insert = "#read t$ from filename.csv TYPE=T SEP=','",
+                Description = "Read delimited data into a table of text. The cells are not parsed as numbers.",
+                Label = "#read t$ from file TYPE=T",
                 Category = "External Data"
             },
             new SnippetItem
@@ -273,6 +288,13 @@ namespace Calcpad.Highlighter.Snippets.Data
                     "@Sheet!A1:B2 = sheet name and cell range. " +
                     "TYPE: Y=Compact (transpose special matrix types), N=Normal (default).",
                 Label = "#write M to file.xlsx (all options)",
+                Category = "External Data"
+            },
+            new SnippetItem
+            {
+                Insert = "#write s$ to filename.txt",
+                Description = "Write a string as it is, or a table of text as delimited rows. Without TYPE the kind the name holds decides.",
+                Label = "#write s$ to file",
                 Category = "External Data"
             },
             new SnippetItem
@@ -388,6 +410,20 @@ namespace Calcpad.Highlighter.Snippets.Data
             {
                 Insert = "#UI {\"type\": \"datagrid\", \"width\": \"100%\", \"rowHeaderWidth\": 120, \"columnWidths\": [2, 1, 1]} M = matrix(2; 3)",
                 Description = "Sized grid. 'width' is the total in pixels or \"100%\" to fill the line; 'columnWidths' are shared out in proportion.",
+                Category = "UI Inputs",
+                KeywordType = "Keyword"
+            },
+            new SnippetItem
+            {
+                Insert = "#UI name$ = 'text'",
+                Description = "Text input for a string. The entered text replaces the default.",
+                Category = "UI Inputs",
+                KeywordType = "Keyword"
+            },
+            new SnippetItem
+            {
+                Insert = "#UI {\"type\": \"dropdown\", \"keys\": [\"Steel\", \"Concrete\"], \"values\": [\"S355\", \"C30\"]} grade$ = 'S355'",
+                Description = "Drop-down list for a string. 'values' are the texts the string takes. 'radio' works the same way.",
                 Category = "UI Inputs",
                 KeywordType = "Keyword"
             },

@@ -18,3 +18,22 @@ d$ = concat$()
 ok$ = mid$('abcdef'; 2; 3)
 'expect: CPD-3302
 e$ = mid$('abcdef'; 2)
+
+' Table functions
+t$ = ['a'; 'b' | 'c'; 'd']
+'expect: CPD-3302
+f$ = rowT$(t$)
+
+'expect: CPD-3302
+g$ = subTable$(t$; 1; 1)
+
+'expect: CPD-3302
+h$ = table$(2)
+
+'expect: CPD-3302
+i$ = augmentT$(t$)
+
+' Correct calls
+ok1$ = extractRowsT$(t$; 1; 2)
+ok2$ = join$(t$)
+ok3$ = split$('a;b'; ';')

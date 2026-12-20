@@ -413,7 +413,9 @@ Command options:
   - `S` symmetric skyline matrix;
   - `L` lower triangular matrix;
   - `U` upper triangular matrix;
-  - `V` vector.
+  - `V` vector;
+  - `X` the whole file as a [string](new-string-variables.md#reading-and-writing-files), for a name that ends with `$`;
+  - `T` the cells as a table of text, for a name that ends with `$`.
 
     If you want to use the high-performance version of the type, add **\_hp** after the type letter.
     For example: **R_hp** or **S_hp** .  
@@ -428,6 +430,7 @@ Command options:
 
   - `Y` Yes, the matrix structure is used;
   - `N` No, the matrix structure is not used (default);
+  - `X` a string is written as it is, and `T` a table of text is written as rows. When TYPE is omitted, the kind the name holds decides.
 
     If “**N**” is selected, all matrices are stored as rectangular, regardless their type and internal structure.
     All elements after the last nonzero value on the row are skipped.

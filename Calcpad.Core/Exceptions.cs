@@ -318,6 +318,36 @@ namespace Calcpad.Core
         internal static MathParserException StringNameIsFunction(string name) =>
             new(string.Format(Messages.String_name_0_is_a_string_function, name), "CPD-3212", K.Names) { Name = name };
 
+        internal static MathParserException TableRowOutOfRange(string who, int index, int max) =>
+            new(string.Format(Messages.Table_0_row_1_out_of_range_2, who, index, max), "CPD-3214", K.Values);
+
+        internal static MathParserException TableColumnOutOfRange(string who, int index, int max) =>
+            new(string.Format(Messages.Table_0_column_1_out_of_range_2, who, index, max), "CPD-3214", K.Values);
+
+        internal static MathParserException TableIndexNotWhole(string text) =>
+            new(string.Format(Messages.Table_index_0_must_be_a_single_whole_number, text), "CPD-3214", K.Values);
+
+        internal static MathParserException StringNameNeedsStringValue(string name) =>
+            new(string.Format(Messages.Name_0_ends_with_dollar_and_needs_a_string_or_table, name), "CPD-3201", K.Syntax);
+
+        internal static MathParserException TableTooSmall(string who) =>
+            new(string.Format(Messages.Table_0_needs_a_row_and_a_column, who), "CPD-3214", K.Values);
+
+        internal static MathParserException TableCellNotNumber(int row, int column, string text) =>
+            new(string.Format(Messages.Table_cell_0_1_is_not_a_number_2, row, column, text), "CPD-3215", K.Values);
+
+        internal static MathParserException TableUsedAsString(string what) =>
+            new(string.Format(Messages.Table_0_cannot_be_used_as_a_string, what), "CPD-3216", K.Values);
+
+        internal static MathParserException NameNeedsTextType(string name) =>
+            new(string.Format(Messages.Name_0_needs_TYPE_X_or_TYPE_T, name), "CPD-3401", K.Syntax);
+
+        internal static MathParserException NameNeedsDollar(string name, char type) =>
+            new(string.Format(Messages.Name_0_must_end_with_dollar_for_TYPE_1, name, type), "CPD-3201", K.Syntax);
+
+        internal static MathParserException NotATable(string what) =>
+            new(string.Format(Messages.String_0_is_not_a_table, what), "CPD-3216", K.Values);
+
         internal static MathParserException MacroNameIsStringFunction(string name) =>
             new(string.Format(Messages.Macro_name_0_is_a_string_function, name), "CPD-2214", K.Structure);
 

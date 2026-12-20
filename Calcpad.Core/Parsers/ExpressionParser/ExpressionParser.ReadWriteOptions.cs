@@ -42,6 +42,8 @@ namespace Calcpad.Core
             internal readonly bool Append = false;
             internal readonly bool IsExcel;
             internal readonly bool IsHp;
+            internal bool IsText => Type is 'X' or 'T';
+            internal bool IsStringName => Name.EndsWith("$");
 
             // #read Name from Path.Ext@Sheet!Start:End Type=T
             // #read M from filename.xlsx@Sheet1!A1:B2 type=[R|C|D|L|U|S]
@@ -51,6 +53,10 @@ namespace Calcpad.Core
             // #read M from filename.csv@R1C1:R2C2 type=[R|C|D|L|U|S] sep=,
             // #read M from filename.txt@R1C1:R2C2 type=[R|C|D|L|U|S] sep=
 
+            // #read s$ from filename.txt type=X (the whole file as a string)
+            // #read t$ from filename.csv@R1C1:R2C2 type=T sep=, (cells kept as text)
+
+            // #write s$ to filename.txt (a string or table; the held kind decides when type is missing)
             // #write Name to Path.Ext@Sheet!Start:End Type=T
             // #write M to filename.xlsx@Sheet1!A1:B2 type=[Y|N]
             // #write M to filename.xlsm@Sheet1!A1:B2 (when type is missing N is assumed)
@@ -63,6 +69,19 @@ namespace Calcpad.Core
             // #append Name to Path.Ext@Sheet!Start:End Type=T sep=S
             // #append M to filename.csv@R1C1:R2C2 type=[Y|N] sep=,
             // #append M to filename.txt@R1C1:R2C2 type=[Y|N] sep=
+
+            /// <summary>A string name needs TYPE=X or T to be read, and TYPE=X or T needs a string name.</summary>
+            internal void CheckName(bool isRead)
+            {
+                if (IsText && !IsStringName)
+                    throw Exceptions.NameNeedsDollar(Name.ToString(), Type);
+
+                if (isRead && IsStringName && !IsText)
+                    throw Exceptions.NameNeedsTextType(Name.ToString());
+
+                if (!isRead && IsStringName && Type is not ('X' or 'T' or 'N' or 'Y'))
+                    throw Exceptions.NameNeedsTextType(Name.ToString());
+            }
 
             internal ReadWriteOptions(ReadOnlySpan<char> s, int command, string sourceDir = null, PathRoots pathRoots = null)
             {
@@ -79,8 +98,9 @@ namespace Calcpad.Core
                 Search(s, ' ');
                 ts.ExpandTo(i0 == len ? i0 : i0 - 1);
                 Name = ts.Cut();
-                if (!Validator.IsVariable(Name.ToString()))
-                    throw Exceptions.InvalidVariableName(Name.ToString());
+                var nameText = Name.ToString();
+                if (!Validator.IsVariable(nameText.EndsWith('$') ? nameText[..^1] : nameText))
+                    throw Exceptions.InvalidVariableName(nameText);
 
                 if (i0 == len)
                     return;

@@ -35,6 +35,7 @@ namespace Calcpad.Core
             public int[] ColumnWidths { get; init; }
             public string[] Keys { get; init; }
             public string[] Values { get; init; }
+            public bool IsString { get; init; }
         }
 
         public bool EnableUi { get; set; }
@@ -57,6 +58,9 @@ namespace Calcpad.Core
             // A skipped line is neither checked nor run
             if (_calculate && !(_condition.IsSatisfied && (_loops.Count == 0 || !_loops.Peek().IsBroken)))
             {
+                if (StringsActive && StringSyntax.TryReadUiTarget(s, out var skippedName, out _))
+                    _declaredStrings.Add(skippedName);
+
                 _uiSkipChars = s.Length;
                 return KeywordResult.None;
             }
@@ -109,12 +113,16 @@ namespace Calcpad.Core
 
             int uiRows = properties.Rows ?? 0, uiColumns = properties.Columns ?? 0;
             var hasDeclaredShape = uiRows > 0 && uiColumns > 0;
+            if (StringSyntax.TryReadAssignmentTarget(s[_uiSkipChars..], out var stringName, out var rhsOffset))
+                return ParseUiString(s, properties, stringName, _uiSkipChars + rhsOffset);
+
             _lineUiControls = [];
             foreach (var assignment in UiSyntax.EnumerateAssignments(s[_uiSkipChars..]))
             {
-                if (assignment.Name.EndsWith('$'))
+                if (properties.IsStringMode)
                 {
-                    UiError(s, Messages.Only_numbers_are_supported_by_the_UI_keyword, _uiSkipChars, s.Length);
+                    UiError(s, string.Format(Messages.The_UI_mode_0_does_not_match_the_name_1, properties.Mode, assignment.Name), _uiSkipChars, s.Length);
+                    _lineUiControls = null;
                     return KeywordResult.None;
                 }
                 var type = UiSyntax.ResolveType(properties.Type, assignment.Rhs);
@@ -191,6 +199,94 @@ namespace Calcpad.Core
                 UiError(s, Messages.The_UI_keyword_requires_a_variable_assignment, _uiSkipChars, s.Length);
             }
             return KeywordResult.None;
+        }
+
+        private KeywordResult ParseUiString(ReadOnlySpan<char> s, UiDto properties, string name, int rhsStart)
+        {
+            _declaredStrings.Add(name);
+            if (_isCheck)
+                _checkDefined.Add(name);
+
+            var type = properties.Type ?? "entry";
+            string error = null;
+            if (properties.IsNumberMode)
+                error = string.Format(Messages.The_UI_mode_0_does_not_match_the_name_1, properties.Mode, name);
+            else if (!StringsActive)
+                error = string.Format(Messages.Invalid_variable_name_0, name);
+            else if (type is not ("entry" or "dropdown" or "radio"))
+                error = string.Format(Messages.The_UI_0_is_not_supported_for_strings, type);
+
+            var end = StringSyntax.ReadStringExpression(s, rhsStart, IsDeclaredString, out _, out _);
+            var rest = s[end..].TrimStart();
+            var rhs = s[rhsStart..end].Trim().ToString();
+            if (error is null && (rest.Length > 0 && rest[0] != '\'' && rest[0] != '"' || StringSyntax.SplitTopLevel(s[rhsStart..end].ToString(), ';').Count > 1))
+                error = Messages.A_UI_string_must_be_the_only_assignment_on_its_line;
+            else if (error is null && rhs.Length > 0 && (!StringSyntax.IsStringExpression(rhs, 0, IsDeclaredString) || IsTableShape(rhs)))
+                error = string.Format(Messages.The_UI_value_of_0_must_be_a_string, name);
+
+            if (error is not null)
+            {
+                UiError(s, error, _uiSkipChars, s.Length);
+                return KeywordResult.Continue;
+            }
+            var typeErrors = properties.ValidateResolvedType(type);
+            if (typeErrors.Count > 0)
+            {
+                foreach (var e in typeErrors)
+                    UiError(s, e.Message, _uiSkipChars, s.Length);
+
+                return KeywordResult.Continue;
+            }
+            var (declarationKey, key) = GetUiKey(name);
+            var ui = new UiPropertyMetadata
+            {
+                Type = type,
+                Style = properties.Style,
+                ReportStyle = properties.ReportStyle,
+                VariableName = name,
+                SourceValue = rhs,
+                DeclarationKey = declarationKey,
+                Key = key,
+                KeepsUnits = true,
+                Keys = properties.Keys,
+                Values = properties.Values,
+                IsString = true
+            };
+            var literal = rhs.Length == 0 ? "''" : rhs;
+            if (TryGetUiOverride(ui, out var value))
+                literal = QuoteLiteral(value ?? string.Empty);
+
+            var line = $"{name} = {literal}";
+            if (_isCheck || _calculate)
+                ParseStringAssignment(line, -1);
+            else
+                _declaredStrings.Add(name);
+
+            if (_isCheck || !EnableUi || !_isVisible || _isVal == 1 || _htmlLines >= MaxHtmlLines || !IsEnabled())
+                return KeywordResult.Continue;
+
+            var shown = _calculate && _strings.TryGetValue(name, out var current) ? current
+                : StringSyntax.LiteralEnd(literal, 0) == literal.Length && literal[0] is '\'' or '"' ? StringSyntax.Unescape(literal)
+                : literal;
+            ++_htmlLines;
+            _sb.AppendLine(BuildUiStringLine(ui, shown));
+            return KeywordResult.Continue;
+        }
+
+        // A value is quoted so that it can never end the literal early
+        private static string QuoteLiteral(string value) => $"'{value.Replace("'", "''")}'";
+
+        private string BuildUiStringLine(UiPropertyMetadata ui, string value)
+        {
+            var name = HttpUtility.HtmlEncode(ui.VariableName);
+            bool isValue(string option) => option == value;
+            var control = ui.Type switch
+            {
+                "dropdown" => BuildUiDropdown(ui, isValue),
+                "radio" => BuildUiRadio(ui, isValue),
+                _ => BuildUiEntry(ui, value)
+            };
+            return $"<p{HtmlId}{GetUiAttributes(ui)}>{name} = <span class=\"eq\">{control}</span></p>";
         }
 
         private static bool IsJson(ReadOnlySpan<char> s)
@@ -665,6 +761,8 @@ namespace Calcpad.Core
                 .Append($" data-ui-type=\"{ui.Type}\"")
                 .Append($" data-ui-line=\"{_parser.Line}\"")
                 .Append($" data-ui-var=\"{HttpUtility.HtmlAttributeEncode(ui.Key)}\"");
+            if (ui.IsString)
+                sb.Append(" data-ui-mode=\"string\"");
             if (ui.Style is not null)
                 sb.Append($" data-ui-style=\"{HttpUtility.HtmlAttributeEncode(ui.Style)}\"");
             if (ui.Type == "datagrid")
@@ -832,6 +930,7 @@ namespace Calcpad.Core
 
         /// <summary>Only written when they differ from the default, so existing output is unchanged.</summary>
         private static string UiModeAttributes(UiPropertyMetadata ui) =>
+            ui.IsString ? " data-ui-mode=\"string\"" :
             ui.AllowsExpression ? " data-ui-allow-expression=\"1\"" :
             ui.KeepsUnits ? string.Empty :
             " data-ui-force-units=\"0\"";

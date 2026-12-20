@@ -646,4 +646,49 @@
   <data name="String_name_0_ends_with_macro_parameter_1" xml:space="preserve">
     <value>Името на текстовата променлива {0} завършва с параметъра на макрос {1}.</value>
   </data>
+  <data name="Table_0_row_1_out_of_range_2" xml:space="preserve">
+    <value>{0}: индексът на реда {1} е извън диапазона (1 до {2}).</value>
+  </data>
+  <data name="Table_0_column_1_out_of_range_2" xml:space="preserve">
+    <value>{0}: индексът на колоната {1} е извън диапазона (1 до {2}).</value>
+  </data>
+  <data name="Table_0_needs_a_row_and_a_column" xml:space="preserve">
+    <value>{0}: таблицата трябва да има поне 1 ред и 1 колона.</value>
+  </data>
+  <data name="Table_index_0_must_be_a_single_whole_number" xml:space="preserve">
+    <value>Индексът на таблица {0} трябва да е едно цяло число.</value>
+  </data>
+  <data name="Table_cell_0_1_is_not_a_number_2" xml:space="preserve">
+    <value>val$: клетката ({0}; {1}) не е число: "{2}".</value>
+  </data>
+  <data name="Table_0_cannot_be_used_as_a_string" xml:space="preserve">
+    <value>{0} е таблица и не може да се използва като текст. Използвайте {0}(ред; колона) за една клетка или join$ за целия текст.</value>
+  </data>
+  <data name="String_0_is_not_a_table" xml:space="preserve">
+    <value>{0} не е таблица.</value>
+  </data>
+  <data name="Name_0_needs_TYPE_X_or_TYPE_T" xml:space="preserve">
+    <value>{0} съдържа текст. Използвайте TYPE=X за текст или TYPE=T за таблица.</value>
+  </data>
+  <data name="Name_0_must_end_with_dollar_for_TYPE_1" xml:space="preserve">
+    <value>{0} трябва да завършва с $, за да се използва с TYPE={1}.</value>
+  </data>
+  <data name="Name_0_ends_with_dollar_and_needs_a_string_or_table" xml:space="preserve">
+    <value>{0} завършва с $ и трябва да има низ или таблица като стойност.</value>
+  </data>
+  <data name="The_UI_0_is_not_supported_for_strings" xml:space="preserve">
+    <value>UI типът {0} не се поддържа за текст. Използвайте entry, dropdown или radio.</value>
+  </data>
+  <data name="The_UI_value_of_0_must_be_a_string" xml:space="preserve">
+    <value>UI стойността на {0} трябва да е текст.</value>
+  </data>
+  <data name="The_UI_mode_0_does_not_match_the_name_1" xml:space="preserve">
+    <value>UI режим {0} не съвпада с {1}. Имената на текст завършват с $, а имената на числа - не.</value>
+  </data>
+  <data name="A_UI_string_must_be_the_only_assignment_on_its_line" xml:space="preserve">
+    <value>Ред #UI с текстова променлива може да съдържа само това едно присвояване.</value>
+  </data>
+  <data name="The_UI_mode_must_be_number_or_string" xml:space="preserve">
+    <value>UI режимът трябва да е "number" или "string".</value>
+  </data>
 </root>

@@ -535,6 +535,11 @@ export function hasMetadataContent(data: MetadataCommentData): boolean {
     return Object.keys(cleanMetadata(data)).length > 0;
 }
 
+/** JSON with no `>`, so a saved text value cannot end the HTML comment around it. */
+function commentJson(value: unknown): string {
+    return JSON.stringify(value).replace(/>/g, '\\u003e');
+}
+
 /**
  * Serialize a cleaned key/value object across the physical lines described by {@link layout},
  * wrapped by {@link opener}`{` … `}`{@link closer}: existing keys stay on their line, new ones
@@ -562,7 +567,7 @@ function serializeWithLayout(
     if (kept.length === 0) return null;
 
     const renderKeys = (keys: string[]) =>
-        keys.map(k => `${JSON.stringify(k)}:${JSON.stringify(clean[k])}`).join(',');
+        keys.map(k => `${commentJson(k)}:${commentJson(clean[k])}`).join(',');
 
     let out = `${opener}{` + renderKeys(kept[0].keys);
     for (let i = 1; i < kept.length; i++) {
@@ -584,7 +589,7 @@ export function serializeMetadataComment(
     layout?: MetadataLayout,
 ): string {
     const clean = cleanMetadata(data);
-    const singleLine = `${indent}'<!--${JSON.stringify(clean)}-->${trailingQuote}`;
+    const singleLine = `${indent}'<!--${commentJson(clean)}-->${trailingQuote}`;
     if (!layout || layout.segments.length === 0) return singleLine;
     return serializeWithLayout(clean, layout, `${indent}'<!--`, `-->${trailingQuote}`) ?? singleLine;
 }

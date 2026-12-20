@@ -10,3 +10,9 @@
 #def trim$
     'trimmed
 #end def
+
+'expect: CPD-2214
+#def transposeT$ = 1
+
+'expect: CPD-2214
+#def join$(a$; b$) = a$ + b$

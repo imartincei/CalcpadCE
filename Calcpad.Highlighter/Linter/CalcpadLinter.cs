@@ -21,6 +21,7 @@ namespace Calcpad.Highlighter.Linter
         private readonly HtmlCommentValidator _htmlCommentValidator = new();
         private readonly LegacyInputValidator _legacyInputValidator = new();
         private readonly DeprecatedInputKeywordValidator _deprecatedInputKeywordValidator = new();
+        private readonly StringKindValidator _stringKindValidator = new();
         private readonly CoreCheckValidator _coreCheckValidator = new();
 
         /// <summary>
@@ -257,6 +258,7 @@ namespace Calcpad.Highlighter.Linter
             _htmlCommentValidator.Validate(stage3, result, tokenProvider);
             _legacyInputValidator.Validate(stage3, result, tokenProvider);
             _deprecatedInputKeywordValidator.Validate(stage3, result, tokenProvider);
+            _stringKindValidator.Validate(stage3, result, tokenProvider);
         }
     }
 }

@@ -1726,15 +1726,6 @@ namespace Calcpad.Core {
         }
 
         // / <summary>
-        // /   Looks up a localized string similar to Only numbers are supported by the #UI keyword..
-        // / </summary>
-        public static string Only_numbers_are_supported_by_the_UI_keyword {
-            get {
-                return ResourceManager.GetString("Only_numbers_are_supported_by_the_UI_keyword", resourceCulture);
-            }
-        }
-
-        // / <summary>
         // /   Looks up a localized string similar to #UI {0} requires both &apos;keys&apos; and &apos;values&apos; arrays..
         // / </summary>
         public static string The_UI_0_requires_both_keys_and_values_arrays {
@@ -2091,6 +2082,141 @@ namespace Calcpad.Core {
         public static string String_name_0_ends_with_macro_parameter_1 {
             get {
                 return ResourceManager.GetString("String_name_0_ends_with_macro_parameter_1", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0}: row index {1} is out of range (1 to {2})..
+        // / </summary>
+        public static string Table_0_row_1_out_of_range_2 {
+            get {
+                return ResourceManager.GetString("Table_0_row_1_out_of_range_2", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0}: column index {1} is out of range (1 to {2})..
+        // / </summary>
+        public static string Table_0_column_1_out_of_range_2 {
+            get {
+                return ResourceManager.GetString("Table_0_column_1_out_of_range_2", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0}: a table needs at least 1 row and 1 column..
+        // / </summary>
+        public static string Table_0_needs_a_row_and_a_column {
+            get {
+                return ResourceManager.GetString("Table_0_needs_a_row_and_a_column", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to Table index {0} must be a single whole number..
+        // / </summary>
+        public static string Table_index_0_must_be_a_single_whole_number {
+            get {
+                return ResourceManager.GetString("Table_index_0_must_be_a_single_whole_number", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to val$: cell ({0}; {1}) is not a number: "{2}"..
+        // / </summary>
+        public static string Table_cell_0_1_is_not_a_number_2 {
+            get {
+                return ResourceManager.GetString("Table_cell_0_1_is_not_a_number_2", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0} is a table and cannot be used as a string. Use {0}(row; column) for one cell or join$ for all of the text..
+        // / </summary>
+        public static string Table_0_cannot_be_used_as_a_string {
+            get {
+                return ResourceManager.GetString("Table_0_cannot_be_used_as_a_string", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0} is not a table..
+        // / </summary>
+        public static string String_0_is_not_a_table {
+            get {
+                return ResourceManager.GetString("String_0_is_not_a_table", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0} holds text. Use TYPE=X to read it as a string or TYPE=T to read it as a table..
+        // / </summary>
+        public static string Name_0_needs_TYPE_X_or_TYPE_T {
+            get {
+                return ResourceManager.GetString("Name_0_needs_TYPE_X_or_TYPE_T", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0} must end with $ to be used with TYPE={1}..
+        // / </summary>
+        public static string Name_0_must_end_with_dollar_for_TYPE_1 {
+            get {
+                return ResourceManager.GetString("Name_0_must_end_with_dollar_for_TYPE_1", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to {0} ends with $ and needs a string or table value..
+        // / </summary>
+        public static string Name_0_ends_with_dollar_and_needs_a_string_or_table {
+            get {
+                return ResourceManager.GetString("Name_0_ends_with_dollar_and_needs_a_string_or_table", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The UI type {0} is not supported for strings. Use entry, dropdown or radio..
+        // / </summary>
+        public static string The_UI_0_is_not_supported_for_strings {
+            get {
+                return ResourceManager.GetString("The_UI_0_is_not_supported_for_strings", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The UI value of {0} must be a string..
+        // / </summary>
+        public static string The_UI_value_of_0_must_be_a_string {
+            get {
+                return ResourceManager.GetString("The_UI_value_of_0_must_be_a_string", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The UI mode {0} does not match {1}. String names end with $ and number names do not..
+        // / </summary>
+        public static string The_UI_mode_0_does_not_match_the_name_1 {
+            get {
+                return ResourceManager.GetString("The_UI_mode_0_does_not_match_the_name_1", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to A #UI line with a string variable can hold only that one assignment..
+        // / </summary>
+        public static string A_UI_string_must_be_the_only_assignment_on_its_line {
+            get {
+                return ResourceManager.GetString("A_UI_string_must_be_the_only_assignment_on_its_line", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The UI mode must be "number" or "string"..
+        // / </summary>
+        public static string The_UI_mode_must_be_number_or_string {
+            get {
+                return ResourceManager.GetString("The_UI_mode_must_be_number_or_string", resourceCulture);
             }
         }
     }

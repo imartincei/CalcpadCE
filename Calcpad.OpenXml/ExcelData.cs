@@ -188,7 +188,7 @@ namespace Calcpad.OpenXml
             return value;
         }
 
-        public static void Write(string filepath, string sheetName, string rangeStart, string rangeEnd, string[][] data, bool append)
+        public static void Write(string filepath, string sheetName, string rangeStart, string rangeEnd, string[][] data, bool append, bool textCells = false)
         {
             if (!File.Exists(filepath) || !append)
                 CreateSpreadsheetWorkbook(filepath, sheetName);
@@ -222,7 +222,7 @@ namespace Calcpad.OpenXml
                 current.Col = range.Start.Col;
                 for (int j = 0; j < len; j++)
                 {
-                    InsertValue(row, current.ToString(), rowData[j]);
+                    InsertValue(row, current.ToString(), rowData[j], textCells);
                     ++current.Col;
                 }
                 ++current.Row;
@@ -248,16 +248,17 @@ namespace Calcpad.OpenXml
             wbPart.Workbook.Save();
         }
 
-        private static void InsertValue(Row row, string cellRef, string value)
+        private static void InsertValue(Row row, string cellRef, string value, bool textCells)
         {
             Cell cell = InsertCell(row, cellRef);
-            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
+            if (!textCells && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
             {
                 cell.CellValue = new CellValue(d);
                 cell.DataType = CellValues.Number;
             }
             else
             {
+                cell.CellValue = null;
                 cell.InlineString = new InlineString { Text = new Text(value) };
                 cell.DataType = CellValues.InlineString;
             }

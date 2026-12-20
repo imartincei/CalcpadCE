@@ -761,6 +761,13 @@ namespace Calcpad.Core
 
                                 continue;
                             }
+                            else if (TryEvalTable(token.Value, out var shown))
+                            {
+                                if (isOutput)
+                                    _sb.Append(shown.ToHtml());
+
+                                continue;
+                            }
                             else if (TryGetWholeString(token.Value, out var whole))
                             {
                                 if (isOutput)
@@ -1013,7 +1020,7 @@ namespace Calcpad.Core
             }
             return (-1, -1);
 
-            static bool IsNameChar(char c) => char.IsLetterOrDigit(c) || c is '_' or ',' or '′' or '″' or '‴' or '⁗';
+            static bool IsNameChar(char c) => char.IsLetterOrDigit(c) || c is '_' or ',' or '′' or '″' or '‴' or '⁗' or '$';
         }
 
         private (int Start, int End) KeywordColumns(int from, int to) =>

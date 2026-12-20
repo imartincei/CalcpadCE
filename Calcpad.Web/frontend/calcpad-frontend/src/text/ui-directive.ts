@@ -167,11 +167,12 @@ export const UI_PROPERTY_KEYS: UiPropertyKey[] = [
         ],
     },
     {
-        key: 'mode', label: 'Mode', detail: 'Only "number" is supported; #UI does not support string variables.',
+        key: 'mode', label: 'Mode', detail: 'Normally detected from the name: a name ending with $ is a string. Strings support entry, dropdown and radio.',
         type: 'enum',
         options: [
             { value: '', label: '(default)' },
             { value: 'number', label: 'number' },
+            { value: 'string', label: 'string' },
         ],
     },
     { key: 'style', label: 'Style class', detail: 'Extra CSS class applied to the input widget.', type: 'string' },

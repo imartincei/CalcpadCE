@@ -919,28 +919,82 @@ namespace Calcpad.Core
 
                 sb.Append(']');
                 return sb.ToString();
-
-                string FormatResultValue(in IScalarValue value)
-                {
-                    var decimals = _settings.Decimals;
-                    if (value is RealValue real)
-                        return Convert(real.D);
-
-                    var c = value.Complex;
-                    if (c.IsReal)
-                        return Convert(c.Re);
-
-                    if (c.IsImaginary)
-                        return Convert(c.Im) + 'i';
-
-                    var sa = Convert(c.Re);
-                    var sb = Convert(Math.Abs(c.Im));
-                    return c.Im < 0 ? $"{sa} – {sb}i" : $"{sa} + {sb}i";
-
-                    string Convert(double d) =>
-                        Math.Round(d, decimals).ToString(CultureInfo.InvariantCulture);
-                }
             }
+        }
+
+        private string FormatResultValue(in IScalarValue value)
+        {
+            var decimals = _settings.Decimals;
+            if (value is RealValue real)
+                return Convert(real.D);
+
+            var c = value.Complex;
+            if (c.IsReal)
+                return Convert(c.Re);
+
+            if (c.IsImaginary)
+                return Convert(c.Im) + 'i';
+
+            var sa = Convert(c.Re);
+            var sb = Convert(Math.Abs(c.Im));
+            return c.Im < 0 ? $"{sa} – {sb}i" : $"{sa} + {sb}i";
+
+            string Convert(double d) =>
+                Math.Round(d, decimals).ToString(CultureInfo.InvariantCulture);
+        }
+
+        internal bool ResultIsArray => _result is Vector or Matrix;
+
+        /// <summary>A vector is one row. Each value is rounded to the Decimals setting.</summary>
+        internal StringTable ResultAsStringTable(bool withUnits)
+        {
+            var units = withUnits && Units is not null ? ResultUnitsInputText : string.Empty;
+            string Cell(in IScalarValue v) => v.IsComplex && units.Length > 0 ? $"({FormatResultValue(v)}){units}" : FormatResultValue(v) + units;
+            if (_result is Matrix matrix)
+            {
+                var table = new StringTable(matrix.RowCount, matrix.ColCount);
+                for (var i = 0; i < matrix.RowCount; ++i)
+                    for (var j = 0; j < matrix.ColCount; ++j)
+                        table[i, j] = Cell(matrix[i, j]);
+
+                return table;
+            }
+            if (_result is Vector vector)
+            {
+                var table = new StringTable(1, vector.Length);
+                for (var j = 0; j < vector.Length; ++j)
+                    table[0, j] = Cell(vector[j]);
+
+                return table;
+            }
+            var one = new StringTable(1, 1);
+            if (_result is IScalarValue scalar)
+                one[0, 0] = Cell(scalar);
+
+            return one;
+        }
+
+        /// <summary>The real parts of the result, row by row.</summary>
+        internal double[] ResultAsReals()
+        {
+            if (_result is Matrix matrix)
+            {
+                var values = new double[matrix.RowCount * matrix.ColCount];
+                for (var i = 0; i < matrix.RowCount; ++i)
+                    for (var j = 0; j < matrix.ColCount; ++j)
+                        values[i * matrix.ColCount + j] = matrix[i, j].D;
+
+                return values;
+            }
+            if (_result is Vector vector)
+            {
+                var values = new double[vector.Length];
+                for (var i = 0; i < values.Length; ++i)
+                    values[i] = vector[i].D;
+
+                return values;
+            }
+            return [((IScalarValue)_result).Re];
         }
 
         /// <summary>The result as <see cref="ResultAsVal"/>, followed by its units as the parser reads them.</summary>

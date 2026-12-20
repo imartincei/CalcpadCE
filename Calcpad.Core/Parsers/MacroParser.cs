@@ -881,6 +881,8 @@ namespace Calcpad.Core
                     Source = CalcpadErrorSource.Macro,
                     Code = code,
                     Kind = kind,
+                    StartColumn = start >= lineOffset ? start - lineOffset : -1,
+                    EndColumn = start >= lineOffset && end > start ? end - lineOffset : -1,
                 });
             }
 
@@ -917,7 +919,7 @@ namespace Calcpad.Core
                 var k = 0;
                 foreach (var line in text.AsSpan().EnumerateLines())
                 {
-                    if (StringSyntax.TryReadAssignmentTarget(line, out var name, out _) && _newStrings.Contains(name))
+                    if (StringSyntax.TryReadDeclaredName(line, out var name) && _newStrings.Contains(name))
                         Trace.StringNames.TryAdd(name, firstOutput + k);
 
                     ++k;

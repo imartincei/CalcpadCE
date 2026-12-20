@@ -8,8 +8,13 @@ namespace Calcpad.Core
     public partial class ExpressionParser
     {
         private readonly Dictionary<string, string> _strings = new(StringComparer.Ordinal);
-        // Names seen in assignments, with or without a value yet
+        private readonly Dictionary<string, StringTable> _tables = new(StringComparer.Ordinal);
+        // Names seen in assignments, strings and tables, with or without a value yet
         private readonly HashSet<string> _declaredStrings = new(StringComparer.Ordinal);
+        // The declared names that currently hold a table
+        private readonly HashSet<string> _tableNames = new(StringComparer.Ordinal);
+        // Check pass: names assigned both a string and a table, whose kind then depends on the branch
+        private readonly HashSet<string> _mixedKinds = new(StringComparer.Ordinal);
         private readonly MacroCallsTracker _macroCalls = new();
         // Check pass: a declared string is assigned a number, so the run reads other names
         private bool _stringTargetIsNumeric;
@@ -18,12 +23,51 @@ namespace Calcpad.Core
 
         private bool IsDeclaredString(string name) => _declaredStrings.Contains(name);
 
+        internal void SetString(string name, string text)
+        {
+            _declaredStrings.Add(name);
+            _tableNames.Remove(name);
+            _tables.Remove(name);
+            _strings[name] = text;
+        }
+
+        internal void SetTable(string name, StringTable table)
+        {
+            _declaredStrings.Add(name);
+            _tableNames.Add(name);
+            _strings.Remove(name);
+            _tables[name] = table;
+        }
+
+        private void NoteKind(string name, bool isTable, bool wasDeclared)
+        {
+            if (wasDeclared && _tableNames.Contains(name) != isTable)
+                _mixedKinds.Add(name);
+        }
+
+        private void DeclareText(string name, bool isTable)
+        {
+            if (_isCheck)
+                NoteKind(name, isTable, _declaredStrings.Contains(name));
+
+            _declaredStrings.Add(name);
+            if (isTable)
+                _tableNames.Add(name);
+            else
+                _tableNames.Remove(name);
+        }
+
+        internal bool TryGetTable(string name, out StringTable table) => _tables.TryGetValue(name, out table);
+
         private readonly record struct Operand(string Value, int Start, int End, bool IsString);
 
         private void ResetStrings()
         {
             _strings.Clear();
+            _tables.Clear();
             _declaredStrings.Clear();
+            _tableNames.Clear();
+            _mixedKinds.Clear();
             _macroCalls.Reset(Settings.MacroCalls);
             _stringTargetIsNumeric = false;
         }
@@ -97,25 +141,96 @@ namespace Calcpad.Core
             return null;
         }
 
+        private bool HeaderUsesStrings(string text) =>
+            StringsActive && HasStringMarker(text) && (UsesStrings(text) || FindUndeclaredString(text) is not null);
+
+        // The loop header text with strings replaced by their current values
+        private string SubstituteHeader(ReadOnlySpan<char> header)
+        {
+            var text = header.ToString();
+            return HeaderUsesStrings(text) && SubstituteStrings(text, out var result) ? result : text;
+        }
+
+        // Check pass and display: a header that uses strings is shown as written
+        private string HeaderHtml(ReadOnlySpan<char> header)
+        {
+            var text = header.ToString();
+            if (HeaderUsesStrings(text) && (!_isCheck || UsesStrings(text) || FindUndeclaredString(text) is not null))
+            {
+                if (_isCheck)
+                {
+                    if (FindUndeclaredString(text) is string undeclared)
+                        throw Exceptions.UndefinedMacro(undeclared);
+
+                    CheckStringCalls(text);
+                }
+
+                return HttpUtility.HtmlEncode(text);
+            }
+            _parser.Parse(text);
+            return _parser.ToHtml();
+        }
+
+        // The first quote that is not a string literal, or -1
+        private int FindCommentStart(ReadOnlySpan<char> s, bool anyQuote)
+        {
+            if (!StringsActive)
+                return anyQuote ? s.IndexOfAny('\'', '"') : s.IndexOf('\'');
+
+            var literals = StringSyntax.FindLiterals(s);
+            var l = 0;
+            for (var i = 0; i < s.Length; ++i)
+            {
+                if (l < literals.Count && literals[l].Start == i)
+                {
+                    i = literals[l++].End - 1;
+                    continue;
+                }
+                if (s[i] == '\'' || anyQuote && s[i] == '"')
+                    return i;
+            }
+            return -1;
+        }
+
         private bool ParseStringAssignment(ReadOnlySpan<char> s, int lineOffset)
         {
-            if (!StringSyntax.TryReadAssignmentTarget(s, out var name, out var rhsStart) ||
-                !StringSyntax.IsStringExpression(s, rhsStart, IsDeclaredString))
+            string name, indexArgs = null;
+            int rhsStart;
+            if (StringSyntax.TryReadAssignmentTarget(s, out name, out rhsStart))
+            {
+                if (!StringSyntax.IsStringExpression(s, rhsStart, IsDeclaredString))
+                    return ParseNumericToStringName(s, lineOffset, name);
+            }
+            else if (!StringSyntax.TryReadElementTarget(s, out name, out indexArgs, out rhsStart) || !_declaredStrings.Contains(name))
                 return false;
 
             _condition.SetCondition(-1);
             var end = StringSyntax.ReadStringExpression(s, rhsStart, IsDeclaredString, out _, out var unterminated);
             var rhs = s[rhsStart..end].ToString();
-            _declaredStrings.Add(name);
+            var isElement = indexArgs is not null;
+            var wasDeclared = _declaredStrings.Contains(name);
+            if (!isElement)
+                _declaredStrings.Add(name);
+
             try
             {
                 if (_isCheck)
                 {
-                    _checkDefined.Add(name);
+                    if (!isElement)
+                    {
+                        _checkDefined.Add(name);
+                        NoteKind(name, IsTableShape(rhs), wasDeclared);
+                        if (IsTableShape(rhs))
+                            _tableNames.Add(name);
+                        else
+                            _tableNames.Remove(name);
+                    }
                     if (unterminated)
                         throw Exceptions.UnterminatedStringLiteral();
 
                     CheckStringCalls(rhs);
+                    if (isElement)
+                        CheckStringCalls(indexArgs);
                 }
                 else if (!IsEnabled())
                     return true;
@@ -124,13 +239,10 @@ namespace Calcpad.Core
                     if (unterminated)
                         throw Exceptions.UnterminatedStringLiteral();
 
-                    _strings[name] = EvalText(rhs);
-                    if (Trace is not null)
-                    {
-                        Trace.CurrentExpression = s.ToString();
-                        Trace.PendingTarget = name;
-                        Trace.Assign(name, TraceValueKind.String, _parser.Line);
-                    }
+                    if (isElement)
+                        AssignElement(name, indexArgs, rhs);
+                    else
+                        AssignString(name, rhs, s);
                 }
                 else if (_isVisible && _isVal != 1 && _htmlLines < MaxHtmlLines)
                 {
@@ -145,6 +257,71 @@ namespace Calcpad.Core
                 AppendError(s.ToString(), ex, _currentLine, start, stop);
             }
             return true;
+        }
+
+        // A $ name given a value that is not a string: the error, or false when nothing runs
+        private bool ParseNumericToStringName(ReadOnlySpan<char> s, int lineOffset, string name)
+        {
+            if (_declaredStrings.Contains(name) || !_isCheck && !(_calculate && IsEnabled()))
+                return false;
+
+            _condition.SetCondition(-1);
+            _parser.ResetStack();
+            var ex = FindUndeclaredString(s.ToString()) is string undeclared
+                ? Exceptions.UndefinedMacro(undeclared)
+                : Exceptions.StringNameNeedsStringValue(name);
+            var (start, stop) = lineOffset < 0 ? (-1, -1) : ErrorColumns(lineOffset, s, -1, -1);
+            AppendError(s.ToString(), ex, _currentLine, start, stop);
+            return true;
+        }
+
+        private void AssignString(string name, string rhs, ReadOnlySpan<char> line)
+        {
+            var isTable = TryEvalTable(rhs, out var table);
+            if (isTable)
+                SetTable(name, table);
+            else
+                SetString(name, EvalText(rhs));
+
+            if (Trace is not null)
+            {
+                Trace.CurrentExpression = line.ToString();
+                Trace.PendingTarget = name;
+                Trace.Assign(name, isTable ? TraceValueKind.Table : TraceValueKind.String, _parser.Line);
+            }
+            if (isTable && _isVisible && _isVal != -1 && _htmlLines < MaxHtmlLines)
+            {
+                ++_htmlLines;
+                var id = _isVal != 1 ? HtmlId : string.Empty;
+                _sb.AppendLine($"<p{id}>{HttpUtility.HtmlEncode(name)} = {table.ToHtml()}</p>");
+            }
+        }
+
+        private void AssignElement(string name, string indexArgs, string rhs)
+        {
+            if (!_tables.TryGetValue(name, out var table))
+                throw Exceptions.NotATable(name);
+
+            var (row, col) = ReadIndexes(indexArgs);
+            table.SetCell(name, row, col, EvalText(rhs));
+        }
+
+        private (int Row, int Col) ReadIndexes(string argsText)
+        {
+            var args = StringSyntax.SplitTopLevel(argsText, ';');
+            if (args.Count != 2)
+                throw Exceptions.StringFunctionArguments();
+
+            return (EvalIndex(args[0]), EvalIndex(args[1]));
+        }
+
+        private string ReadElement(string name, string argsText)
+        {
+            if (!_tables.TryGetValue(name, out var table))
+                throw Exceptions.NotATable(name);
+
+            var (row, col) = ReadIndexes(argsText);
+            return table.Cell(name, row, col);
         }
 
         private string StringValue(string name) =>
@@ -183,6 +360,14 @@ namespace Calcpad.Core
             if (!_declaredStrings.Contains(name))
                 return false;
 
+            if (_tableNames.Contains(name))
+            {
+                if (k >= t.Length || t[k] != '(' || StringSyntax.FindClose(t, k) is var end && end < 0)
+                    throw Exceptions.TableUsedAsString(name);
+
+                operand = new(ReadElement(name, t.Substring(k + 1, end - k - 1)), i, end + 1, true);
+                return true;
+            }
             operand = new(StringValue(name), i, k, true);
             return true;
         }
@@ -274,6 +459,15 @@ namespace Calcpad.Core
                     changed = true;
                     i = close + 1;
                 }
+                else if (_tableNames.Contains(name))
+                {
+                    if (k >= text.Length || text[k] != '(' || (close = StringSyntax.FindClose(text, k)) < 0)
+                        throw Exceptions.TableUsedAsString(name);
+
+                    sb.Append(ReadElement(name, text.Substring(k + 1, close - k - 1)));
+                    changed = true;
+                    i = close + 1;
+                }
                 else if (_strings.TryGetValue(name, out var value))
                 {
                     sb.Append(value);
@@ -310,8 +504,21 @@ namespace Calcpad.Core
         {
             var args = argsText.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(argsText, ';');
             CheckArity(name, args.Count);
+            if (StringCalculator.ReturnsTable(name))
+                throw Exceptions.TableUsedAsString($"{name}({argsText})");
+
             switch (name)
             {
+                case "join$":
+                    return EvalTable(args[0]).Join(args.Count > 1 ? EvalText(args[1]) : string.Empty, args.Count > 2 ? EvalText(args[2]) : string.Empty);
+                case "rowToStringArray$":
+                    return EvalTable(args[0]).RowToJson(name, EvalIndex(args[1]));
+                case "colToStringArray$":
+                    return EvalTable(args[0]).ColToJson(name, EvalIndex(args[1]));
+                case "tableToStringArray$":
+                    return EvalTable(args[0]).ToJson();
+                case "val$" when TryEvalTable(args[0], out var valTable):
+                    return valTable.ToMatrixLiteral(args.Count == 2 && IsTrue(EvalText(args[1])));
                 case "string$":
                 {
                     var withUnits = args.Count == 2 && IsTrue(EvalText(args[1]));
@@ -319,6 +526,9 @@ namespace Calcpad.Core
                         return EvalText(args[0]);
 
                     EvalNumeric(args[0]);
+                    if (_parser.ResultIsArray)
+                        throw Exceptions.TableUsedAsString($"{name}({argsText})");
+
                     return withUnits ? _parser.ResultAsValWithUnits : _parser.ResultAsVal;
                 }
                 case "typeOf$":
@@ -351,6 +561,9 @@ namespace Calcpad.Core
         private string TypeOf(string arg)
         {
             var t = arg.Trim();
+            if (TryEvalTable(t, out _))
+                return "table";
+
             if (IsStringTyped(t))
                 return "string";
 
@@ -363,6 +576,138 @@ namespace Calcpad.Core
             {
                 _parser.ResetStack();
                 return "undefined";
+            }
+        }
+
+        // A single whole number: not rounded, and not a vector or matrix
+        private int EvalIndex(string arg)
+        {
+            EvalNumeric(arg);
+            var d = _parser.Real;
+            if (_parser.ResultTypeName is "vector" or "matrix" || !double.IsFinite(d) || d != Math.Floor(d) || Math.Abs(d) > int.MaxValue)
+                throw Exceptions.TableIndexNotWhole(arg.Trim());
+
+            return (int)d;
+        }
+
+        // Numbers or vectors, flattened
+        private List<int> EvalIndexes(List<string> args, int from)
+        {
+            var indexes = new List<int>();
+            for (var i = from; i < args.Count; ++i)
+            {
+                EvalNumeric(args[i]);
+                foreach (var d in _parser.ResultAsReals())
+                    indexes.Add(double.IsNaN(d) ? 0 : (int)Math.Clamp(Math.Round(d), int.MinValue, int.MaxValue));
+            }
+            return indexes;
+        }
+
+        private StringTable EvalTable(string arg) =>
+            TryEvalTable(arg, out var table) ? table : throw Exceptions.NotATable(arg.Trim());
+
+        private bool IsTableShape(string expr) => StringSyntax.IsTableShape(expr, _tableNames.Contains);
+
+        /// <summary>Evaluates a whole expression that is a table: a literal, a table function, a table name, or string$ of a vector or matrix.</summary>
+        private bool TryEvalTable(string expr, out StringTable table)
+        {
+            table = null;
+            var t = expr.Trim();
+            if (t.Length == 0)
+                return false;
+
+            if (t[0] == '[')
+            {
+                if (StringSyntax.FindClose(t, 0, '[', ']') != t.Length - 1 || !StringSyntax.IsTableLiteral(t, IsDeclaredString))
+                    return false;
+
+                table = EvalTableLiteral(t);
+                return true;
+            }
+            if (!StringSyntax.TryReadName(t, 0, out var start, out var k) || start != 0)
+                return false;
+
+            var name = t[..k];
+            if (k == t.Length)
+            {
+                if (!_tableNames.Contains(name))
+                    return false;
+
+                table = (_tables.TryGetValue(name, out var existing) ? existing : throw Exceptions.UndefinedMacro(name)).Clone();
+                return true;
+            }
+            if (t[k] != '(' || StringSyntax.FindClose(t, k) != t.Length - 1 || !StringCalculator.IsFunction(name))
+                return false;
+
+            var inner = t.Substring(k + 1, t.Length - k - 2);
+            if (StringCalculator.ReturnsTable(name))
+            {
+                table = EvalTableCall(name, inner);
+                return true;
+            }
+            if (name != "string$")
+                return false;
+
+            var args = inner.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(inner, ';');
+            if (args.Count is < 1 or > 2 || IsStringTyped(args[0]))
+                return false;
+
+            EvalNumeric(args[0]);
+            if (!_parser.ResultIsArray)
+                return false;
+
+            table = _parser.ResultAsStringTable(args.Count == 2 && IsTrue(EvalText(args[1])));
+            return true;
+        }
+
+        private StringTable EvalTableLiteral(string t)
+        {
+            var rows = new List<IReadOnlyList<string>>();
+            foreach (var row in StringSyntax.SplitTopLevel(t[1..^1], '|'))
+            {
+                var cells = new List<string>();
+                foreach (var cell in StringSyntax.SplitTopLevel(row, ';'))
+                    cells.Add(cell.AsSpan().IsWhiteSpace() ? string.Empty : EvalText(cell));
+
+                rows.Add(cells);
+            }
+            return StringTable.FromRows(rows);
+        }
+
+        private StringTable EvalTableCall(string name, string argsText)
+        {
+            var args = argsText.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(argsText, ';');
+            CheckArity(name, args.Count);
+            switch (name)
+            {
+                case "table$":
+                {
+                    var rows = EvalIndex(args[0]);
+                    var cols = EvalIndex(args[1]);
+                    return rows < 1 || cols < 1 ? throw Exceptions.TableTooSmall(name) : new StringTable(rows, cols);
+                }
+                case "split$":
+                    return StringTable.Split(EvalText(args[0]), EvalText(args[1]), args.Count > 2 ? EvalText(args[2]) : string.Empty);
+                case "rowT$":
+                    return EvalTable(args[0]).Row(name, EvalIndex(args[1]));
+                case "colT$":
+                    return EvalTable(args[0]).Col(name, EvalIndex(args[1]));
+                case "extractRowsT$":
+                    return EvalTable(args[0]).ExtractRows(name, EvalIndexes(args, 1));
+                case "extractColsT$":
+                    return EvalTable(args[0]).ExtractCols(name, EvalIndexes(args, 1));
+                case "subTable$":
+                    return EvalTable(args[0]).SubTable(name, EvalIndex(args[1]), EvalIndex(args[2]), EvalIndex(args[3]), EvalIndex(args[4]));
+                case "transposeT$":
+                    return EvalTable(args[0]).Transpose();
+                default:
+                {
+                    var tables = new List<StringTable>(args.Count);
+                    foreach (var arg in args)
+                        tables.Add(EvalTable(arg));
+
+                    return name == "augmentT$" ? StringTable.Augment(tables) : StringTable.Stack(tables);
+                }
             }
         }
 

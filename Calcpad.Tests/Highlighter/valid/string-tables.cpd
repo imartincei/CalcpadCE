@@ -1,0 +1,62 @@
+"String tables
+' A table literal: ; separates the cells of a row, | separates rows
+t$ = ['a'; 'b' | 'c'; 'd']
+t$
+members$ = ['Beam'; 'B-1'; 'IPE 200' | 'Column'; "C-2"; 'HEA 240']
+' Cells are string expressions
+s$ = 'x'
+n = 3
+mixed$ = [s$ + 'y'; ucase$('b') | string$(n); 'it''s']
+' Reading and changing a cell
+first$ = t$(1; 1)
+i = 2
+'Cell: t$(i; 1) and t$(1; i + 0)
+t$(1; 2) = 'z'
+t$(2; 2) = t$(1; 1) + '!'
+' Comparisons
+check = t$(1; 1) ≡ 'a'
+#if t$(1; 2) ≠ 'b'
+    'Changed
+#end if
+' Creating tables
+empty$ = table$(2; 3)
+empty$(1; 3) = 'filled'
+parts$ = split$('a,b;c,d'; ';'; ',')
+column$ = split$('a;b;c'; ';')
+text$ = join$(parts$; ';'; ',')
+flat$ = join$(parts$; '-')
+' Rows, columns and parts
+r$ = rowT$(t$; 2)
+c$ = colT$(t$; 2)
+rows$ = extractRowsT$(members$; 2; 1)
+cols$ = extractColsT$(members$; [1; 3])
+sub$ = subTable$(members$; 1; 2; 2; 3)
+tr$ = transposeT$(t$)
+side$ = augmentT$(t$; tr$)
+below$ = stackT$(t$; tr$; r$)
+nested$ = rowT$(transposeT$(t$); 1)
+copy$ = t$
+' JSON arrays
+rowJson$ = rowToStringArray$(t$; 1)
+colJson$ = colToStringArray$(t$; 2)
+tableJson$ = tableToStringArray$(t$)
+' Numbers and tables
+M = [1; 2.5 | 3; 4]
+cells$ = string$(M)
+v = [1; 2; 3]
+vcells$ = string$(v)
+L = [1m; 2m]
+unit_cells$ = string$(L; 'true')
+back = val$(cells$)
+back_units = val$(unit_cells$; 'true')
+one = val$(['7'])
+kind$ = typeOf$(t$)
+' A table in a loop
+#for k = 1 : 3
+    empty$(1; k) = 'c' + string$(k)
+#loop
+empty$
+' Reassigning a name from a string to a table
+x$ = 'abc'
+x$ = ['p'; 'q']
+x$ = 'abc'

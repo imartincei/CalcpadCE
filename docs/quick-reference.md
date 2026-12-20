@@ -441,11 +441,11 @@ Results will appear in the "**Output**" box on the right as a professionally for
       - len$(*s*) - length of *s*
       - trim$(*s*), ltrim$(*s*), rtrim$(*s*) - removes spaces from both ends, the start or the end
       - ucase$(*s*), lcase$(*s*) - upper or lower case
-      - string$(*x*; *true*) - the number *x* as text, optionally with units
-      - val$(*s*; *true*) - the text *s* as a number, optionally with units
+      - string$(*x*; *true*) - the number *x* as text, or a vector or matrix as a table, optionally with units
+      - val$(*s*; *true*) - the text *s* as a number, or a table as a matrix, optionally with units
       - space$(*n*) - *n* spaces
       - chr$('newline') - a named character
-      - typeOf$(*x*) - the type of *x* as text
+      - typeOf$(*x*) - the type of *x* as text, including `table`
       - left$(*s*; *n*), right$(*s*; *n*) - the first or last *n* characters
       - mid$(*s*; *start*; *len*) - *len* characters from position *start*
       - compare$(*s1*; *s2*) - -1, 0 or 1
@@ -454,6 +454,19 @@ Results will appear in the "**Output**" box on the right as a professionally for
       - replace$(*s*; *find*; *repl*) - replaces every *find* with *repl*
       - concat$(*s1*; *s2*; …) - joins strings
       - parsejson$(*json*; *path*) - a value from JSON text
+
+    - **String tables**
+      - Declare or assign: `t$ = ['a'; 'b' | 'c'; 'd']`, with `;` between cells and `|` between rows
+      - Cell: `t$(*row*; *col*)` reads it and `t$(*row*; *col*) = 'x'` changes it, from 1
+      - table$(*rows*; *cols*) - a table of empty strings
+      - split$(*s*; *rowDelim*; *colDelim*) - splits text into a table
+      - join$(*t*; *rowDelim*; *colDelim*) - joins a table into text
+      - rowT$(*t*; *row*), colT$(*t*; *col*) - one row or column
+      - extractRowsT$(*t*; *r1*; *r2*; …), extractColsT$(*t*; *c1*; *c2*; …) - selected rows or columns
+      - subTable$(*t*; *r1*; *c1*; *r2*; *c2*) - a rectangular part
+      - transposeT$(*t*) - swaps rows and columns
+      - augmentT$(*t1*; *t2*; …), stackT$(*t1*; *t2*; …) - tables side by side or one below the other
+      - rowToStringArray$(*t*; *row*), colToStringArray$(*t*; *col*), tableToStringArray$(*t*) - JSON arrays of strings
 
     - **Breakpoints for step-by-step execution**
       - `#pause` - calculates down to the current line and waits for the user to resume manually

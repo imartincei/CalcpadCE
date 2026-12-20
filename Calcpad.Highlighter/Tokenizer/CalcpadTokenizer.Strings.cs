@@ -29,7 +29,9 @@ namespace Calcpad.Highlighter.Tokenizer
             for (var i = 0; i < lines.Count; ++i)
             {
                 if (StringSyntax.TryReadAssignmentTarget(lines[i], out var name, out var rhsStart) &&
-                    StringSyntax.IsStringExpression(lines[i], rhsStart, names.ContainsKey))
+                    StringSyntax.IsStringExpression(lines[i], rhsStart, names.ContainsKey) ||
+                    StringSyntax.TryReadDataTarget(lines[i], out name) ||
+                    StringSyntax.TryReadUiTarget(lines[i], out name, out _))
                     names.TryAdd(name, i);
             }
             return names;
@@ -123,11 +125,20 @@ namespace Calcpad.Highlighter.Tokenizer
             }
         }
 
-        // The end of "#if", "#else if" or "#while", or -1 for any other directive
+        // The end of "#if", "#else if" or "#while", of "#UI" with its JSON block, or -1 for any other directive
         private static int ConditionKeywordEnd(ReadOnlySpan<char> s)
         {
             var offset = s.Length - s.TrimStart().Length;
             var t = s[offset..];
+            if (StartsWithKeyword(t, "#UI"))
+            {
+                var open = t["#UI".Length..].TrimStart();
+                if (open.Length == 0 || open[0] != '{')
+                    return offset + "#UI".Length;
+
+                var close = open.IndexOf('}');
+                return close < 0 ? -1 : s.Length - open.Length + close + 1;
+            }
             foreach (var keyword in (ReadOnlySpan<string>)["#if", "#else if", "#while"])
             {
                 if (StartsWithKeyword(t, keyword))

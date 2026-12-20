@@ -198,11 +198,13 @@ namespace Calcpad.Server.Services
     // Default edits the number and leaves the unit in the document; 'forceUnits: false' puts the
     // unit in the control; 'allowExpression' hands the right hand side over whole.
     function modeOf(el) {
+        if (el.getAttribute('data-ui-mode') === 'string') return 'string';
         if (el.getAttribute('data-ui-allow-expression') === '1') return 'expression';
         return el.getAttribute('data-ui-force-units') === '0' ? 'value' : 'number';
     }
 
     function accepts(mode, text) {
+        if (mode === 'string') return true;
         if (mode === 'expression') return text.length > 0;
         return (mode === 'value' ? VALUE : NUMBER).test(text);
     }
@@ -226,8 +228,8 @@ namespace Calcpad.Server.Services
             });
         input.addEventListener('change', function () {
             // '12.' passes as a number in the field, but not as a right hand side.
-            var value = input.value.trim();
-            if (mode !== 'expression') value = value.replace(/\.$/, '');
+            var value = mode === 'string' ? input.value : input.value.trim();
+            if (mode === 'number' || mode === 'value') value = value.replace(/\.$/, '');
             if (!accepts(mode, value)) {
                 input.value = committed;
                 typed = committed;

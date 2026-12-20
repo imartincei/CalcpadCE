@@ -862,11 +862,11 @@ namespace Calcpad.Tests
         [Fact]
         public void ParserAndLinter_RejectTheSameProperties()
         {
-            var properties = new UiDto { Type = "slider", Rows = -1, Mode = "string" };
+            var properties = new UiDto { Type = "slider", Rows = -1, Mode = "text" };
             var messages = properties.Validate().Select(e => e.Message).ToArray();
             Assert.Equal(3, messages.Length);
             foreach (var message in messages)
-                Assert.Contains(message, Render("#UI {\"type\": \"slider\", \"rows\": -1, \"mode\": \"string\"} x = 1", enableUi: true));
+                Assert.Contains(message, Render("#UI {\"type\": \"slider\", \"rows\": -1, \"mode\": \"text\"} x = 1", enableUi: true));
         }
 
         [Fact]

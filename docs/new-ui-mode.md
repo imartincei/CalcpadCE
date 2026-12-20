@@ -114,7 +114,7 @@ They share the line's JSON properties but are saved and overridden separately.
 | Property | Type | Applies to | Meaning |
 | -------- | ---- | ---------- | ------- |
 | `type` | string | all | `entry`, `datagrid`, `dropdown`, `radio`, `checkbox`. Auto-detected when omitted |
-| `mode` | string | all | Only `number` is currently accepted; string inputs are planned but not yet supported |
+| `mode` | string | all | `number` or `string`. A name ending with `$` is a string, so it is rarely needed |
 | `style` | string | all | CSS class applied to the input element |
 | `reportStyle` | string | all | CSS class applied to the line in the report |
 | `forceUnits` | bool | entry, datagrid | Default `true`: the unit stays in the document and only the number is editable. `false` puts the unit in the control |
@@ -189,6 +189,18 @@ Checked is `1`, unchecked is `0`.
 ```text
 #UI {"type": "checkbox"} useSteel = 1
 ```
+
+### Strings
+
+A name that ends with `$` is a [string variable](new-string-variables.md#strings-as-ui-inputs), and `#UI` makes it a text input.
+`entry`, `dropdown` and `radio` work for strings, and the `values` of a drop-down are the texts the string takes.
+
+```text
+#UI name$ = 'Beam'
+#UI {"type": "dropdown", "keys": ["Steel", "Concrete"], "values": ["S355", "C30"]} grade$ = 'S355'
+```
+
+The text is stored in the saved values under the control key, such as `name$:1`.
 
 ### `datagrid`: an editable grid
 

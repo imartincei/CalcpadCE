@@ -336,7 +336,8 @@ export enum CalcpadTypeId {
     InlineMacro = 6,
     MultilineMacro = 7,
     Various = 8,
-    String = 9
+    String = 9,
+    Table = 10
 }
 
 // ============================================

@@ -89,6 +89,9 @@ The tables below group them by the kind of problem.
 | CPD-3211 | Error | String literal not closed |
 | CPD-3212 | Error | String name is a built-in string function |
 | CPD-3213 | Warning | String name ends with a macro or macro parameter name |
+| CPD-3214 | Error | A table row or column index is out of range, or a table has no rows or columns (reported only when the document runs) |
+| CPD-3215 | Error | A table cell is not a number in `val$` (reported only when the document runs) |
+| CPD-3216 | Error | A table is used as a string, or a string is used as a table (reported only when the document runs) |
 
 ### Usage
 

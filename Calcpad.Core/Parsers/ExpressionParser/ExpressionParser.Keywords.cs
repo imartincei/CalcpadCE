@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using System.Web;
 
 namespace Calcpad.Core
 {
@@ -469,6 +470,35 @@ namespace Calcpad.Core
                 Settings.Math.Decimals = _decimals;
         }
 
+        // Cuts a #for or #repeat header at its first comment, as a condition line is
+        private ReadOnlySpan<char> SplitHeaderComment(ref ReadOnlySpan<char> header)
+        {
+            var i = FindCommentStart(header, true);
+            if (i < 0)
+                return [];
+
+            var comment = header[i..];
+            header = header[..i].Trim();
+            return comment;
+        }
+
+        private void AppendHeaderComment(ReadOnlySpan<char> comment)
+        {
+            if (!comment.IsEmpty)
+                ParseTokens(GetTokens(comment), true, false);
+        }
+
+        private void AppendHeaderError(ReadOnlySpan<char> s, MathParserException ex, string name = null)
+        {
+            var text = s.ToString();
+            name ??= ex.Name;
+            var (a, b) = name is not null && _keywordOffset >= 0 ? FindName(text, name) : (-1, -1);
+            if (a < 0)
+                AppendError(text, ex, _currentLine);
+            else
+                AppendError(text, ex, _currentLine, _keywordOffset + a, _keywordOffset + b);
+        }
+
         private void ParseKeywordRepeat(ReadOnlySpan<char> s)
         {
             if (SkipLoopStart())
@@ -478,6 +508,7 @@ namespace Calcpad.Core
             ReadOnlySpan<char> expression = s.Length > kwdLength ?
                 s[kwdLength..].Trim() :
                 [];
+            var comment = SplitHeaderComment(ref expression);
 
             if (_calculate)
             {
@@ -488,7 +519,7 @@ namespace Calcpad.Core
                     {
                         try
                         {
-                            _parser.Parse(expression);
+                            _parser.Parse(SubstituteHeader(expression));
                             _parser.Calculate();
                             if (_parser.Real > Loop.MaxCount)
                                 AppendError(s.ToString(), string.Format(Messages.Number_of_iterations_exceeds_the_maximum_0, Loop.MaxCount), _currentLine, "CPD-5905", CalcpadErrorKind.Values);
@@ -497,29 +528,35 @@ namespace Calcpad.Core
                         }
                         catch (MathParserException ex)
                         {
-                            AppendError(s.ToString(), ex, _currentLine);
+                            AppendHeaderError(s, ex);
                         }
                     }
                     else
                         count = -1d;
 
                     _loops.Push(new RepeatLoop(_currentLine, count, _condition.Id) { SourceLine = _parser.Line });
+                    if (!comment.IsEmpty)
+                        ParseTokens(GetTokens(comment), false, false);
                 }
             }
             else if (_isVisible)
             {
-                if (expression.IsWhiteSpace())
+                if (expression.IsWhiteSpace() && comment.IsEmpty)
                     _sb.Append($"<p{HtmlId} class=\"cond\">#repeat</p><div class=\"indent\">");
                 else
                 {
                     try
                     {
-                        _parser.Parse(expression);
-                        _sb.Append($"<p{HtmlId}><span class=\"cond\">#repeat</span> <span class=\"eq\">{_parser.ToHtml()}</span></p><div class=\"indent\">");
+                        _sb.Append($"<p{HtmlId}><span class=\"cond\">#repeat</span> ");
+                        if (!expression.IsWhiteSpace())
+                            _sb.Append($"<span class=\"eq\">{HeaderHtml(expression)}</span>");
+
+                        AppendHeaderComment(comment);
+                        _sb.Append("</p><div class=\"indent\">");
                     }
                     catch (MathParserException ex)
                     {
-                        AppendError(s.ToString(), ex, _currentLine);
+                        AppendHeaderError(s, ex);
                     }
                 }
             }
@@ -534,6 +571,7 @@ namespace Calcpad.Core
             ReadOnlySpan<char> expression = s.Length > kwdLength ?
                 s[kwdLength..].Trim() :
                 [];
+            var comment = SplitHeaderComment(ref expression);
 
             if (expression.IsWhiteSpace())
             {
@@ -560,11 +598,11 @@ namespace Calcpad.Core
                 {
                     try
                     {
-                        _parser.Parse(startExpr);
+                        _parser.Parse(SubstituteHeader(startExpr));
                         _parser.Calculate();
                         var r1 = _parser.Result;
                         var u1 = _parser.Units;
-                        _parser.Parse(endExpr);
+                        _parser.Parse(SubstituteHeader(endExpr));
                         _parser.Calculate();
                         var r2 = _parser.Result;
                         var u2 = _parser.Units;
@@ -588,10 +626,12 @@ namespace Calcpad.Core
                         var counter = _parser.GetVariableRef(varName);
                         _loops.Push(new ForLoop(_currentLine, start, end, counter, _condition.Id) { SourceLine = _parser.Line });
                         _parser.SetVariable(varName, start);
+                        if (!comment.IsEmpty)
+                            ParseTokens(GetTokens(comment), false, false);
                     }
                     catch (MathParserException ex)
                     {
-                        AppendError(s.ToString(), ex, _currentLine);
+                        AppendHeaderError(s, ex);
                     }
                 }
             }
@@ -600,15 +640,15 @@ namespace Calcpad.Core
                 try
                 {
                     var varHtml = new HtmlWriter(null, _parser.Phasor).FormatVariable(varName, string.Empty, false);
-                    _parser.Parse(startExpr);
-                    var startHtml = _parser.ToHtml();
-                    _parser.Parse(endExpr);
-                    var endHtml = _parser.ToHtml();
-                    _sb.Append($"<p{HtmlId}><span class=\"cond\">#for</span> <span class=\"eq\">{varHtml} = {startHtml} : {endHtml}</span></p><div class=\"indent\">");
+                    var startHtml = HeaderHtml(startExpr);
+                    var endHtml = HeaderHtml(endExpr);
+                    _sb.Append($"<p{HtmlId}><span class=\"cond\">#for</span> <span class=\"eq\">{varHtml} = {startHtml} : {endHtml}</span> ");
+                    AppendHeaderComment(comment);
+                    _sb.Append("</p><div class=\"indent\">");
                 }
                 catch (MathParserException ex)
                 {
-                    AppendError(s.ToString(), ex, _currentLine);
+                    AppendHeaderError(s, ex);
                 }
             }
         }
@@ -636,9 +676,9 @@ namespace Calcpad.Core
                 {
                     try
                     {
-                        var commentStart = expression.IndexOf('\'');
+                        var commentStart = FindCommentStart(expression, true);
                         var condition = commentStart < 0 ? expression : expression[..commentStart];
-                        _parser.Parse(condition);
+                        _parser.Parse(SubstituteHeader(condition));
                         _parser.Calculate();
                         _condition.SetCondition(Keyword.While - Keyword.If, _currentLine, _parser.Line);
                         _condition.Check(_parser.Result);
@@ -651,7 +691,7 @@ namespace Calcpad.Core
                     }
                     catch (MathParserException ex)
                     {
-                        AppendError(s.ToString(), ex, _currentLine);
+                        AppendHeaderError(s, ex);
                     }
                 }
             }
@@ -660,12 +700,15 @@ namespace Calcpad.Core
                 try
                 {
                     _sb.Append($"<p{HtmlId}><span class=\"cond\">#while</span> ");
+                    if (_keywordOffset >= 0)
+                        _lineOffset = _keywordOffset + kwdLength + (s.Length - kwdLength - s[kwdLength..].TrimStart().Length);
+
                     ParseTokens(GetTokens(expression), true, false);
                     _sb.Append("</p><div class=\"indent\">");
                 }
                 catch (MathParserException ex)
                 {
-                    AppendError(s.ToString(), ex, _currentLine);
+                    AppendHeaderError(s, ex);
                 }
             }
         }
@@ -714,12 +757,12 @@ namespace Calcpad.Core
             else if (loop is WhileLoop whileLoop)
             {
                 var expression = whileLoop.Condition;
-                var commentStart = expression.IndexOfAny(['\'', '"']);
+                var commentStart = FindCommentStart(expression, true);
                 if (commentStart < 0)
                     commentStart = expression.Length;
 
                 var condition = expression.AsSpan(0, commentStart);
-                _parser.Parse(condition);
+                _parser.Parse(SubstituteHeader(condition));
                 _parser.Calculate();
                 _condition.Check(_parser.Result);
                 if (_condition.IsSatisfied)
@@ -925,6 +968,15 @@ namespace Calcpad.Core
                     if (options.Name.IsEmpty)
                         return;
 
+                    options.CheckName(true);
+                    if (options.IsText)
+                    {
+                        ReadText(options, s);
+                        if (_isVisible)
+                            ReportDataExchageResult(options, "read from");
+
+                        return;
+                    }
                     var data = DataExchange.Read(options);
                     if (options.Type == 'V')
                         _parser.SetVector(options.Name, data, options.IsHp);
@@ -936,9 +988,23 @@ namespace Calcpad.Core
                 }
             }
             else if (_isCheck)
-                _checkDefined.Add(new ReadWriteOptions(s, 0, null, _pathRoots).Name.ToString());
+            {
+                var options = new ReadWriteOptions(s, 0, null, _pathRoots);
+                var name = options.Name.ToString();
+                options.CheckName(true);
+                if (options.IsText)
+                    DeclareText(name, options.Type == 'T');
+
+                _checkDefined.Add(name);
+            }
             else if (_isVisible)
+            {
+                var options = new ReadWriteOptions(s, 0, null, _pathRoots);
+                if (!options.Name.IsEmpty && options.IsText)
+                    DeclareText(options.Name.ToString(), options.Type == 'T');
+
                 _sb.Append($"<p><span{HtmlId} class=\"cond\">#read</span> {s[KeywordLength(Keyword.Read)..]}</p>");
+            }
         }
 
         private void ParseKeywordWrite(ReadOnlySpan<char> s, Keyword keyword)
@@ -953,16 +1019,42 @@ namespace Calcpad.Core
                     if (options.Name.IsEmpty)
                         return;
 
-                    var m = _parser.GetMatrix(options.Name.ToString(), options.Type);
-                    DataExchange.Write(options, m, AllowDataWrite);
+                    options.CheckName(false);
+                    var kind = options.Type;
+                    if (options.IsStringName)
+                        kind = WriteText(options);
+                    else
+                        DataExchange.Write(options, _parser.GetMatrix(options.Name.ToString(), options.Type), AllowDataWrite);
 
                     if (_isVisible)
                         ReportDataExchageResult(options, keyword == Keyword.Write ? "written to" : "appended to",
-                            AllowDataWrite);
+                            AllowDataWrite, kind);
                 }
             }
             else if (_isCheck)
-                _ = new ReadWriteOptions(s, keyword - Keyword.Read, null, _pathRoots);
+            {
+                var options = new ReadWriteOptions(s, keyword - Keyword.Read, null, _pathRoots);
+                if (!options.Name.IsEmpty)
+                {
+                    options.CheckName(false);
+                    if (options.IsStringName)
+                    {
+                        var name = options.Name.ToString();
+                        if (!IsDeclaredString(name))
+                            throw Exceptions.UndefinedMacro(name);
+
+                        try
+                        {
+                            if (!_mixedKinds.Contains(name))
+                                CheckWriteKind(name, options.Type);
+                        }
+                        catch (MathParserException ex)
+                        {
+                            AppendHeaderError(s, ex, name);
+                        }
+                    }
+                }
+            }
             else if (_isVisible)
             {
                 var kwdLength = KeywordLength(keyword);
@@ -970,10 +1062,66 @@ namespace Calcpad.Core
             }
         }
 
-        private void ReportDataExchageResult(ReadWriteOptions options, string command, bool done = true)
+        private void ReadText(ReadWriteOptions options, ReadOnlySpan<char> line)
         {
+            if (!StringsActive)
+                throw Exceptions.InvalidVariableName(options.Name.ToString());
+
+            var name = options.Name.ToString();
+            var isTable = options.Type == 'T';
+            if (isTable)
+            {
+                var rows = DataExchange.Read(options);
+                SetTable(name, rows.Length == 0 ? new StringTable(1, 1) : StringTable.FromRows(rows));
+            }
+            else
+                SetString(name, DataExchange.ReadText(options));
+
+            if (Trace is not null)
+            {
+                Trace.CurrentExpression = line.ToString();
+                Trace.PendingTarget = name;
+                Trace.Assign(name, isTable ? TraceValueKind.Table : TraceValueKind.String, _parser.Line);
+            }
+        }
+
+        private void CheckWriteKind(string name, char type)
+        {
+            var isTable = _tableNames.Contains(name);
+            if (type == 'X' && isTable)
+                throw Exceptions.TableUsedAsString(name);
+
+            if (type == 'T' && !isTable)
+                throw Exceptions.NotATable(name);
+        }
+
+        private char WriteText(ReadWriteOptions options)
+        {
+            var name = options.Name.ToString();
+            if (!IsDeclaredString(name))
+                throw Exceptions.UndefinedMacro(name);
+
+            CheckWriteKind(name, options.Type);
+            var isTable = _tableNames.Contains(name);
+
+            if (isTable)
+            {
+                DataExchange.Write(options, [.. (_tables.TryGetValue(name, out var table) ? table : throw Exceptions.UndefinedMacro(name)).Rows()], AllowDataWrite, true);
+                return 'T';
+            }
+            DataExchange.WriteText(options, StringValue(name), AllowDataWrite);
+            return 'X';
+        }
+
+        private void ReportDataExchageResult(ReadWriteOptions options, string command, bool done = true, char type = '\0')
+        {
+            var variable = options.Name.ToString();
+            var kind = !options.IsStringName ? "Matrix" : _tableNames.Contains(variable) ? "Table" : "String";
+            var label = options.IsStringName
+                ? HttpUtility.HtmlEncode(variable)
+                : new HtmlWriter(Settings.Math, false).FormatVariable(variable, string.Empty, true);
             _sb.Append($"<p{HtmlId}>")
-               .Append($"Matrix <span class=\"eq\">{new HtmlWriter(Settings.Math, false).FormatVariable(options.Name.ToString(), string.Empty, true)}</span>")
+               .Append($"{kind} <span class=\"eq\">{label}</span>")
                .Append(done ? $" was successfully {command} " : $" will be {command} ");
 
             // Embedded data has no file to name, and no link to it that would lead anywhere.
@@ -1007,7 +1155,7 @@ namespace Calcpad.Core
 
                 _sb.Append($" <small>SEP</small>='{options.Separator}'");
             }
-            _sb.Append($" <small>TYPE</small>={options.Type}");
+            _sb.Append($" <small>TYPE</small>={(type == '\0' ? options.Type : type)}");
             _sb.Append("</p>");
         }
     }

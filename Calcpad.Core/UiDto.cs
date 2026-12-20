@@ -61,6 +61,12 @@ namespace Calcpad.Core
         public bool KeepsUnits => AllowExpression != true && ForceUnits != false;
 
         [JsonIgnore]
+        public bool IsNumberMode => Mode?.Equals("number", StringComparison.OrdinalIgnoreCase) == true;
+
+        [JsonIgnore]
+        public bool IsStringMode => Mode?.Equals("string", StringComparison.OrdinalIgnoreCase) == true;
+
+        [JsonIgnore]
         public bool AllowsExpression => AllowExpression == true;
 
         /// <summary>The declared total width as a pixel count or a "75%" share of the line, null when undeclared.</summary>
@@ -97,8 +103,8 @@ namespace Calcpad.Core
                 errors.Add(new(UiKey.Type, string.Format(
                     Messages.The_UI_type_0_is_not_recognized_expected_one_of_1, Type, string.Join(", ", KnownTypes))));
 
-            if (Mode is not null && !Mode.Equals("number", StringComparison.OrdinalIgnoreCase))
-                errors.Add(new(UiKey.Mode, Messages.Only_numbers_are_supported_by_the_UI_keyword));
+            if (Mode is not null && !IsNumberMode && !IsStringMode)
+                errors.Add(new(UiKey.Mode, Messages.The_UI_mode_must_be_number_or_string));
 
             // These types substitute the whole right hand side from the 'values' array already.
             if (Type is "dropdown" or "radio" or "checkbox")

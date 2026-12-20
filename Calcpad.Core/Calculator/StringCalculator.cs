@@ -9,7 +9,7 @@ namespace Calcpad.Core
     /// <summary>The built-in string functions. Names are case-sensitive and end with <c>$</c>.</summary>
     public static class StringCalculator
     {
-        private readonly record struct Function(int Min, int Max, bool ReturnsNumeric, bool NeedsParser);
+        private readonly record struct Function(int Min, int Max, bool ReturnsNumeric, bool NeedsParser, bool ReturnsTable = false);
 
         private const int Variadic = int.MaxValue;
 
@@ -36,6 +36,20 @@ namespace Calcpad.Core
                 ["replace$"] = new(3, 3, false, false),
                 ["instr$"] = new(3, 3, true, false),
                 ["concat$"] = new(1, Variadic, false, false),
+                ["table$"] = new(2, 2, false, true, true),
+                ["split$"] = new(2, 3, false, true, true),
+                ["join$"] = new(1, 3, false, true),
+                ["rowT$"] = new(2, 2, false, true, true),
+                ["colT$"] = new(2, 2, false, true, true),
+                ["extractRowsT$"] = new(2, Variadic, false, true, true),
+                ["extractColsT$"] = new(2, Variadic, false, true, true),
+                ["subTable$"] = new(5, 5, false, true, true),
+                ["transposeT$"] = new(1, 1, false, true, true),
+                ["augmentT$"] = new(2, Variadic, false, true, true),
+                ["stackT$"] = new(2, Variadic, false, true, true),
+                ["rowToStringArray$"] = new(2, 2, false, true),
+                ["colToStringArray$"] = new(2, 2, false, true),
+                ["tableToStringArray$"] = new(1, 1, false, true),
             }.ToFrozenDictionary(StringComparer.Ordinal);
 
         private static readonly FrozenDictionary<string, string> NamedChars =
@@ -51,6 +65,10 @@ namespace Calcpad.Core
         /// <summary>Whether the result is a number to splice into math, not text.</summary>
         public static bool ReturnsNumeric(string name) =>
             Functions.TryGetValue(name, out var f) && f.ReturnsNumeric;
+
+        /// <summary>Whether the result is a table. <c>string$</c> is a table only for a vector or matrix, so it is not listed.</summary>
+        public static bool ReturnsTable(string name) =>
+            Functions.TryGetValue(name, out var f) && f.ReturnsTable;
 
         /// <summary>Fewest and most arguments; <paramref name="max"/> is <see cref="int.MaxValue"/> for a variadic function.</summary>
         public static bool TryGetArity(string name, out int min, out int max)
@@ -107,16 +125,16 @@ namespace Calcpad.Core
 
         private static string Format(int n) => n.ToString(CultureInfo.InvariantCulture);
 
-        private static string Val(string s)
+        private static string Val(string s) =>
+            TryParseNumber(s, out var d) ? d.ToString(CultureInfo.InvariantCulture) : "0/0";
+
+        internal static bool TryParseNumber(string s, out double d)
         {
             s = s.Trim();
             // No thousands separators, or "1,5" would read as 15 before the decimal comma is tried
-            if ((double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ||
+            return (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ||
                 double.TryParse(s, NumberStyles.Float, CultureInfo.CurrentCulture, out d)) &&
-                double.IsFinite(d))
-                return d.ToString(CultureInfo.InvariantCulture);
-
-            return "0/0";
+                double.IsFinite(d);
         }
 
         private static string Chr(string name) =>

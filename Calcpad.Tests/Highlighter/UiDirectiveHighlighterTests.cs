@@ -109,10 +109,13 @@ namespace Calcpad.Tests.Highlighter
                 Assert.Single(Messages("#UI {\"type\": \"dropdown\", \"keys\": [\"a\", \"b\"], \"values\": [\"1\"]} a = 1")));
 
         [Theory]
-        [InlineData("#UI {\"mode\": \"string\"} a = 1")]
-        [InlineData("#UI a$ = 1")]
-        public void StringMode_IsReported(string source) =>
-            Assert.Contains(Messages(source), m => m.Contains("Only numbers are supported"));
+        [InlineData("#UI {\"mode\": \"string\"} a = 1", "does not match")]
+        [InlineData("#UI {\"mode\": \"number\"} a$ = 'x'", "does not match")]
+        [InlineData("#UI {\"mode\": \"text\"} a = 1", "must be \"number\" or \"string\"")]
+        [InlineData("#UI a$ = 1", "must be a string")]
+        [InlineData("#UI {\"type\": \"checkbox\"} a$ = 'x'", "not supported for strings")]
+        public void StringMode_IsReported(string source, string message) =>
+            Assert.Contains(Messages(source), m => m.Contains(message));
 
         [Fact]
         public void MissingAssignment_IsReported() =>

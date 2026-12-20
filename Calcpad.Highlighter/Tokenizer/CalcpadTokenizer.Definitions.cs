@@ -98,6 +98,10 @@ namespace Calcpad.Highlighter.Tokenizer
                         _lintExpectingReadVariable = true;
                     break;
 
+                case TokenType.StringVariable:
+                    _lintExpectingReadVariable = false;
+                    break;
+
                 case TokenType.Variable:
                     // Capture #read variable name
                     if (_lintExpectingReadVariable && _lintPendingReadVariableName == null)

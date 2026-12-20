@@ -1,0 +1,13 @@
+"String data and inputs
+' #read with TYPE=X reads a file as one string, TYPE=T as a table of text
+#read text$ from data.csv TYPE=X
+#read cells$ from data.csv TYPE=T
+size = len$(text$)
+first$ = cells$(1; 1)
+joined$ = join$(cells$; ';'; ',')
+' #UI makes a string a text input
+#UI name$ = 'Beam'
+#UI {"type": "dropdown", "keys": ["Steel", "Concrete"], "values": ["S355", "C30"]} grade$ = 'S355'
+label$ = name$ + ' / ' + grade$
+label$
+'Length: size = size

@@ -53,6 +53,11 @@ namespace Calcpad.Highlighter.Linter.Models
         /// <summary>
         /// String value (name$ = 'text')
         /// </summary>
-        String
+        String,
+
+        /// <summary>
+        /// Table of strings (t$ = ['a'; 'b' | 'c'; 'd'])
+        /// </summary>
+        Table
     }
 }

@@ -652,4 +652,49 @@
   <data name="String_name_0_ends_with_macro_parameter_1" xml:space="preserve">
     <value>字符串名称 {0} 以宏参数 {1} 结尾。</value>
   </data>
+  <data name="Table_0_row_1_out_of_range_2" xml:space="preserve">
+    <value>{0}：行索引 {1} 超出范围（1 到 {2}）。</value>
+  </data>
+  <data name="Table_0_column_1_out_of_range_2" xml:space="preserve">
+    <value>{0}：列索引 {1} 超出范围（1 到 {2}）。</value>
+  </data>
+  <data name="Table_0_needs_a_row_and_a_column" xml:space="preserve">
+    <value>{0}：表至少需要 1 行和 1 列。</value>
+  </data>
+  <data name="Table_index_0_must_be_a_single_whole_number" xml:space="preserve">
+    <value>表索引 {0} 必须是单个整数。</value>
+  </data>
+  <data name="Table_cell_0_1_is_not_a_number_2" xml:space="preserve">
+    <value>val$：单元格 ({0}; {1}) 不是数字："{2}"。</value>
+  </data>
+  <data name="Table_0_cannot_be_used_as_a_string" xml:space="preserve">
+    <value>{0} 是表，不能用作字符串。用 {0}(行; 列) 取单个单元格，或用 join$ 取全部文本。</value>
+  </data>
+  <data name="String_0_is_not_a_table" xml:space="preserve">
+    <value>{0} 不是表。</value>
+  </data>
+  <data name="Name_0_needs_TYPE_X_or_TYPE_T" xml:space="preserve">
+    <value>{0} 保存文本。用 TYPE=X 读为字符串，或用 TYPE=T 读为表。</value>
+  </data>
+  <data name="Name_0_must_end_with_dollar_for_TYPE_1" xml:space="preserve">
+    <value>{0} 必须以 $ 结尾才能与 TYPE={1} 一起使用。</value>
+  </data>
+  <data name="Name_0_ends_with_dollar_and_needs_a_string_or_table" xml:space="preserve">
+    <value>{0} 以 $ 结尾，必须赋予字符串或表。</value>
+  </data>
+  <data name="The_UI_0_is_not_supported_for_strings" xml:space="preserve">
+    <value>字符串不支持 UI 类型 {0}。请使用 entry、dropdown 或 radio。</value>
+  </data>
+  <data name="The_UI_value_of_0_must_be_a_string" xml:space="preserve">
+    <value>{0} 的 UI 值必须是字符串。</value>
+  </data>
+  <data name="The_UI_mode_0_does_not_match_the_name_1" xml:space="preserve">
+    <value>UI 模式 {0} 与 {1} 不匹配。字符串名称以 $ 结尾，数字名称则不是。</value>
+  </data>
+  <data name="A_UI_string_must_be_the_only_assignment_on_its_line" xml:space="preserve">
+    <value>包含字符串变量的 #UI 行只能有这一个赋值。</value>
+  </data>
+  <data name="The_UI_mode_must_be_number_or_string" xml:space="preserve">
+    <value>UI 模式必须是 "number" 或 "string"。</value>
+  </data>
 </root>

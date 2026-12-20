@@ -1,0 +1,39 @@
+' CPD-3216: a table used as a string, or a string used as a table
+t$ = ['a'; 'b' | 'c'; 'd']
+s$ = 'some text'
+
+' As an argument of a string function
+'expect: CPD-3216
+n = len$(t$)
+
+' Joined with +
+'expect: CPD-3216
+j$ = t$ + 'x'
+
+' Compared
+'expect: CPD-3216
+#if t$ ≡ 'a'
+#end if
+'expect: CPD-3216
+#if 'a' ≠ t$
+#end if
+
+' In a text line
+'expect: CPD-3216
+'The table is t$
+
+' A table put in a cell
+'expect: CPD-3216
+t$(1; 1) = t$
+
+' Written as text
+'expect: CPD-3216
+#write t$ to ../includes/out.txt TYPE=X
+
+' A string written as a table
+'expect: CPD-3216
+#write s$ to ../includes/out.csv TYPE=T
+
+' A string used with an element index
+'expect: CPD-3216
+x$ = s$(1; 1)

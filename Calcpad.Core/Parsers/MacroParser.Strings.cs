@@ -14,6 +14,23 @@ namespace Calcpad.Core
         // A string assignment keeps its target as written and expands only the right-hand side
         private Mapped ApplyLine(ReadOnlySpan<char> line, Origins origins, HashSet<string> currentlyExpanding, List<string> expanded)
         {
+            if (_macroCalls.Mode != MacroCallMode.Off)
+            {
+                if (StringSyntax.TryReadDataTarget(line, out var dataName) && !_macros.ContainsKey(dataName))
+                    RegisterString(dataName);
+                else if (StringSyntax.TryReadUiTarget(line, out var uiName, out var body) && !_macros.ContainsKey(uiName))
+                {
+                    RegisterString(uiName);
+                    if (StringSyntax.SplitTopLevel(line[body..].ToString(), ';').Count > 1)
+                        return new(line.ToString(), origins);
+
+                    var tail = ApplyLine(line[body..], origins.Slice(body), currentlyExpanding, expanded);
+                    var ui = new MappedBuilder(line.Length + 16, Debug);
+                    ui.Append(line[..body], origins);
+                    ui.Append(tail);
+                    return ui.ToMapped();
+                }
+            }
             if (_macroCalls.Mode != MacroCallMode.Off &&
                 StringSyntax.TryReadAssignmentTarget(line, out var name, out var rhs) &&
                 !_macros.ContainsKey(name))
@@ -29,9 +46,12 @@ namespace Calcpad.Core
                 if (marker >= 0)
                     check = check[..marker];
 
-                if (StringSyntax.IsStringExpression(check, 0, _strings.Contains))
+                var isString = StringSyntax.IsStringExpression(check, 0, _strings.Contains);
+                if (isString || !EndsWithMacro(name))
                 {
-                    RegisterString(name);
+                    if (isString)
+                        RegisterString(name);
+
                     if (temp is not null)
                         expanded.AddRange(temp);
 
@@ -44,6 +64,15 @@ namespace Calcpad.Core
             return ParsesMacroCalls
                 ? ApplyMacros(line, origins, currentlyExpanding, expanded)
                 : new(line.ToString(), origins);
+        }
+
+        private bool EndsWithMacro(string name)
+        {
+            for (var j = 1; j < name.Length; ++j)
+                if (_macros.ContainsKey(name[j..]))
+                    return true;
+
+            return false;
         }
 
         private void RegisterString(string name)
@@ -90,7 +119,7 @@ namespace Calcpad.Core
         private bool BodyHasStringAssignment(string text)
         {
             foreach (var line in text.AsSpan().EnumerateLines())
-                if (StringSyntax.TryReadAssignmentTarget(line, out var name, out _) && !_macros.ContainsKey(name))
+                if (StringSyntax.TryReadDeclaredName(line, out var name) && !_macros.ContainsKey(name))
                     return true;
 
             return false;

@@ -7,10 +7,10 @@ a = q$
 x = later$ + 1
 later$ = 'text'
 
-' A numeric right-hand side does not declare a string
-'expect: CPD-3303
-nmae$ = 5
-
 ' As an argument of a string function
 'expect: CPD-3303
 n = len$(missing$)
+
+' As a table argument or element
+'expect: CPD-3303
+tt$ = rowT$(missing$; 1)

@@ -236,6 +236,11 @@ namespace Calcpad.Highlighter.Tokenizer
                 case TokenType.Function when IsInDefaultValue():
                     break;
 
+                // A string name is the #read target, so TYPE=X is not one
+                case TokenType.StringVariable:
+                    _expectingReadVariable = false;
+                    break;
+
                 case TokenType.Variable:
                     // This could be a variable definition - remember it
                     // If we later see "(" it becomes a function, if we see "=" it's confirmed
