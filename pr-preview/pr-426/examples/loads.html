@@ -3067,7 +3067,7 @@ The <a href="#wind-load">wind load sheet</a> builds the peak velocity pressure <
 <div class="example-grid">
 <figure>
 <figcaption>Code:</figcaption>
-<div class="highlight"><pre><span></span><code><span class="c1">'&lt;h1&gt;Single load case problem&lt;/h1&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="cs">"Single load case problem</span>
 <span class="c1">'Loads:</span>
 <span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'&amp;emsp;Compression -'</span><span class="nv">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1000</span><span class="na">kN</span>
 <span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'&amp;emsp;Bending along x-axis -'</span><span class="nv">M_x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">200</span><span class="na">kNm</span>
@@ -3121,7 +3121,7 @@ The <a href="#wind-load">wind load sheet</a> builds the peak velocity pressure <
 <span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="c1">'Plot for target function and solution:</span>
 <span class="nd">$Plot</span><span class="p">{</span><span class="nv">A</span><span class="p">(</span><span class="nv">k</span><span class="p">)</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">k_inf</span><span class="p">|(</span><span class="nv">k</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">k_min</span><span class="p">)</span><span class="o">*</span><span class="nv">A_inf</span><span class="o">/</span><span class="p">(</span><span class="nv">k_max</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">k_min</span><span class="p">)</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">k_inf</span><span class="p">|</span><span class="nv">A_inf</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">k_min</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">k_max</span><span class="p">}</span>
-<span class="c1">'&lt;h1&gt;Multiple load cases problem&lt;/h1&gt;</span>
+<span class="cs">"Multiple load cases problem</span>
 <span class="c1">'Loads:</span>
 <span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"columnHeaders"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"N, kN"</span><span class="p">,</span><span class="w"> </span><span class="cs">"M&lt;sub&gt;x&lt;/sub&gt;, kNm"</span><span class="p">,</span><span class="w"> </span><span class="cs">"M&lt;sub&gt;y&lt;/sub&gt;, kNm"</span><span class="p">],</span><span class="w"> </span><span class="cs">"rowHeaders"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"1"</span><span class="p">,</span><span class="w"> </span><span class="cs">"2"</span><span class="p">,</span><span class="w"> </span><span class="cs">"3"</span><span class="p">,</span><span class="w"> </span><span class="cs">"4"</span><span class="p">]}</span><span class="w"> </span><span class="c1">'Loads for each case -'</span><span class="nv">Loads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">500</span><span class="na">kN</span><span class="p">;</span><span class="w"> </span><span class="m">100</span><span class="na">kNm</span><span class="p">;</span><span class="w"> </span><span class="m">200</span><span class="na">kNm</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">1200</span><span class="na">kN</span><span class="p">;</span><span class="w"> </span><span class="o">-</span><span class="m">500</span><span class="na">kNm</span><span class="p">;</span><span class="w"> </span><span class="o">-</span><span class="m">200</span><span class="na">kNm</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">1500</span><span class="na">kN</span><span class="p">;</span><span class="w"> </span><span class="m">200</span><span class="na">kNm</span><span class="p">;</span><span class="w"> </span><span class="m">800</span><span class="na">kNm</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="m">3000</span><span class="na">kN</span><span class="p">;</span><span class="w"> </span><span class="m">100</span><span class="na">kNm</span><span class="p">;</span><span class="w"> </span><span class="m">250</span><span class="na">kNm</span><span class="p">]</span>
 <span class="k">#pause</span>
@@ -3194,7 +3194,7 @@ The <a href="#wind-load">wind load sheet</a> builds the peak velocity pressure <
 <figure class="example-output">
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Numerical sizing of a rectangular foundation pad under axial force and biaxial bending: the side-ratio $k = a / b$ that minimises the base area while keeping the maximum stress below the permissible value and avoiding uplift is found with the embedded `Inf` solver. --> 
-<div class="calcpad-h1">Single load case problem</div> 
+<div class="calcpad-h1">Single load case problem </div>
 <p>Loads: </p>
 <p>&emsp;Compression - <span class="eq"><var>N</var> = 1000 <i>kN</i></span></p>
 <p>&emsp;Bending along x-axis - <span class="eq"><var>M</var><sub>x</sub> = 200 <i>kNm</i></span></p>
@@ -3302,7 +3302,7 @@ circle.Series3 {fill:CornflowerBlue;}
 <polyline points="480,720 480,704.2 480,688.4 480,672.6 480,656.8 480,641 480,625.2 480,609.4 480,593.6 480,577.8 480,562 480,546.2 480,530.4 480,514.6 480,498.8 480,483 480,467.2 480,451.4 480,435.6 480,419.8 480,404 480,388.2 480,372.4 480,356.6 480,340.8 480,325 480,309.2 480,293.4 480,277.6 480,261.8 480,246 480,230.2" class="Series2" />
 <circle cx="480" cy="230.2" r="10" class="Series3" />
 </g></svg>
-<div class="calcpad-h1">Multiple load cases problem</div> 
+<div class="calcpad-h1">Multiple load cases problem </div>
 <p>Loads: </p>
 <p>Loads for each case - <span class="eq"><b><var>Loads</var></b> = <span class="b0">[</span>500 <i>kN</i>; 100 <i>kNm</i>; 200 <i>kNm</i> <span class="b0">|</span> 1200 <i>kN</i>; -500 <i>kNm</i>; -200 <i>kNm</i> <span class="b0">|</span> 1500 <i>kN</i>; 200 <i>kNm</i>; 800 <i>kNm</i> <span class="b0">|</span> 3000 <i>kN</i>; 100 <i>kNm</i>; 250 <i>kNm</i><span class="b0">]</span> = <span class="matrix">
 <span class="tr"><span class="td"></span><span class="td">500 <i>kN</i></span><span class="td">100 <i>kNm</i></span><span class="td">200 <i>kNm</i></span><span class="td"></span></span>
