@@ -1,6 +1,6 @@
 '<!-- Side-by-side comparison of the same function expanded by classical Fourier-coefficient integration and by the discrete FFT.
 'Highlights where the two reconstructions agree and how the sample count $n$ controls FFT-based aliasing. -->
-'<h1>Fourier series expansion (classic)</h1>
+"Fourier series expansion (classic)
 #rad
 #UI 'Number of iterations -'n = 20
 #UI 'Interval length -'l = 10
@@ -14,7 +14,7 @@ b(k) = 2/l*$Integral{f(x)*sin(2*π*k/l*x) @ x = 0 : l}
 f_s(x) = a_0/2 + $Sum{a(k)*cos(2*π*k/l*x) + b(k)*sin(2*π*k/l*x) @ k = 1 : n}
 'Plot the function and Fourier approximation
 $Plot{f(x) & f_s(x) @ x = 0 : l}
-'<h1>Fourier series expansion (FFT)</h1>
+"Fourier series expansion (FFT)
 '<hr/>
 'Sampling step -'dx = l/n_s
 'Sample points -'x = range(0; n_s; 1)*dx

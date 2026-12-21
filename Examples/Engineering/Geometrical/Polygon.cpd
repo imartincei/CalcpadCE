@@ -1,5 +1,5 @@
 '<!-- Section properties of an arbitrary polygon from a list of vertex coordinates: signed area, centroid and second moments of area via the shoelace formulas. -->
-'<h1>Geometrical properties of arbitrary polygon</h1>
+"Geometrical properties of arbitrary polygon
 '<h4>Point coordinates</h4>
 #UI {"columnHeaders": ["x, m", "y, m"]} P = [0m; 0m | 6.3m; 0m | 6m; 0.6m | 1m; 1m | 0.4m; 4m | 0m; 4.2m]
 #hide

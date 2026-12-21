@@ -1,5 +1,5 @@
 '<!-- Section properties of a square: area $A = a^2$, $I_x = I_y = a^4/12$, section modulus and radius of gyration. -->
-'<h1>Geometrical Properties of Square</h1>
+"Geometrical Properties of Square
 '<div style="max-width:100mm"><img style="height:135pt;" alt="square.png" class="side" src="../../Images/mechanics/sections/square.png"></div>
 #UI 'Side length -'a = 1m
 'Area

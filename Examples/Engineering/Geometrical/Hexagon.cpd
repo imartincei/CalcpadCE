@@ -1,5 +1,5 @@
 '<!-- Section properties of a regular hexagon: area, $I_x = I_y$, section moduli and radii of gyration in closed form. -->
-'<h1>Geometrical Properties of Regular Hexagon</h1>
+"Geometrical Properties of Regular Hexagon
 '<div style="max-width:120mm"><img style="height:135pt;" alt="hexagon.png" class="side" src="../../Images/mechanics/sections/hexagon.png"></div>
 'Dimensions
 #UI 'Side length -'a = 1m

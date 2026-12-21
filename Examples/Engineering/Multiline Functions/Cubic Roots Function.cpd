@@ -1,5 +1,5 @@
 '<!-- Multiline cubic-roots function returning all three roots of $x^3 + a x^2 + b x + c = 0$ via the [Cardano formula](https://en.wikipedia.org/wiki/Cubic_equation), with discriminant-based real/complex branching. -->
-'<h1>Cubic Equation Roots Function</h1>
+"Cubic Equation Roots Function
 'For solving equations of type:'f(x) = x^3 + a*x^2 + b*x + c'= 0
 
 #UI 'Coefficient a -'a = -6', Coefficient b -'b = 11', Coefficient c -'c = -6

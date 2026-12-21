@@ -1,5 +1,5 @@
 '<!-- Section properties of an equilateral triangle: area, centroid, $I_x$, $I_y$, section moduli and radii of gyration in closed form. -->
-'<h1>Geometrical Properties of Equilateral Triangle</h1>
+"Geometrical Properties of Equilateral Triangle
 '<div style="max-width:120mm"><img style="height:135pt;" alt="equilateral-triangle.png" class="side" src="../../Images/mechanics/sections/equilateral-triangle.png"></div>
 #UI 'Side length -'a = 1m
 'Height

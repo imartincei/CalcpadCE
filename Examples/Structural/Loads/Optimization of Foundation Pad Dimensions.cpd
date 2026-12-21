@@ -1,5 +1,5 @@
 '<!-- Numerical sizing of a rectangular foundation pad under axial force and biaxial bending: the side-ratio $k = a / b$ that minimises the base area while keeping the maximum stress below the permissible value and avoiding uplift is found with the embedded `Inf` solver. -->
-'<h1>Single load case problem</h1>
+"Single load case problem
 'Loads:
 #UI '&emsp;Compression -'N = 1000kN
 #UI '&emsp;Bending along x-axis -'M_x = 200kNm
@@ -53,7 +53,7 @@ PlotWidth = 300','PlotHeight = 150','PlotSVG = 1
 #end hide
 'Plot for target function and solution:
 $Plot{A(k) & k_inf|(k - k_min)*A_inf/(k_max - k_min) & k_inf|A_inf @ k = k_min : k_max}
-'<h1>Multiple load cases problem</h1>
+"Multiple load cases problem
 'Loads:
 #UI {"columnHeaders": ["N, kN", "M<sub>x</sub>, kNm", "M<sub>y</sub>, kNm"], "rowHeaders": ["1", "2", "3", "4"]} 'Loads for each case -'Loads = [500kN; 100kNm; 200kNm | 1200kN; -500kNm; -200kNm | 1500kN; 200kNm; 800kNm | 3000kN; 100kNm; 250kNm]
 #pause

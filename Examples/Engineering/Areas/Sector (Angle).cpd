@@ -1,5 +1,5 @@
 '<!-- Area and arc length of a circular sector from radius and central angle, valid for $\alpha \le 360°$. -->
-'<h1>Area and Arch Length of Circular Sector</h1>
+"Area and Arch Length of Circular Sector
 '<div style="max-width:110mm;"><img style="height:60pt;" class="side" alt="sector-angle.png" src="../../Images/math/area/sector-angle.png"></div>
 #UI 'Radius -'r = 1m
 #UI 'Angle -'α = 60°

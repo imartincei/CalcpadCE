@@ -1,5 +1,5 @@
 '<!-- Area $A = \tfrac{1}{2}(a + b)\, h$ of a trapezoid from its two parallel sides and height. -->
-'<h1>Area and Perimeter of Trapezoid</h1>
+"Area and Perimeter of Trapezoid
 '<div style="max-width:90mm;"><img style="height:60pt;" class="side" alt="trapezoid.png" src="../../Images/math/area/trapezoid.png"></div>
 'Base lengths
 #UI 'Bottom base -'a = 2m', Top base -'b = 1m

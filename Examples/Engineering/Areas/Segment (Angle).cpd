@@ -1,5 +1,5 @@
 '<!-- Area and arc length of a circular segment from radius and central angle. -->
-'<h1>Area and Arch Length of Circular Segment</h1>
+"Area and Arch Length of Circular Segment
 '<div style="max-width:120mm;"><img style="height:70pt;" class="side" alt="segment-angle.png" src="../../Images/math/area/segment-angle.png"></div>
 #UI 'Radius -'r = 1m
 #UI 'Angle -'α = 60°

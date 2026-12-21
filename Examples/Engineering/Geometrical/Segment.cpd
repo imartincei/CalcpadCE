@@ -1,5 +1,5 @@
 '<!-- Section properties of a circular segment: area, centroid, second moments of area and radii of gyration from radius and central angle. -->
-'<h1>Geometrical Properties of Circular Segment</h1>
+"Geometrical Properties of Circular Segment
 '<div style="max-width:150mm"><img style="height:120pt;" alt="segment.png" class="side" src="../../Images/mechanics/sections/segment.png"></div>
 #UI 'Radius -'r = 1m
 #UI 'Angle -'α = 90°

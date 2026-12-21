@@ -1,5 +1,5 @@
 '<!-- Mixes Markdown headings, lists and tables with Calcpad math using `#markdown` blocks and `#md on`, the building block for Markdown-driven reports. -->
-'<h1>Markdown in CalcpadCE</h1>
+"Markdown in CalcpadCE
 #markdown
 ---
 ### Heading 3

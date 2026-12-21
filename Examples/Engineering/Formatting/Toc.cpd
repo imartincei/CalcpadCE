@@ -1,5 +1,5 @@
 #noc
-'<h1>Automatic Table of Contents</h1>
+"Automatic Table of Contents
 #html
 <style>#toc, #toc hr{border: solid 1px #8cf;} #toc{width: 300pt; background:#f0fcff; border-radius: 6pt; padding:12pt;} #toc li{list-style-type:none;} #toc ul{padding-left:1.5em;} #toc a{color:#08f;} #toc b{color:#06c;}</style>
 <article><div id="toc"><b>TABLE OF CONTENTS</b><hr/></div>
@@ -50,12 +50,28 @@ Modern implementations often combine approaches to leverage their respective str
 #end markdown
 #html
 </article>
-#end html
-#html
-<script src="./toc.js" type="text/javascript"></script>
 <script>
-  window.addEventListener("load", function (event) {
-    makeList({"target": "#toc", "parent": "article"});
+  window.addEventListener("load", function () {
+    var root = { level: 0, list: document.createElement("ul") };
+    var stack = [root];
+    document.querySelectorAll("article h1, article h2, article h3, article h4, article h5, article h6").forEach(function (h, i) {
+      var level = +h.tagName[1];
+      while (stack[stack.length - 1].level > level - 1) stack.pop();
+      var parent = stack[stack.length - 1];
+      if (!parent.list) {
+        parent.list = document.createElement("ul");
+        parent.li.appendChild(parent.list);
+      }
+      if (!h.id) h.id = "toc-" + i;
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + h.id;
+      a.textContent = h.textContent;
+      li.appendChild(a);
+      parent.list.appendChild(li);
+      stack.push({ level: level, li: li });
+    });
+    document.getElementById("toc").appendChild(root.list);
   });
 </script>
 #end html

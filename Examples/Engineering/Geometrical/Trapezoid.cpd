@@ -1,5 +1,5 @@
 '<!-- Section properties of a trapezoid: area, centroid offsets, $I_x$, $I_y$, section moduli and radii of gyration from the two parallel sides and height. -->
-'<h1>Geometrical Properties of Trapezoid</h1>
+"Geometrical Properties of Trapezoid
 '<div style="max-width:130mm"><img style="height:135pt;" alt="Trapezoid.png" class="side" src="../../Images/mechanics/sections/trapezoid.png"></div>
 'Dimensions
 #UI 'Bottom base -'a = 2m', Top base -'b = 1m

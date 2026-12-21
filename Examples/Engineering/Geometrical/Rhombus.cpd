@@ -1,5 +1,5 @@
 '<!-- Section properties of a rhombus from its two diagonals: area, $I_x$, $I_y$, section moduli and radii of gyration. -->
-'<h1>Geometrical Properties of Rhombus</h1>
+"Geometrical Properties of Rhombus
 '<div style="max-width:130mm"><img style="height:135pt;" alt="rombus.png" class="side" src="../../Images/mechanics/sections/rhombus.png"></div>
 'Diagonals length
 #UI 'Diagonal -'b = 1.414m', Diagonal -'d = 1.414m

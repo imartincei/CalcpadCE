@@ -1,5 +1,5 @@
 '<!-- Area of a parabolic segment $A = \tfrac{2}{3} a\, h$ from chord length and height. -->
-'<h1>Area and Arc Length of Parabolic Segment</h1>
+"Area and Arc Length of Parabolic Segment
 '<div style="max-width:120mm;"><img style="height:60pt;" class="side" alt="parabola.png" src="../../Images/math/area/parabola.png"></div>
 #UI 'Length -'a = 4m
 #UI 'Height -'b = 2m

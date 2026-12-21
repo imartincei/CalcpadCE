@@ -1,5 +1,5 @@
 '<!-- Section properties of a circular sector: area, centroid, second moments of area and radii of gyration as functions of radius and central angle. -->
-'<h1>Geometrical Properties of Circular Sector</h1>
+"Geometrical Properties of Circular Sector
 '<div style="max-width:150mm"><img style="height:120pt;" alt="sector.png" class="side" src="../../Images/mechanics/sections/sector.png"></div>
 #UI 'Radius -'r = 1m
 #UI 'Angle -'α = 90°

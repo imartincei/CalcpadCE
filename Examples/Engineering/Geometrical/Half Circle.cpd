@@ -1,5 +1,5 @@
 '<!-- Section properties of a half circle: area, centroid offset, second moments of area and radii of gyration. -->
-'<h1>Geometrical Properties of Half Circle</h1>
+"Geometrical Properties of Half Circle
 '<div style="max-width:120mm"><img style="height:112pt;" alt="half-circle.png" class="side"  src="../../Images/mechanics/sections/half-circle.png"></div>
 #UI 'Diameter -'d = 1m
 'Area

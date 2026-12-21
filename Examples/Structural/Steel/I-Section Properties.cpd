@@ -1,5 +1,5 @@
 '<!-- Cross-section properties of an asymmetric or built-up I-section computed from seven user-supplied dimensions, with classification per Eurocode EN 1993-1-1 and elastic and plastic section moduli for both axes. -->
-'<h1>Design of steel I-Section <hr/><small>According to <strong>Eurocode</strong>: EN 1993-1-1 </small></h1>
+"Design of steel I-Section <hr/><small>According to <strong>Eurocode</strong>: EN 1993-1-1 </small>
 '<div style="max-width:180mm">
 '
 '<table><tr><td>

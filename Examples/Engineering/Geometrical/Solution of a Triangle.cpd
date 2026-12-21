@@ -1,5 +1,5 @@
 '<!-- Recovers all six elements of a triangle from three given side lengths via the law of cosines, plus area and the three heights. -->
-'<h1>Solution of triangle, defined by three sides</h1>
+"Solution of triangle, defined by three sides
 #deg
 'Lengths of sides:
 #UI 'Side a -'a = 5m', Side b -'b = 4m', Side c -'c = 6m

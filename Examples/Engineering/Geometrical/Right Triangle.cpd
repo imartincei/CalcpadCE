@@ -1,5 +1,5 @@
 '<!-- Section properties of a right triangle: area, centroid offsets, $I_x$, $I_y$, section moduli and radii of gyration in closed form. -->
-'<h1>Geometrical Properties of Right Triangle</h1>
+"Geometrical Properties of Right Triangle
 '<div style="max-width:120mm"><img style="height:127pt;" alt="right-triangle.png" class="side" src="../../Images/mechanics/sections/right-triangle.png"></div>
 'Side lengths
 #UI 'Leg -'a = 2m', Leg -'b = 1m

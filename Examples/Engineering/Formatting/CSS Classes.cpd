@@ -1,5 +1,5 @@
 '<!-- Reference for the built-in CSS classes ($ref$, $ok$, $err$, $warn$, $note$) and how to define custom classes for highlighting design-check results inline. -->
-'<h1>CSS Classes in CalcpadCE</h1>
+"CSS Classes in CalcpadCE
 #html
 <p class="ref">[ref (No)]</p>
 <p>Design checks: <span class="ok">ok</span> / <span class="err">fail</span>.

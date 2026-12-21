@@ -1,5 +1,5 @@
 '<!-- Section properties of a quarter circle: area, centroid offsets, second moments of area and radii of gyration. -->
-'<h1>Geometrical Properties of Quarter Circle</h1>
+"Geometrical Properties of Quarter Circle
 '<div style="max-width:120mm"><img style="height:120pt;" alt="quarter-circle.png" class="side" src="../../Images/mechanics/sections/quarter-circle.png"></div>
 #UI 'Radius -'r = 1m
 'Area

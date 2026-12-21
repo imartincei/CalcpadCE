@@ -1,5 +1,5 @@
 '<!-- Section properties of a Tee profile: area, centroid, second moments of area $I_x$, $I_y$, section moduli and radii of gyration. -->
-'<h1>Geometrical Properties of Tee Section</h1>
+"Geometrical Properties of Tee Section
 '<div style="max-width:120mm"><img style="height:150pt;" alt="tee.png" class="side" src="../../Images/mechanics/sections/tee.png"></div>
 'Dimensions
 #UI 'Height -'h = 20m', Web thickness -'t_w = 2m
