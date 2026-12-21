@@ -11,6 +11,10 @@ on:
       - 'mkdocs.yml'
   workflow_dispatch:
 
+concurrency:
+  group: docs-production
+  queue: max
+
 permissions:
   contents: write
 
@@ -20,6 +24,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency:
+      group: gh-pages
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
