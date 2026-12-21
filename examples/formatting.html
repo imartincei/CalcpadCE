@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../stylesheets/calcpad-output.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3111,34 +3111,44 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="cs">"CSS Classes in CalcpadCE</span>
-<span class="c1">'&lt;p class="ref"&gt;[ref (No)]&lt;/p&gt;</span>
-<span class="c1">'&lt;p&gt;Design checks: &lt;span class="ok"&gt;ok&lt;/span&gt; / &lt;span class="err"&gt;fail&lt;/span&gt;.</span>
+<span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;</span><span class="nv">p</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"ref"</span><span class="o">&gt;</span><span class="p">[</span><span class="nv">ref</span><span class="w"> </span><span class="p">(</span><span class="nv">No</span><span class="p">)]</span><span class="o">&lt;/</span><span class="nv">p</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">p</span><span class="o">&gt;</span><span class="nv">Design</span><span class="w"> </span><span class="nv">checks</span><span class="p">:</span><span class="w"> </span><span class="o">&lt;</span><span class="nv">span</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"ok"</span><span class="o">&gt;</span><span class="nv">ok</span><span class="o">&lt;/</span><span class="nv">span</span><span class="o">&gt;</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="o">&lt;</span><span class="nv">span</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"err"</span><span class="o">&gt;</span><span class="nv">fail</span><span class="o">&lt;/</span><span class="nv">span</span><span class="o">&gt;</span><span class="p">.</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 <span class="c1">'Image (side)</span>
-<span class="c1">'&lt;img class="side" style="height:114pt; width:127pt;" src="../../Images/mechanics/beams/cantilever-beam-concentrated-force.png" alt="cantilever-beam-concentrated-force.png"&gt;</span>
-<span class="c1">'&lt;div class="fold"&gt;</span>
-<span class="c1">'&lt;h4&gt;Folded content heading&lt;/h4&gt;</span>
-<span class="c1">'Folded content line 1</span>
-<span class="c1">'Folded content line 2</span>
-<span class="c1">'Folded content line 3...</span>
-<span class="c1">'&lt;/div&gt;</span>
+<span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;</span><span class="nv">img</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"side"</span><span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="cs">"height:114pt; width:127pt;"</span><span class="w"> </span><span class="nv">src</span><span class="o">=</span><span class="cs">"../../Images/mechanics/beams/cantilever-beam-concentrated-force.png"</span><span class="w"> </span><span class="nv">alt</span><span class="o">=</span><span class="cs">"cantilever-beam-concentrated-force.png"</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">div</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"fold"</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">h4</span><span class="o">&gt;</span><span class="nv">Folded</span><span class="w"> </span><span class="nv">content</span><span class="w"> </span><span class="nv">heading</span><span class="o">&lt;/</span><span class="nv">h4</span><span class="o">&gt;</span>
+<span class="nv">Folded</span><span class="w"> </span><span class="nv">content</span><span class="w"> </span><span class="nv">line</span><span class="w"> </span><span class="m">1</span>
+<span class="nv">Folded</span><span class="w"> </span><span class="nv">content</span><span class="w"> </span><span class="nv">line</span><span class="w"> </span><span class="m">2</span>
+<span class="nv">Folded</span><span class="w"> </span><span class="nv">content</span><span class="w"> </span><span class="nv">line</span><span class="w"> </span><span class="m">3</span><span class="p">...</span>
+<span class="o">&lt;/</span><span class="nv">div</span><span class="o">&gt;</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 <span class="k">#novar</span>
 <span class="c1">'Bordered table</span>
-<span class="c1">'&lt;table class="bordered"&gt;</span>
-<span class="c1">'&lt;thead&gt;</span>
-<span class="c1">'&lt;tr&gt;&lt;th&gt;col 1&lt;/th&gt;&lt;th&gt;col 2&lt;/th&gt;&lt;/tr&gt;</span>
-<span class="c1">'&lt;/thead&gt;</span>
-<span class="c1">'&lt;tbody&gt;</span>
+<span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;</span><span class="nv">table</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"bordered"</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">thead</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">th</span><span class="o">&gt;</span><span class="nv">col</span><span class="w"> </span><span class="m">1</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">th</span><span class="o">&gt;</span><span class="nv">col</span><span class="w"> </span><span class="m">2</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="nv">thead</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">tbody</span><span class="o">&gt;</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 <span class="c1">'&lt;tr&gt;&lt;td&gt;'</span><span class="m">11</span><span class="c1">'&lt;/td&gt;&lt;td&gt;'</span><span class="m">12</span><span class="c1">'&lt;/td&gt;&lt;/tr&gt;</span>
 <span class="c1">'&lt;tr&gt;&lt;td&gt;'</span><span class="m">21</span><span class="c1">'&lt;/td&gt;&lt;td&gt;'</span><span class="m">22</span><span class="c1">'&lt;/td&gt;&lt;/tr&gt;</span>
-<span class="c1">'&lt;/tbody&gt;</span>
-<span class="c1">'&lt;/table&gt;</span>
+<span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;/</span><span class="nv">tbody</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="nv">table</span><span class="o">&gt;</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 <span class="c1">'Data table (first col aligned left, others - right)</span>
-<span class="c1">'&lt;table class="data"&gt;</span>
-<span class="c1">'&lt;tbody&gt;</span>
-<span class="c1">'&lt;tr&gt;&lt;td&gt;Height -&lt;/td&gt;&lt;td&gt;111.0 m&lt;/td&gt;&lt;/tr&gt;</span>
-<span class="c1">'&lt;tr&gt;&lt;td&gt;Thickness -&lt;/td&gt;&lt;td&gt;2 cm&lt;/td&gt;&lt;/tr&gt;</span>
-<span class="c1">'&lt;/tbody&gt;</span>
-<span class="c1">'&lt;/table&gt;</span>
+<span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;</span><span class="nv">table</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"data"</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">tbody</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">td</span><span class="o">&gt;</span><span class="nv">Height</span><span class="w"> </span><span class="o">-&lt;/</span><span class="nv">td</span><span class="o">&gt;&lt;</span><span class="nv">td</span><span class="o">&gt;</span><span class="m">111.0</span><span class="w"> </span><span class="na">m</span><span class="o">&lt;/</span><span class="nv">td</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">td</span><span class="o">&gt;</span><span class="nv">Thickness</span><span class="w"> </span><span class="o">-&lt;/</span><span class="nv">td</span><span class="o">&gt;&lt;</span><span class="nv">td</span><span class="o">&gt;</span><span class="m">2</span><span class="w"> </span><span class="na">cm</span><span class="o">&lt;/</span><span class="nv">td</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="nv">tbody</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="nv">table</span><span class="o">&gt;</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 </code></pre></div>
 
 </figure>
@@ -3146,33 +3156,33 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Reference for the built-in CSS classes ($ref$, $ok$, $err$, $warn$, $note$) and how to define custom classes for highlighting design-check results inline. --> 
 <div class="calcpad-h1">CSS Classes in CalcpadCE </div>
-<p class="ref">[ref (No)]</p> 
-<p>Design checks: <span class="ok">ok</span> / <span class="err">fail</span>. 
+<p class="ref">[ref (No)]</p>
+<p>Design checks: <span class="ok">ok</span> / <span class="err">fail</span>.
 <p>Image (side) </p>
-<img class="side" style="height:114pt; width:127pt;" src="Images/mechanics/beams/cantilever-beam-concentrated-force.png" alt="cantilever-beam-concentrated-force.png"> 
-<div class="fold"> 
-<div class="calcpad-h4">Folded content heading</div> 
-<p>Folded content line 1 </p>
-<p>Folded content line 2 </p>
-<p>Folded content line 3... </p>
-</div> 
+<img class="side" style="height:114pt; width:127pt;" src="Images/mechanics/beams/cantilever-beam-concentrated-force.png" alt="cantilever-beam-concentrated-force.png">
+<div class="fold">
+<div class="calcpad-h4">Folded content heading</div>
+Folded content line 1
+Folded content line 2
+Folded content line 3...
+</div>
 <p>Bordered table </p>
-<table class="bordered"> 
-<thead> 
-<tr><th>col 1</th><th>col 2</th></tr> 
-</thead> 
-<tbody> 
+<table class="bordered">
+<thead>
+<tr><th>col 1</th><th>col 2</th></tr>
+</thead>
+<tbody>
 <tr><td> <span class="eq">11</span> </td><td> <span class="eq">12</span> </td></tr> 
 <tr><td> <span class="eq">21</span> </td><td> <span class="eq">22</span> </td></tr> 
-</tbody> 
-</table> 
+</tbody>
+</table>
 <p>Data table (first col aligned left, others - right) </p>
-<table class="data"> 
-<tbody> 
-<tr><td>Height -</td><td>111.0 m</td></tr> 
-<tr><td>Thickness -</td><td>2 cm</td></tr> 
-</tbody> 
-</table> 
+<table class="data">
+<tbody>
+<tr><td>Height -</td><td>111.0 m</td></tr>
+<tr><td>Thickness -</td><td>2 cm</td></tr>
+</tbody>
+</table>
 </div>
 </figure>
 </div>
@@ -3191,8 +3201,8 @@
 <span class="w">    </span><span class="k">#end if</span>
 <span class="k">#end def</span>
 <span class="c1">'</span>
-<span class="c1">'Stress -'</span><span class="nv">σ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">200</span><span class="na">MPa</span>
-<span class="c1">'Resitance -'</span><span class="nv">f_y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">205</span><span class="na">MPa</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Stress -'</span><span class="nv">σ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">200</span><span class="na">MPa</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Resistance -'</span><span class="nv">f_y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">205</span><span class="na">MPa</span>
 <span class="nv">check</span>$<span class="p">(</span><span class="nv">σ</span><span class="p">;</span><span class="w"> </span><span class="nv">f_y</span><span class="p">)</span>
 <span class="c1">'</span>
 <span class="c1">'Stress -'</span><span class="nv">σ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">210</span><span class="na">MPa</span>
@@ -3206,7 +3216,7 @@
 <div class="calcpad-h1">Design check example </div>
 <p></p>
 <p>Stress - <span class="eq"><var>σ</var> = 200 <i>MPa</i></span></p>
-<p>Resitance - <span class="eq"><var>f</var><sub>y</sub> = 205 <i>MPa</i></span></p>
+<p>Resistance - <span class="eq"><var>f</var><sub>y</sub> = 205 <i>MPa</i></span></p>
 <p>Design check: <span class="eq"><var>σ</var> = 200 <i>MPa</i></span> &le; <span class="eq"><var>f</var><sub>y</sub> = 205 <i>MPa</i></span> <span class="ok">The check is satisfied ✔</span> 
 <p></p>
 <p>Stress - <span class="eq"><var>σ</var> = 210 <i>MPa</i></span></p>
@@ -3220,48 +3230,52 @@
 <div class="example-grid">
 <figure>
 <figcaption>Code:</figcaption>
-<div class="highlight"><pre><span></span><code><span class="c1">'&lt;style&gt;.header{width: 100%; max-width:170mm;} .header th{border: solid 1pt lightgray; text-align:left; font-size:90%;} .header th p{line-height:1em; } .logo{width:80pt; height:17.6pt; float:right; margin-top:3pt;} .addr{margin-bottom:8pt;} .pr{font-size:130%;}&lt;/style&gt;</span>
-<span class="c1">'&lt;table class="header"&gt;&lt;thead&gt;</span>
-<span class="c1">'&lt;tr&gt;&lt;th rowspan=3&gt;&lt;img class="logo" src="https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg" alt="logo"&gt;</span>
-<span class="c1">'&lt;h4 style="margin:0;"&gt;My Company&lt;sup&gt;®&lt;/sup&gt;&lt;/h4&gt;</span>
-<span class="c1">'&lt;p class="addr"&gt;&lt;small&gt;123 Street, 1234 City, tel. +123 4567890&lt;br/&gt;email: &lt;a href="mailto:info@example.com"&gt;info@example.com&lt;/a&gt;&lt;/small&gt;&lt;/p&gt;</span>
-<span class="c1">'&lt;p&gt;&lt;small&gt;Project: &lt;/small&gt;&lt;b class="pr"&gt;24 Kensington Road Residential&lt;/b&gt;&lt;/p&gt;</span>
-<span class="c1">'&lt;p&gt;&lt;small&gt;Client: &lt;/small&gt;Dream Home Development Ltd&lt;/p&gt;</span>
-<span class="c1">'&lt;/th&gt;'</span>
-<span class="c1">'&lt;th&gt;&lt;small&gt;Date:&lt;/small&gt;&lt;br/&gt;11/2024&lt;/th&gt;</span>
-<span class="c1">'&lt;th&gt;&lt;small&gt;Page:&lt;/small&gt;&lt;br/&gt;&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;</span>
-<span class="c1">'&lt;th&gt;&lt;small&gt;Job No:&lt;/small&gt;&lt;br/&gt;1001&lt;/th&gt;</span>
-<span class="c1">'&lt;th&gt;&lt;small&gt;Revision:&lt;/small&gt;&lt;br/&gt;0&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;</span>
-<span class="c1">'&lt;th&gt;&lt;small&gt;Design by:&lt;/small&gt;&lt;br/&gt;ABC&lt;/th&gt;</span>
-<span class="c1">'&lt;th&gt;&lt;small&gt;Check by:&lt;/small&gt;&lt;br/&gt;DEF&lt;/th&gt;&lt;/tr&gt;</span>
-<span class="c1">'&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td colspan="4" style="padding-top:6pt;"&gt;</span>
-<span class="c1">'Your worksheet content goes here.</span>
+<div class="highlight"><pre><span></span><code><span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;</span><span class="nv">style</span><span class="o">&gt;</span><span class="p">.</span><span class="nv">header</span><span class="p">{</span><span class="nv">width</span><span class="p">:</span><span class="w"> </span><span class="m">100</span>%<span class="p">;</span><span class="w"> </span><span class="nv">max</span><span class="o">-</span><span class="nv">width</span><span class="p">:</span><span class="m">170</span><span class="na">mm</span><span class="p">;}</span><span class="w"> </span><span class="p">.</span><span class="nv">header</span><span class="w"> </span><span class="nv">th</span><span class="p">{</span><span class="nv">border</span><span class="p">:</span><span class="w"> </span><span class="nv">solid</span><span class="w"> </span><span class="m">1</span><span class="na">pt</span><span class="w"> </span><span class="nv">lightgray</span><span class="p">;</span><span class="w"> </span><span class="nv">text</span><span class="o">-</span><span class="nv">align</span><span class="p">:</span><span class="nv">left</span><span class="p">;</span><span class="w"> </span><span class="nv">font</span><span class="o">-</span><span class="nv">size</span><span class="p">:</span><span class="m">90</span>%<span class="p">;}</span><span class="w"> </span><span class="p">.</span><span class="nv">header</span><span class="w"> </span><span class="nv">th</span><span class="w"> </span><span class="nv">p</span><span class="p">{</span><span class="nv">line</span><span class="o">-</span><span class="nv">height</span><span class="p">:</span><span class="m">1</span><span class="na">em</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">.</span><span class="nv">logo</span><span class="p">{</span><span class="nv">width</span><span class="p">:</span><span class="m">80</span><span class="na">pt</span><span class="p">;</span><span class="w"> </span><span class="nv">height</span><span class="p">:</span><span class="m">17.6</span><span class="na">pt</span><span class="p">;</span><span class="w"> </span><span class="nv">float</span><span class="p">:</span><span class="nv">right</span><span class="p">;</span><span class="w"> </span><span class="nv">margin</span><span class="o">-</span><span class="nv">top</span><span class="p">:</span><span class="m">3</span><span class="na">pt</span><span class="p">;}</span><span class="w"> </span><span class="p">.</span><span class="nv">addr</span><span class="p">{</span><span class="nv">margin</span><span class="o">-</span><span class="nv">bottom</span><span class="p">:</span><span class="m">8</span><span class="na">pt</span><span class="p">;}</span><span class="w"> </span><span class="p">.</span><span class="nv">pr</span><span class="p">{</span><span class="nv">font</span><span class="o">-</span><span class="nv">size</span><span class="p">:</span><span class="m">130</span>%<span class="p">;}</span><span class="o">&lt;/</span><span class="nv">style</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">table</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"header"</span><span class="o">&gt;&lt;</span><span class="nv">thead</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">th</span><span class="w"> </span><span class="nv">rowspan</span><span class="o">=</span><span class="m">3</span><span class="o">&gt;&lt;</span><span class="nv">img</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"logo"</span><span class="w"> </span><span class="nv">src</span><span class="o">=</span><span class="cs">"https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg"</span><span class="w"> </span><span class="nv">alt</span><span class="o">=</span><span class="cs">"logo"</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">h4</span><span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="cs">"margin:0;"</span><span class="o">&gt;</span><span class="nv">My</span><span class="w"> </span><span class="nv">Company</span><span class="o">&lt;</span><span class="nv">sup</span><span class="o">&gt;</span>®<span class="o">&lt;/</span><span class="nv">sup</span><span class="o">&gt;&lt;/</span><span class="nv">h4</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">p</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"addr"</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="m">123</span><span class="w"> </span><span class="na">Street</span><span class="p">,</span><span class="w"> </span><span class="m">1234</span><span class="w"> </span><span class="na">City</span><span class="p">,</span><span class="w"> </span><span class="nv">tel</span><span class="p">.</span><span class="w"> </span><span class="o">+</span><span class="m">123</span><span class="w"> </span><span class="m">4567890</span><span class="o">&lt;</span><span class="nv">br</span><span class="o">/&gt;</span><span class="nv">email</span><span class="p">:</span> <span class="o">&lt;</span><span class="nv">a</span><span class="w"> </span><span class="nv">href</span><span class="o">=</span><span class="cs">"mailto:info@example.com"</span><span class="o">&gt;</span><span class="nv">info</span><span class="p">@</span><span class="nv">example</span><span class="p">.</span><span class="nv">com</span><span class="o">&lt;/</span><span class="nv">a</span><span class="o">&gt;&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;/</span><span class="nv">p</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">p</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Project</span><span class="p">:</span> <span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">b</span><span class="w"> </span><span class="nv">class</span><span class="o">=</span><span class="cs">"pr"</span><span class="o">&gt;</span><span class="m">24</span><span class="w"> </span><span class="na">Kensington</span><span class="w"> </span><span class="nv">Road</span><span class="w"> </span><span class="nv">Residential</span><span class="o">&lt;/</span><span class="nv">b</span><span class="o">&gt;&lt;/</span><span class="nv">p</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">p</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Client</span><span class="p">:</span> <span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Dream</span><span class="w"> </span><span class="nv">Home</span><span class="w"> </span><span class="nv">Development</span><span class="w"> </span><span class="nv">Ltd</span><span class="o">&lt;/</span><span class="nv">p</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Date</span><span class="p">:</span><span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">br</span><span class="o">/&gt;</span><span class="m">11</span><span class="o">/</span><span class="m">2024</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Page</span><span class="p">:</span><span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">br</span><span class="o">/&gt;&lt;/</span><span class="nv">th</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">tr</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Job</span><span class="w"> </span><span class="nv">No</span><span class="p">:</span><span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">br</span><span class="o">/&gt;</span><span class="m">1001</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Revision</span><span class="p">:</span><span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">br</span><span class="o">/&gt;</span><span class="m">0</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">tr</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Design</span><span class="w"> </span><span class="nv">by</span><span class="p">:</span><span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">br</span><span class="o">/&gt;</span><span class="nv">ABC</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="nv">th</span><span class="o">&gt;&lt;</span><span class="nv">small</span><span class="o">&gt;</span><span class="nv">Check</span><span class="w"> </span><span class="nv">by</span><span class="p">:</span><span class="o">&lt;/</span><span class="nv">small</span><span class="o">&gt;&lt;</span><span class="nv">br</span><span class="o">/&gt;</span><span class="nv">DEF</span><span class="o">&lt;/</span><span class="nv">th</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="nv">thead</span><span class="o">&gt;&lt;</span><span class="nv">tbody</span><span class="o">&gt;&lt;</span><span class="nv">tr</span><span class="o">&gt;&lt;</span><span class="nv">td</span><span class="w"> </span><span class="nv">colspan</span><span class="o">=</span><span class="cs">"4"</span><span class="w"> </span><span class="nv">style</span><span class="o">=</span><span class="cs">"padding-top:6pt;"</span><span class="o">&gt;</span>
+<span class="nv">Your</span><span class="w"> </span><span class="nv">worksheet</span><span class="w"> </span><span class="nv">content</span><span class="w"> </span><span class="nv">goes</span><span class="w"> </span><span class="nv">here</span><span class="p">.</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 <span class="k">#for</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="m">10</span>
 <span class="w">    </span><span class="c1">'Line - '</span><span class="nv">n</span>
 <span class="k">#loop</span>
-<span class="c1">'&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;</span>
+<span class="k">#</span><span class="nv">html</span>
+<span class="o">&lt;/</span><span class="nv">td</span><span class="o">&gt;&lt;/</span><span class="nv">tr</span><span class="o">&gt;&lt;/</span><span class="nv">tbody</span><span class="o">&gt;&lt;/</span><span class="nv">table</span><span class="o">&gt;</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
 </code></pre></div>
 
 </figure>
 <figure class="example-output">
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Builds a print-ready page header from a logo SVG and a small HTML table, the standard recipe for branded engineering reports. --> 
-<style>.header{width: 100%; max-width:170mm;} .header th{border: solid 1pt lightgray; text-align:left; font-size:90%;} .header th p{line-height:1em; } .logo{width:80pt; height:17.6pt; float:right; margin-top:3pt;} .addr{margin-bottom:8pt;} .pr{font-size:130%;}</style> 
-<table class="header"><thead> 
-<tr><th rowspan=3><img class="logo" src="https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg" alt="logo"> 
-<div class="calcpad-h4" style="margin:0;">My Company<sup>®</sup></div> 
-<p class="addr"><small>123 Street, 1234 City, tel. +123 4567890<br/>email: <a href="mailto:info@example.com">info@example.com</a></small></p> 
-<p><small>Project: </small><b class="pr">24 Kensington Road Residential</b></p> 
-<p><small>Client: </small>Dream Home Development Ltd</p> 
-</th> 
-<th><small>Date:</small><br/>11/2024</th> 
-<th><small>Page:</small><br/></th></tr><tr> 
-<th><small>Job No:</small><br/>1001</th> 
-<th><small>Revision:</small><br/>0</th></tr><tr> 
-<th><small>Design by:</small><br/>ABC</th> 
-<th><small>Check by:</small><br/>DEF</th></tr> 
-</thead><tbody><tr><td colspan="4" style="padding-top:6pt;"> 
-<p>Your worksheet content goes here. </p>
+<style>.header{width: 100%; max-width:170mm;} .header th{border: solid 1pt lightgray; text-align:left; font-size:90%;} .header th p{line-height:1em; } .logo{width:80pt; height:17.6pt; float:right; margin-top:3pt;} .addr{margin-bottom:8pt;} .pr{font-size:130%;}</style>
+<table class="header"><thead>
+<tr><th rowspan=3><img class="logo" src="https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg" alt="logo">
+<div class="calcpad-h4" style="margin:0;">My Company<sup>®</sup></div>
+<p class="addr"><small>123 Street, 1234 City, tel. +123 4567890<br/>email: <a href="mailto:info@example.com">info@example.com</a></small></p>
+<p><small>Project: </small><b class="pr">24 Kensington Road Residential</b></p>
+<p><small>Client: </small>Dream Home Development Ltd</p>
+</th>
+<th><small>Date:</small><br/>11/2024</th>
+<th><small>Page:</small><br/></th></tr><tr>
+<th><small>Job No:</small><br/>1001</th>
+<th><small>Revision:</small><br/>0</th></tr><tr>
+<th><small>Design by:</small><br/>ABC</th>
+<th><small>Check by:</small><br/>DEF</th></tr>
+</thead><tbody><tr><td colspan="4" style="padding-top:6pt;">
+Your worksheet content goes here.
 <p>Line -  <span class="eq"><var>n</var> = 1</span></p>
 <p>Line -  <span class="eq"><var>n</var> = 2</span></p>
 <p>Line -  <span class="eq"><var>n</var> = 3</span></p>
@@ -3272,81 +3286,76 @@
 <p>Line -  <span class="eq"><var>n</var> = 8</span></p>
 <p>Line -  <span class="eq"><var>n</var> = 9</span></p>
 <p>Line -  <span class="eq"><var>n</var> = 10</span></p>
-</td></tr></tbody></table> 
+</td></tr></tbody></table>
 </div>
 </figure>
 </div>
 
 <h2 id="markdown">Markdown<a class="headerlink" href="#markdown" title="Permanent link">&para;</a></h2>
-<p>Mixes Markdown headings, lists and tables with Calcpad math by toggling <code>#md on</code>, the building block for Markdown-driven reports.</p>
+<p>Mixes Markdown headings, lists and tables with Calcpad math using <code>#markdown</code> blocks and <code>#md on</code>, the building block for Markdown-driven reports.</p>
 <div class="example-grid">
 <figure>
 <figcaption>Code:</figcaption>
-<div class="highlight"><pre><span></span><code><span class="k">#md on</span>
-<span class="cs">"Markdown in CalcpadCE</span>
-<span class="c1">'---</span>
-<span class="c1">'### Heading 3</span>
-<span class="c1">'#### Heading 4</span>
-<span class="c1">'##### Heading 5</span>
-<span class="c1">'###### Heading 6</span>
+<div class="highlight"><pre><span></span><code><span class="cs">"Markdown in CalcpadCE</span>
+<span class="k">#</span><span class="nv">markdown</span>
+<span class="o">---</span>
+<span class="k">###</span><span class="w"> </span><span class="nv">Heading</span><span class="w"> </span><span class="m">3</span>
+<span class="k">####</span><span class="w"> </span><span class="nv">Heading</span><span class="w"> </span><span class="m">4</span>
+<span class="k">#####</span><span class="w"> </span><span class="nv">Heading</span><span class="w"> </span><span class="m">5</span>
+<span class="k">######</span><span class="w"> </span><span class="nv">Heading</span><span class="w"> </span><span class="m">6</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">markdown</span>
+<span class="k">#md on</span>
 <span class="c1">'A quote in comment can be escaped by entering ''another'' one</span>
-<span class="c1">'This text is **bold**, this is *italic* and this is ***bold-italic***.</span>
-<span class="c1">'You can also have ++underlined++, ~~deleted~~ and ==marked== text.</span>
-<span class="c1">'Adding ~sub~script and ^super^script is now easier than ever.</span>
-<span class="c1">'Code:</span>
-<span class="c1">'`c = a + b`</span>
-<span class="c1">'Image:</span>
-<span class="c1">'![CalcpadCE](https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg)</span>
-<span class="c1">'Links: &lt;https://www.markdownguide.org&gt;, [CalcpadCE website](https://calcpad-ce.org)</span>
-<span class="c1">'&gt; Blockquote</span>
-<span class="c1">'&gt;&gt; Next level</span>
+<span class="k">#md off</span>
+<span class="k">#</span><span class="nv">markdown</span>
+<span class="nv">This</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="o">**</span><span class="nv">bold</span><span class="o">**</span><span class="p">,</span><span class="w"> </span><span class="nv">this</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="o">*</span><span class="nv">italic</span><span class="o">*</span><span class="w"> </span><span class="nv">and</span><span class="w"> </span><span class="nv">this</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="o">***</span><span class="nv">bold</span><span class="o">-</span><span class="nv">italic</span><span class="o">***</span><span class="p">.</span>
+<span class="nv">You</span><span class="w"> </span><span class="nv">can</span><span class="w"> </span><span class="nv">also</span><span class="w"> </span><span class="nv">have</span><span class="w"> </span><span class="o">++</span><span class="nv">underlined</span><span class="o">++</span><span class="p">,</span><span class="w"> </span>~~<span class="nv">deleted</span>~~<span class="w"> </span><span class="nv">and</span><span class="w"> </span><span class="o">==</span><span class="nv">marked</span><span class="o">==</span><span class="w"> </span><span class="nv">text</span><span class="p">.</span>
+<span class="nv">Adding</span><span class="w"> </span>~<span class="nv">sub</span>~<span class="nv">script</span><span class="w"> </span><span class="nv">and</span><span class="w"> </span><span class="o">^</span><span class="nv">super</span><span class="o">^</span><span class="nv">script</span><span class="w"> </span><span class="nv">is</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="nv">easier</span><span class="w"> </span><span class="nv">than</span><span class="w"> </span><span class="nv">ever</span><span class="p">.</span>
+<span class="nv">Code</span><span class="p">:</span>
+`<span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span>`
+<span class="nv">Image</span><span class="p">:</span>
+<span class="o">!</span><span class="p">[</span><span class="nv">CalcpadCE</span><span class="p">](</span><span class="nv">https</span><span class="p">:</span><span class="o">//</span><span class="nv">raw</span><span class="p">.</span><span class="nv">githubusercontent</span><span class="p">.</span><span class="nv">com</span><span class="o">/</span><span class="nv">imartincei</span><span class="o">/</span><span class="nv">CalcpadCE</span><span class="o">/</span><span class="nv">refs</span><span class="o">/</span><span class="nv">heads</span><span class="o">/</span><span class="nv">main</span><span class="o">/</span><span class="nv">docs</span><span class="o">/</span><span class="nv">media</span><span class="o">/</span><span class="nv">logo</span><span class="p">.</span><span class="nv">svg</span><span class="p">)</span>
+<span class="nv">Links</span><span class="p">:</span><span class="w"> </span><span class="o">&lt;</span><span class="nv">https</span><span class="p">:</span><span class="o">//</span><span class="nv">www</span><span class="p">.</span><span class="nv">markdownguide</span><span class="p">.</span><span class="nv">org</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nv">CalcpadCE</span><span class="w"> </span><span class="nv">website</span><span class="p">](</span><span class="nv">https</span><span class="p">:</span><span class="o">//</span><span class="nv">calcpad</span><span class="o">-</span><span class="nv">ce</span><span class="p">.</span><span class="nv">org</span><span class="p">)</span>
+<span class="o">&gt;</span><span class="w"> </span><span class="nv">Blockquote</span>
+<span class="o">&gt;&gt;</span><span class="w"> </span><span class="nv">Next</span><span class="w"> </span><span class="nv">level</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">markdown</span>
 </code></pre></div>
 
 </figure>
 <figure class="example-output">
 <figcaption>Rendered Output:</figcaption>
-<div class="calcpad-output"><!-- Mixes Markdown headings, lists and tables with Calcpad math by toggling `#md on`, the building block for Markdown-driven reports. --> 
-<div class="calcpad-h1">Markdown in CalcpadCE</div>
-<p><hr />
-</p>
+<div class="calcpad-output"><!-- Mixes Markdown headings, lists and tables with Calcpad math using `#markdown` blocks and `#md on`, the building block for Markdown-driven reports. --> 
+<div class="calcpad-h1">Markdown in CalcpadCE </div>
+<hr />
 <div class="calcpad-h3">Heading 3</div>
-
 <div class="calcpad-h4">Heading 4</div>
-
 <div class="calcpad-h5">Heading 5</div>
-
 <div class="calcpad-h6">Heading 6</div>
-
 <p>A quote in comment can be escaped by entering 'another' one</p>
-<p>This text is <strong>bold</strong>, this is <em>italic</em> and this is <em><strong>bold-italic</strong></em>.</p>
-<p>You can also have <ins>underlined</ins>, <del>deleted</del> and <mark>marked</mark> text.</p>
-<p>Adding <sub>sub</sub>script and <sup>super</sup>script is now easier than ever.</p>
-<p>Code:</p>
-<p><code>c = a + b</code></p>
-<p>Image:</p>
-<p><img src="https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg" alt="CalcpadCE" /></p>
-<p>Links: <a href="https://www.markdownguide.org">https://www.markdownguide.org</a>, <a href="https://calcpad-ce.org">CalcpadCE website</a></p>
-<p><blockquote>
+<p>This text is <strong>bold</strong>, this is <em>italic</em> and this is <em><strong>bold-italic</strong></em>.
+You can also have <ins>underlined</ins>, <del>deleted</del> and ≡marked≡ text.
+Adding <sub>sub</sub>script and <sup>super</sup>script is now easier than ever.
+Code:
+<code>c = a + b</code>
+Image:
+<img src="https://raw.githubusercontent.com/imartincei/CalcpadCE/refs/heads/main/docs/media/logo.svg" alt="CalcpadCE" />
+Links: <a href="https://www.markdownguide.org">https://www.markdownguide.org</a>, <a href="https://calcpad-ce.org">CalcpadCE website</a></p>
+<blockquote>
 <p>Blockquote</p>
-</blockquote>
-</p>
-<p><blockquote>
 <blockquote>
 <p>Next level</p>
 </blockquote>
 </blockquote>
-</p>
 </div>
 </figure>
 </div>
 
 <h2 id="beam-design-with-markdown">Beam Design with Markdown<a class="headerlink" href="#beam-design-with-markdown" title="Permanent link">&para;</a></h2>
-<p>{"uiOverrides":{"b:1":"400"}}</p>
+<p>Full RC beam design check to <a href="https://en.wikipedia.org/wiki/Eurocode_2">Eurocode 2</a>, authored entirely in Markdown mode with page breaks for a print-ready report.</p>
 <div class="example-grid">
 <figure>
 <figcaption>Code:</figcaption>
-<div class="highlight"><pre><span></span><code><span class="c1">'&lt;!-- Full RC beam design check to [Eurocode 2](https://en.wikipedia.org/wiki/Eurocode_2), authored entirely in Markdown mode with page breaks for a print-ready report. --&gt;</span>
-<span class="k">#def</span><span class="w"> </span><span class="nv">page_break$</span><span class="w"> </span><span class="o">=</span> '&lt;p style="break-after:page;"&gt;&lt;/p&gt;
+<div class="highlight"><pre><span></span><code><span class="k">#def</span><span class="w"> </span><span class="nv">page_break$</span><span class="w"> </span><span class="o">=</span> '&lt;p style="break-after:page;"&gt;&lt;/p&gt;
 <span class="k">#md on</span>
 <span class="c1">'## RC Beam Design to Eurocode 2</span>
 <span class="c1">'---</span>
@@ -3356,10 +3365,10 @@
 <span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Cross section dimensions: height -'</span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">700</span><span class="na">mm</span><span class="w"> </span>_
 <span class="c1">', width -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">250</span><span class="na">mm</span>
 <span class="c1">'#### Loads</span>
-<span class="c1">'Uniformly distributed load -'</span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">12</span><span class="na">kN</span><span class="o">÷</span><span class="nv">m</span><span class="c1">'(total, factored)</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Uniformly distributed load (total, factored) -'</span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">12</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
 <span class="c1">'#### Materials</span>
 <span class="c1">'##### Concrete</span>
-<span class="c1">'Characteristic compressive cylinder strength -'</span><span class="nv">f_ck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">20</span><span class="na">MPa</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Characteristic compressive cylinder strength -'</span><span class="nv">f_ck</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">20</span><span class="na">MPa</span>
 <span class="c1">'Partial safety factor for concrete -'</span><span class="nv">γ_c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.5</span><span class="c1">','</span><span class="nv">α_cc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.85</span>
 <span class="c1">'Design compressive cylinder strength -'</span><span class="nv">f_cd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">α_cc</span><span class="o">*</span><span class="nv">f_ck</span><span class="o">/</span><span class="nv">γ_c</span>
 <span class="c1">'Factor for effective compression zone depth -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.8</span>
@@ -3368,13 +3377,13 @@
 <span class="c1">'Mean value of axial tensile strength -'</span><span class="nv">f_ctm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.30</span><span class="o">*</span><span class="nv">f_ck</span><span class="o">^</span><span class="p">(</span><span class="m">2</span><span class="o">÷</span><span class="m">3</span><span class="p">)</span><span class="o">*</span><span class="nv">MPa</span><span class="o">^</span><span class="p">(</span><span class="m">1</span><span class="o">÷</span><span class="m">3</span><span class="p">)|</span><span class="nv">MPa</span>
 <span class="c1">'##### Steel</span>
 <span class="c1">'&lt;p&gt;&lt;ins&gt;Longitudinal reinforcement&lt;/ins&gt;&lt;/p&gt;</span>
-<span class="c1">'Characteristic yield strength -'</span><span class="nv">f_yk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">MPa</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Characteristic yield strength -'</span><span class="nv">f_yk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">MPa</span>
 <span class="c1">'Partial safety factor for steel -'</span><span class="nv">γ_s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.15</span>
 <span class="c1">'Design yield strength -'</span><span class="nv">f_yd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">f_yk</span><span class="o">/</span><span class="nv">γ_s</span>
-<span class="c1">'Modulus of elasticity -'</span><span class="nv">E_s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">200000</span><span class="na">MPa</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Modulus of elasticity -'</span><span class="nv">E_s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">200000</span><span class="na">MPa</span>
 <span class="nv">page_break</span>$
 <span class="w"> </span><span class="c1">'++Shear reinforcement++</span>
-<span class="c1">'Characteristic yield strength -'</span><span class="nv">f_ywk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">MPa</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Characteristic yield strength -'</span><span class="nv">f_ywk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">MPa</span>
 <span class="c1">'Design yield strength -'</span><span class="nv">f_ywd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">f_yk</span><span class="o">/</span><span class="nv">γ_s</span>
 <span class="c1">'### Results</span>
 <span class="c1">'#### Internal forces</span>
@@ -3388,8 +3397,8 @@
 <span class="c1">'Design bending moment -'</span><span class="nv">M_Ed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">q</span><span class="o">*</span><span class="nv">L</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="m">8</span>
 <span class="nv">page_break</span>$
 <span class="c1">'### Bending design</span>
-<span class="c1">'Concrete cover to the center of reinforcement -'</span><span class="nv">d_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">50</span><span class="na">mm</span>
-<span class="c1">'Effective cross section depth -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">d_1</span><span class="c1">'cm</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Concrete cover to the center of reinforcement -'</span><span class="nv">d_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">50</span><span class="na">mm</span>
+<span class="c1">'Effective cross section depth -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">d_1</span>
 <span class="c1">'Relative design bending moment -'</span><span class="nv">m_Ed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">M_Ed</span><span class="o">/</span><span class="p">(</span><span class="nv">b</span><span class="o">*</span><span class="nv">d</span><span class="o">^</span><span class="m">2</span><span class="o">*</span><span class="nv">η</span><span class="o">*</span><span class="nv">f_cd</span><span class="p">)</span>
 <span class="c1">'Compressive zone depth -'</span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="o">/</span><span class="nv">λ</span><span class="o">*</span><span class="p">(</span><span class="m">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">sqr</span><span class="p">(</span><span class="m">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="m">2</span><span class="o">*</span><span class="nv">m_Ed</span><span class="p">))</span>
 <span class="c1">'Relative compression zone depth -'</span><span class="nv">ξ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x</span><span class="o">/</span><span class="nv">d</span>
@@ -3401,7 +3410,7 @@
 <span class="nv">ξ</span><span class="c1">'≤'</span><span class="nv">ξ_lim</span><span class="c1">'- Compressive reinforcement is **NOT** required.</span>
 <span class="c1">'Lever arm of internal forces -'</span><span class="nv">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="m">0.5</span><span class="o">*</span><span class="nv">λ</span><span class="o">*</span><span class="nv">x</span>
 <span class="c1">'Required main reinforcement -'</span><span class="nv">A_sL,rq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">M_Ed</span><span class="o">/</span><span class="p">(</span><span class="nv">z</span><span class="o">*</span><span class="nv">f_yd</span><span class="p">)|</span><span class="nv">mm</span><span class="o">^</span><span class="m">2</span>
-<span class="c1">'Selected'</span><span class="nv">n_b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="c1">'bars with size'</span><span class="nv">Ø_L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">20</span><span class="na">mm</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Selected'</span><span class="nv">n_b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="c1">'bars with size'</span><span class="nv">Ø_L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">20</span><span class="na">mm</span>
 <span class="c1">'Provided main reinforcement'</span><span class="nv">A_sL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">n_b</span><span class="o">*</span><span class="nv">π</span><span class="o">*</span><span class="nv">Ø_L</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="m">4</span>
 <span class="c1">'Reinforcement ratio -'</span><span class="nv">ρ_L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">A_sL</span><span class="o">/</span><span class="p">(</span><span class="nv">b</span><span class="o">*</span><span class="nv">d</span><span class="p">)</span>
 <span class="c1">'Minimum reinforcement ratio</span>
@@ -3419,20 +3428,20 @@
 <span class="c1">'Design check:</span>
 <span class="nv">V_Ed</span><span class="c1">'≤'</span><span class="nv">V_Rd_c</span><span class="c1">'. Shear reinforcement is **NOT** required by calculations!</span>
 <span class="c1">'Nominal reinforcement will be provided as follows:</span>
-<span class="c1">'Shear links with'</span><span class="nv">n_w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="c1">'legs and diameter -'</span><span class="nv">d_w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">mm</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Shear links with'</span><span class="nv">n_w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="c1">'legs and diameter -'</span><span class="nv">d_w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">mm</span>
 <span class="c1">'Area of one leg -'</span><span class="nv">A_sw1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="p">(</span><span class="nv">d_w</span><span class="o">/</span><span class="m">2</span><span class="p">)</span><span class="o">^</span><span class="m">2</span>
 <span class="c1">'Maximum stirrup spacing -'</span><span class="nv">s_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">min</span><span class="p">(</span><span class="m">0.75</span><span class="o">*</span><span class="nv">d</span><span class="p">;</span><span class="w"> </span><span class="m">300</span><span class="na">mm</span><span class="p">)</span>
 <span class="c1">'Provided stirrup spacing -'</span><span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">s_max</span>
 <span class="c1">'Provided shear reinforcement area -'</span><span class="nv">A_sw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">n_w</span><span class="o">*</span><span class="nv">A_sw1</span><span class="o">*</span><span class="p">(</span><span class="m">1</span><span class="na">m</span><span class="o">/</span><span class="nv">s</span><span class="p">)</span><span class="c1">'/m</span>
 <span class="c1">'Reinforcement ratio -'</span><span class="nv">ρ_w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">A_sw</span><span class="o">/</span><span class="p">(</span><span class="nv">s</span><span class="o">*</span><span class="nv">b</span><span class="p">)</span>
 <span class="nv">ρ_w,min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">0.08</span><span class="o">*</span><span class="nb">sqr</span><span class="p">(</span><span class="nv">f_ck</span><span class="p">)</span><span class="o">/</span><span class="nv">f_yk</span><span class="p">)</span><span class="o">*</span><span class="nv">MPa</span><span class="o">^</span><span class="p">(</span><span class="m">1</span><span class="o">÷</span><span class="m">2</span><span class="p">)</span><span class="c1">'&lt;'</span><span class="nv">ρ_w</span>
+<span class="c1">'&lt;!--{"uiOverrides":{"b:1":"400"}}--&gt;</span>
 </code></pre></div>
 
 </figure>
 <figure class="example-output">
 <figcaption>Rendered Output:</figcaption>
-<div class="calcpad-output"><!--{"uiOverrides":{"b:1":"400"}}--> 
-<!-- Full RC beam design check to [Eurocode 2](https://en.wikipedia.org/wiki/Eurocode_2), authored entirely in Markdown mode with page breaks for a print-ready report. --> 
+<div class="calcpad-output"><!-- Full RC beam design check to [Eurocode 2](https://en.wikipedia.org/wiki/Eurocode_2), authored entirely in Markdown mode with page breaks for a print-ready report. --> 
 <div class="calcpad-h2">RC Beam Design to Eurocode 2</div>
 
 <p><hr />
@@ -3445,7 +3454,7 @@
 <p>Cross section dimensions: height - <span class="eq"><var>h</var> = 700 <i>mm</i></span> , width - <span class="eq"><var>b</var> = 250 <i>mm</i></span></p>
 <div class="calcpad-h4">Loads</div>
 
-<p>Uniformly distributed load - <span class="eq"><var>q</var> = 12 <i>kN</i><i class="unit"> ∕ </i><i>m</i></span> (total, factored) </p>
+<p>Uniformly distributed load (total, factored) - <span class="eq"><var>q</var> = 12 <span class="dvc"><i>kN</i><span class="dvl"></span><i>m</i></span></span></p>
 <div class="calcpad-h4">Materials</div>
 
 <div class="calcpad-h5">Concrete</div>
@@ -3486,7 +3495,7 @@
 <div class="calcpad-h3">Bending design</div>
 
 <p>Concrete cover to the center of reinforcement - <span class="eq"><var>d</var><sub>1</sub> = 50 <i>mm</i></span></p>
-<p>Effective cross section depth - <span class="eq"><var>d</var> = <var>h</var> − <var>d</var><sub>1</sub> = 700 <i>mm</i> − 50 <i>mm</i> = 650 <i>mm</i></span> cm </p>
+<p>Effective cross section depth - <span class="eq"><var>d</var> = <var>h</var> − <var>d</var><sub>1</sub> = 700 <i>mm</i> − 50 <i>mm</i> = 650 <i>mm</i></span></p>
 <p>Relative design bending moment - <span class="eq"><var>m</var><sub>Ed</sub> = <span class="dvc"><var>M</var><sub>Ed</sub><span class="dvl"></span><var>b</var> · <var>d</var><sup>2</sup> · <var>η</var> · <var>f</var><sub>cd</sub></span> = <span class="dvc">150 <i>kNm</i><span class="dvl"></span>250 <i>mm</i> ·  ( 650 <i>mm</i> ) <sup>2</sup> · 1 · 11.33 <i>MPa</i></span> = 0.125</span></p>
 <p>Compressive zone depth - <span class="eq"><var>x</var> = <span class="dvc"><var>d</var><span class="dvl"></span><var>λ</var></span> ·  ( 1 − &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;1 − 2 · <var>m</var><sub>Ed</sub></span> )  = <span class="dvc">650 <i>mm</i><span class="dvl"></span>0.8</span> ·  ( 1 − &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;1 − 2 · 0.125</span> )  = 109.14 <i>mm</i></span></p>
 <p>Relative compression zone depth - <span class="eq"><var>ξ</var> = <span class="dvc"><var>x</var><span class="dvl"></span><var>d</var></span> = <span class="dvc">109.14 <i>mm</i><span class="dvl"></span>650 <i>mm</i></span> = 0.168</span></p>
@@ -3525,6 +3534,8 @@
 <p>Provided shear reinforcement area - <span class="eq"><var>A</var><sub>sw</sub> = <var>n</var><sub>w</sub> · <var>A</var><sub>sw1</sub> · <span class="dvc">1 <i>m</i><span class="dvl"></span><var>s</var></span> = 2 · 28.27 <i>mm</i><sup class="unit">2</sup> · <span class="dvc">1 <i>m</i><span class="dvl"></span>300 <i>mm</i></span> = 188.5 <i>mm</i><sup class="unit">2</sup></span> /m </p>
 <p>Reinforcement ratio - <span class="eq"><var>ρ</var><sub>w</sub> = <span class="dvc"><var>A</var><sub>sw</sub><span class="dvl"></span><var>s</var> · <var>b</var></span> = <span class="dvc">188.5 <i>mm</i><sup class="unit">2</sup><span class="dvl"></span>300 <i>mm</i> · 250 <i>mm</i></span> = 0.00251</span></p>
 <p><span class="eq"><var>ρ</var><sub>w,min</sub> = <span class="dvc">0.08 · &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;<var>f</var><sub>ck</sub></span><span class="dvl"></span><var>f</var><sub>yk</sub></span> · <i>MPa</i><sup class="unit">1<em> / </em>2</sup> = <span class="dvc">0.08 · &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;20 <i>MPa</i></span><span class="dvl"></span>500 <i>MPa</i></span> · <i>MPa</i><sup class="unit">1<em> / </em>2</sup> = 0.000716</span> &lt; <span class="eq"><var>ρ</var><sub>w</sub> = 0.00251</span></p>
+<!--{"uiOverrides":{"b:1":"400"}}-->
+
 </div>
 </figure>
 </div>

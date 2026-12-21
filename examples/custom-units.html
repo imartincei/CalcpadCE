@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../stylesheets/calcpad-output.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3030,8 +3030,8 @@
 <span class="m">20</span><span class="na">EUR</span><span class="p">|</span><span class="nv">BGN</span>
 <span class="m">30</span><span class="na">EUR</span><span class="p">|</span><span class="nv">USD</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Usage&lt;/b&gt;&lt;/p&gt;</span>
-<span class="c1">'Unit price - '</span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">15</span><span class="na">USD</span><span class="o">/</span><span class="nv">m</span>
-<span class="c1">'Order length -'</span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">100</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Unit price -'</span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">15</span><span class="na">USD</span><span class="o">/</span><span class="nv">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Order length -'</span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">100</span><span class="na">m</span>
 <span class="c1">'Total price in USD -'</span><span class="nv">P</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">p</span><span class="o">*</span><span class="nv">L</span><span class="p">|</span><span class="nv">USD</span>
 <span class="c1">'Total price in EUR -'</span><span class="nv">P</span><span class="p">|</span><span class="nv">EUR</span>
 </code></pre></div>
@@ -3049,7 +3049,7 @@
 <p><span class="eq">20 <i>EUR</i> = 39.12 <i>BGN</i></span></p>
 <p><span class="eq">30 <i>EUR</i> = 32.61 <i>USD</i></span></p>
 <p><b>Usage</b></p> 
-<p>Unit price -  <span class="eq"><var>p</var> = 15 <span class="dvc"><i>USD</i><span class="dvl"></span><i>m</i></span></span></p>
+<p>Unit price - <span class="eq"><var>p</var> = 15 <span class="dvc"><i>USD</i><span class="dvl"></span><i>m</i></span></span></p>
 <p>Order length - <span class="eq"><var>L</var> = 100 <i>m</i></span></p>
 <p>Total price in USD - <span class="eq"><var>P</var> = <var>p</var> · <var>L</var> = 15 <i>USD</i><i class="unit"> ∕ </i><i>m</i> · 100 <i>m</i> = 1500 <i>USD</i></span></p>
 <p>Total price in EUR - <span class="eq"><var>P</var> = 1380 <i>EUR</i></span></p>
@@ -3076,7 +3076,7 @@
 <span class="nv">MiB</span><span class="p">|</span><span class="nv">byte</span>
 <span class="nv">TiB</span><span class="p">|</span><span class="nv">byte</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Usage&lt;/b&gt;&lt;/p&gt;</span>
-<span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10000000</span><span class="na">byte</span><span class="o">/</span><span class="nv">s</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Data rate -'</span><span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10000000</span><span class="na">byte</span><span class="o">/</span><span class="nv">s</span>
 <span class="nv">v</span><span class="p">|</span><span class="nv">TiB</span><span class="o">/</span><span class="nv">h</span>
 </code></pre></div>
 
@@ -3098,7 +3098,7 @@
 <p><span class="eq"><i>MiB</i> = 1048576 <i>byte</i></span></p>
 <p><span class="eq"><i>TiB</i> = 1073741824 <i>byte</i></span></p>
 <p><b>Usage</b></p> 
-<p><span class="eq"><var>v</var> = 10000000 <span class="dvc"><i>byte</i><span class="dvl"></span><i>s</i></span></span></p>
+<p>Data rate - <span class="eq"><var>v</var> = 10000000 <span class="dvc"><i>byte</i><span class="dvl"></span><i>s</i></span></span></p>
 <p><span class="eq"><var>v</var> = 33.53 <i>TiB</i><i class="unit"> ∕ </i><i>h</i></span></p>
 </div>
 </figure>

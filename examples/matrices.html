@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../stylesheets/calcpad-output.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5063,7 +5063,8 @@ The tour closes with <a href="#matrix-operators">matrix and matrix–vector oper
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;h4&gt;Matrix-matrix&lt;/h4&gt;</span>
-<span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">|</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">5</span><span class="p">]</span><span class="c1">', '</span><span class="nv">B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">11</span><span class="p">;</span><span class="w"> </span><span class="m">10</span><span class="p">;</span><span class="w"> </span><span class="m">9</span><span class="p">|</span><span class="m">8</span><span class="p">;</span><span class="w"> </span><span class="m">7</span><span class="p">;</span><span class="w"> </span><span class="m">6</span><span class="p">]</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"columnHeaders"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"1"</span><span class="p">,</span><span class="w"> </span><span class="cs">"2"</span><span class="p">,</span><span class="w"> </span><span class="cs">"3"</span><span class="p">]}</span><span class="w"> </span><span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">|</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">5</span><span class="p">]</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"columnHeaders"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"1"</span><span class="p">,</span><span class="w"> </span><span class="cs">"2"</span><span class="p">,</span><span class="w"> </span><span class="cs">"3"</span><span class="p">]}</span><span class="w"> </span><span class="nv">B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">11</span><span class="p">;</span><span class="w"> </span><span class="m">10</span><span class="p">;</span><span class="w"> </span><span class="m">9</span><span class="p">|</span><span class="m">8</span><span class="p">;</span><span class="w"> </span><span class="m">7</span><span class="p">;</span><span class="w"> </span><span class="m">6</span><span class="p">]</span>
 <span class="c1">'Arithmetic:</span>
 <span class="nv">A</span><span class="o">!</span><span class="c1">'- factorial</span>
 <span class="nv">A</span><span class="o">^</span><span class="nv">B</span><span class="c1">'- exponentiation</span>
@@ -5197,7 +5198,8 @@ The tour closes with <a href="#matrix-operators">matrix and matrix–vector oper
 <span class="tr"><span class="td"></span><span class="td">0</span><span class="td">1</span><span class="td">2</span><span class="td"></span></span>
 <span class="tr"><span class="td"></span><span class="td">3</span><span class="td">4</span><span class="td">5</span><span class="td"></span></span>
 </span>
-</span> ,  <span class="eq"><b><var>B</var></b> = <span class="b0">[</span>11; 10; 9 <span class="b0">|</span> 8; 7; 6<span class="b0">]</span> = <span class="matrix">
+</span></p>
+<p><span class="eq"><b><var>B</var></b> = <span class="b0">[</span>11; 10; 9 <span class="b0">|</span> 8; 7; 6<span class="b0">]</span> = <span class="matrix">
 <span class="tr"><span class="td"></span><span class="td">11</span><span class="td">10</span><span class="td">9</span><span class="td"></span></span>
 <span class="tr"><span class="td"></span><span class="td">8</span><span class="td">7</span><span class="td">6</span><span class="td"></span></span>
 </span>

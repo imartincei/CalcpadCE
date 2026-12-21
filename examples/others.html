@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../stylesheets/calcpad-output.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3150,35 +3150,23 @@
 <a href="#bitwise-operations">Bitwise Operations</a> builds binary, octal and hexadecimal converters from custom multiline functions, and <a href="#collatz-check">Collatz Check</a> verifies the <a href="https://en.wikipedia.org/wiki/Collatz_conjecture">3n + 1 conjecture</a> over a user-chosen range using both inline and recursive loops.
 <a href="#functions-of-multiple-parameters">Functions of Multiple Parameters</a> showcases the variadic <code>min</code>, <code>max</code>, <code>gcd</code> and <code>lcm</code> helpers, <a href="#himmelblau-function">Himmelblau Function</a> plots the four-minimum <a href="https://en.wikipedia.org/wiki/Himmelblau%27s_function">Himmelblau test surface</a> used in optimisation benchmarks, and <a href="#html-ui">HTML UI</a> wires raw HTML form controls into a worksheet to drive a parametric cross-section design.</p>
 <h2 id="html-ui">HTML UI<a class="headerlink" href="#html-ui" title="Permanent link">&para;</a></h2>
-<p>Wires raw HTML <span class="arithmatex">\(select\)</span> and input controls into a worksheet to drive a parametric cross-section design, demonstrating Calcpad form-based UI.
-Copy the code into the Desktop application to modify the input values.</p>
+<p>Wires #UI drop-down, radio and checkbox controls into a worksheet to drive a parametric cross-section design.</p>
 <div class="example-grid">
 <figure>
 <figcaption>Code:</figcaption>
-<div class="highlight"><pre><span></span><code><span class="c1">'Cross section: &lt;select name="section"&gt;</span>
-<span class="c1">'&lt;option value="100;150"&gt;RHS 100x150&lt;/option&gt;</span>
-<span class="c1">'&lt;option value="150;200"&gt;RHS 150x200&lt;/option&gt;</span>
-<span class="c1">'&lt;option value="200;250"&gt;RHS 200x250&lt;/option&gt;</span>
-<span class="c1">'&lt;/select&gt;</span>
-<span class="c1">'&lt;p id="section"&gt; Dimensions:'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">100</span><span class="p">}</span><span class="nv">mm</span><span class="c1">','</span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">150</span><span class="p">}</span><span class="nv">mm</span><span class="c1">'&lt;/p&gt;</span>
-
-<span class="c1">'&lt;p&gt;Steel grade:</span>
-<span class="c1">'&lt;input name="steel" type="radio" id="S235" value="235" &gt;</span>
-<span class="c1">'&lt;label for="S235"&gt;S235&lt;/label&gt;</span>
-<span class="c1">'&lt;input name="steel" type="radio" id="S275" value="275" &gt;</span>
-<span class="c1">'&lt;label for="S275"&gt;S275&lt;/label&gt;</span>
-<span class="c1">'&lt;input name="steel" type="radio" id="S355" value="355" &gt;</span>
-<span class="c1">'&lt;label for="S355"&gt;S355&lt;/label&gt;&lt;/p&gt;</span>
-<span class="c1">'&lt;p id="steel" style="display:none;"&gt;'</span><span class="nv">f_y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">235</span><span class="p">}</span><span class="nv">MPa</span><span class="c1">'&lt;/p&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"type"</span><span class="p">:</span><span class="w"> </span><span class="cs">"dropdown"</span><span class="p">,</span><span class="w"> </span><span class="cs">"keys"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"RHS 100x150"</span><span class="p">,</span><span class="w"> </span><span class="cs">"RHS 150x200"</span><span class="p">,</span><span class="w"> </span><span class="cs">"RHS 200x250"</span><span class="p">],</span><span class="w"> </span><span class="cs">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"1"</span><span class="p">,</span><span class="w"> </span><span class="cs">"2"</span><span class="p">,</span><span class="w"> </span><span class="cs">"3"</span><span class="p">]}</span><span class="w"> </span><span class="c1">'Cross section -'</span><span class="nv">sec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="k">#hide</span>
+<span class="nv">b_p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">100</span><span class="na">mm</span><span class="p">;</span><span class="w"> </span><span class="m">150</span><span class="na">mm</span><span class="p">;</span><span class="w"> </span><span class="m">200</span><span class="na">mm</span><span class="p">]</span>
+<span class="nv">h_p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">150</span><span class="na">mm</span><span class="p">;</span><span class="w"> </span><span class="m">200</span><span class="na">mm</span><span class="p">;</span><span class="w"> </span><span class="m">250</span><span class="na">mm</span><span class="p">]</span>
+<span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">b_p</span><span class="p">.(</span><span class="nv">sec</span><span class="p">)</span>
+<span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">h_p</span><span class="p">.(</span><span class="nv">sec</span><span class="p">)</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
+<span class="c1">'Dimensions:'</span><span class="nv">b</span><span class="c1">', '</span><span class="nv">h</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"type"</span><span class="p">:</span><span class="w"> </span><span class="cs">"radio"</span><span class="p">,</span><span class="w"> </span><span class="cs">"keys"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"S235"</span><span class="p">,</span><span class="w"> </span><span class="cs">"S275"</span><span class="p">,</span><span class="w"> </span><span class="cs">"S355"</span><span class="p">],</span><span class="w"> </span><span class="cs">"values"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="cs">"235MPa"</span><span class="p">,</span><span class="w"> </span><span class="cs">"275MPa"</span><span class="p">,</span><span class="w"> </span><span class="cs">"355MPa"</span><span class="p">]}</span><span class="w"> </span><span class="c1">'Steel grade -'</span><span class="nv">f_y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">235</span><span class="na">MPa</span>
 <span class="c1">'Steel yield strength:'</span><span class="nv">f_y</span>
-
 <span class="c1">'Additional options:</span>
-<span class="c1">'&lt;p&gt;&lt;input name="Rolled" type="checkbox" id="roll" value="1"&gt;</span>
-<span class="c1">'&lt;label for="roll"&gt;Hot rolled&lt;/label&gt;&lt;/p&gt;</span>
-<span class="c1">'&lt;p id="Rolled" style="display:none;"&gt;'</span><span class="nv">Rolled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span><span class="c1">'&lt;/p&gt;</span>
-<span class="c1">'&lt;p&gt;&lt;input name="Zn" type="checkbox" id="zink" value="1" &gt;</span>
-<span class="c1">'&lt;label for="Zn"&gt;Zink plated&lt;/label&gt;&lt;/p&gt;</span>
-<span class="c1">'&lt;p id="Zn" style="display:none;"&gt;'</span><span class="nv">Zinc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span><span class="c1">'&lt;/p&gt;</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"type"</span><span class="p">:</span><span class="w"> </span><span class="cs">"checkbox"</span><span class="p">}</span><span class="w"> </span><span class="c1">'Hot rolled -'</span><span class="nv">Rolled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"type"</span><span class="p">:</span><span class="w"> </span><span class="cs">"checkbox"</span><span class="p">}</span><span class="w"> </span><span class="c1">'Zinc plated -'</span><span class="nv">Zinc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
 <span class="c1">'Values:</span>
 <span class="nv">Rolled</span>
 <span class="nv">Zinc</span>
@@ -3187,32 +3175,14 @@ Copy the code into the Desktop application to modify the input values.</p>
 </figure>
 <figure class="example-output">
 <figcaption>Rendered Output:</figcaption>
-<div class="calcpad-output"><!-- Wires raw HTML $select$ and input controls into a worksheet to drive a parametric cross-section design, demonstrating Calcpad form-based UI. 
-<p>Copy the code into the Desktop application to modify the input values. --> </p>
-<p>Cross section: <select name="section"> </p>
-<option value="100;150">RHS 100x150</option> 
-<option value="150;200">RHS 150x200</option> 
-<option value="200;250">RHS 200x250</option> 
-</select> 
-<p id="section"> Dimensions: <span class="eq"><var>b</var> = <u class="input-8">100</u>  <i>mm</i></span> , <span class="eq"><var>h</var> = <u class="input-8">150</u>  <i>mm</i></span> </p> 
-<p>&nbsp;</p>
-<p>Steel grade: 
-<input name="steel" type="radio" id="S235" value="235" > 
-<label for="S235">S235</label> 
-<input name="steel" type="radio" id="S275" value="275" > 
-<label for="S275">S275</label> 
-<input name="steel" type="radio" id="S355" value="355" > 
-<label for="S355">S355</label></p> 
-<p id="steel" style="display:none;"> <span class="eq"><var>f</var><sub>y</sub> = <u class="input-17">235</u>  <i>MPa</i></span> </p> 
+<div class="calcpad-output"><!-- Wires #UI drop-down, radio and checkbox controls into a worksheet to drive a parametric cross-section design. --> 
+<p>Cross section - <span class="eq"><var>sec</var> = 1</span></p>
+<p>Dimensions: <span class="eq"><var>b</var> = 100 <i>mm</i></span> ,  <span class="eq"><var>h</var> = 150 <i>mm</i></span></p>
+<p>Steel grade - <span class="eq"><var>f</var><sub>y</sub> = 235 <i>MPa</i></span></p>
 <p>Steel yield strength: <span class="eq"><var>f</var><sub>y</sub> = 235 <i>MPa</i></span></p>
-<p>&nbsp;</p>
 <p>Additional options: </p>
-<p><input name="Rolled" type="checkbox" id="roll" value="1"> 
-<label for="roll">Hot rolled</label></p> 
-<p id="Rolled" style="display:none;"> <span class="eq"><var>Rolled</var> = <u class="input-23">1</u> </span> </p> 
-<p><input name="Zn" type="checkbox" id="zink" value="1" > 
-<label for="Zn">Zink plated</label></p> 
-<p id="Zn" style="display:none;"> <span class="eq"><var>Zinc</var> = <u class="input-26">1</u> </span> </p> 
+<p>Hot rolled - <span class="eq"><var>Rolled</var> = 1</span></p>
+<p>Zinc plated - <span class="eq"><var>Zinc</var> = 1</span></p>
 <p>Values: </p>
 <p><span class="eq"><var>Rolled</var> = 1</span></p>
 <p><span class="eq"><var>Zinc</var> = 1</span></p>
@@ -3229,8 +3199,9 @@ Copy the code into the Desktop application to modify the input values.</p>
 <span class="c1">'&lt;p&gt;For more information see &lt;a href="https://en.wikipedia.org/wiki/Collatz_conjecture"&gt;https://en.wikipedia.org/wiki/Collatz_conjecture&lt;/a&gt;&lt;/p&gt;</span>
 <span class="c1">'&lt;h4&gt;Check by inline loop&lt;/h4&gt;</span>
 <span class="c1">'Function -'</span><span class="nv">CollatzCheck</span><span class="p">(</span><span class="nv">k</span><span class="p">;</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">$Repeat</span><span class="p">{</span><span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">switch</span><span class="p">(</span><span class="nv">k</span><span class="w"> </span><span class="o">≡</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nv">k</span><span class="o">⦼</span><span class="m">2</span><span class="w"> </span><span class="o">≡</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="nv">k</span><span class="o">/</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="o">*</span><span class="nv">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">n</span><span class="p">}</span>
-<span class="c1">'Number to check -'</span><span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">27</span>
-<span class="c1">'Maximum number of steps -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10000</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Number to check -'</span><span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">27</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Maximum number of steps -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10000</span>
+<span class="k">#pause</span>
 <span class="c1">'Check -'</span><span class="nv">CollatzCheck</span><span class="p">(</span><span class="nv">k</span><span class="p">;</span><span class="w"> </span><span class="nv">n</span><span class="p">)</span>
 <span class="c1">'&lt;h4&gt;Check by block loop&lt;/h4&gt;</span>
 <span class="k">#def</span><span class="w"> </span><span class="nv">Collatz_Check</span>$<span class="p">(</span><span class="nv">k</span>$<span class="p">;</span><span class="w"> </span><span class="nv">n</span>$<span class="p">)</span>
@@ -3427,9 +3398,10 @@ circle.Series1 {fill:Tomato;}
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="nv">f</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">*</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span><span class="o">*</span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">c</span><span class="c1">'= 0</span>
 <span class="c1">'Coefficients:</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">3</span><span class="p">}</span><span class="c1">','</span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="o">-</span><span class="m">5</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="c1">','</span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">5</span>
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">360</span><span class="c1">''</span><span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">200</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="k">#post</span>
 <span class="k">#if</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">≡</span><span class="w"> </span><span class="m">0</span>
 <span class="w">    </span><span class="c1">'The coefficient &lt;i&gt;a&lt;/i&gt; is equal to zero. The equation is linear.</span>
@@ -3446,7 +3418,7 @@ circle.Series1 {fill:Tomato;}
 <span class="w">        </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="nv">x_2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">x_1</span><span class="p">)</span><span class="o">/</span><span class="m">4</span>
 <span class="w">        </span><span class="nv">x_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">min</span><span class="p">(</span><span class="nv">x_1</span><span class="p">;</span><span class="w"> </span><span class="nv">x_2</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">d</span>
 <span class="w">        </span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="nv">x_1</span><span class="p">;</span><span class="w"> </span><span class="nv">x_2</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">d</span>
-<span class="w">        </span><span class="k">#post</span>
+<span class="w">        </span><span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="w">        </span><span class="nd">$Plot</span><span class="p">{</span><span class="nv">f</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">x_1</span><span class="p">|</span><span class="m">0</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">x_2</span><span class="p">|</span><span class="m">0</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x_min</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">x_max</span><span class="p">}</span>
 <span class="w">    </span><span class="k">#else</span>
 <span class="w">        </span><span class="c1">'The discriminant is less than zero. There are no real roots.</span>
@@ -3454,10 +3426,11 @@ circle.Series1 {fill:Tomato;}
 <span class="w">        </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="nv">b</span><span class="o">/</span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">a</span><span class="p">)</span>
 <span class="w">        </span><span class="nv">x_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="nv">a</span><span class="p">)</span>
 <span class="w">        </span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="nv">a</span><span class="p">)</span>
-<span class="w">        </span><span class="k">#post</span>
+<span class="w">        </span><span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="w">        </span><span class="nd">$Plot</span><span class="p">{</span><span class="nv">f</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x_min</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">x_max</span><span class="p">}</span>
 <span class="w">    </span><span class="k">#end if</span>
 <span class="k">#end if</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
 </code></pre></div>
 
 </figure>
@@ -3466,7 +3439,7 @@ circle.Series1 {fill:Tomato;}
 <div class="calcpad-output"><!-- Solves $a x^2 + b x + c = 0$ with the built-in numerical root finder, returning both real or complex roots from the user-supplied coefficients. --> 
 <p><span class="eq"><var>f</var> ( <var>x</var> )  = <var>a</var> · <var>x</var><sup>2</sup> + <var>b</var> · <var>x</var> + <var>c</var></span> = 0 </p>
 <p>Coefficients: </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">2</u> </span> , <span class="eq"><var>b</var> = <u class="input-4">3</u> </span> , <span class="eq"><var>c</var> = <u class="input-4">-5</u> </span></p>
+<p><span class="eq"><var>a</var> = 2</span> , <span class="eq"><var>b</var> = 3</span> , <span class="eq"><var>c</var> = -5</span></p>
 <p>Discriminant: </p>
 <p><span class="eq"><var>D</var> = <var>b</var><sup>2</sup> − 4 · <var>a</var> · <var>c</var> = 3<sup>2</sup> − 4 · 2 ·  ( -5 )  = 49</span></p>
 <p>The discriminant is grater or equal to zero. Real roots exist. </p>
@@ -3483,9 +3456,10 @@ circle.Series1 {fill:Tomato;}
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="nv">f</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x</span><span class="o">^</span><span class="m">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">a</span><span class="o">*</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span><span class="o">*</span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">c</span><span class="c1">'= 0</span>
 <span class="c1">'Coefficients:</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="o">-</span><span class="m">6</span><span class="p">}</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">11</span><span class="p">}</span><span class="c1">','</span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="o">-</span><span class="m">6</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">6</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">11</span><span class="c1">','</span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">6</span>
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">360</span><span class="c1">''</span><span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">240</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="k">#post</span>
 <span class="k">#rad</span>
 <span class="c1">'Solution:</span>
@@ -3502,7 +3476,7 @@ circle.Series1 {fill:Tomato;}
 <span class="w">    </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="nv">x_3</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">x_1</span><span class="p">)</span><span class="o">/</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">0.5</span><span class="p">)</span>
 <span class="w">    </span><span class="nv">x_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">min</span><span class="p">(</span><span class="nv">x_1</span><span class="p">;</span><span class="w"> </span><span class="nv">x_3</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">d</span>
 <span class="w">    </span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="nv">x_1</span><span class="p">;</span><span class="w"> </span><span class="nv">x_3</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">d</span>
-<span class="w">    </span><span class="k">#post</span>
+<span class="w">    </span><span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="w">    </span><span class="nd">$Plot</span><span class="p">{</span><span class="nv">f</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">x_1</span><span class="p">|</span><span class="m">0</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">x_2</span><span class="p">|</span><span class="m">0</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">x_3</span><span class="p">|</span><span class="m">0</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x_min</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">x_max</span><span class="p">}</span>
 <span class="k">#else</span>
 <span class="w">    </span><span class="c1">'Check:'</span><span class="nv">R</span><span class="o">^</span><span class="m">2</span><span class="c1">'&amp;ge;'</span><span class="nv">Q</span><span class="o">^</span><span class="m">3</span><span class="c1">'</span>
@@ -3517,9 +3491,10 @@ circle.Series1 {fill:Tomato;}
 <span class="w">    </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="nv">a</span><span class="p">);</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="nv">b</span><span class="p">);</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="nv">c</span><span class="p">)))</span>
 <span class="w">    </span><span class="nv">x_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x_1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">d</span>
 <span class="w">    </span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x_1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">d</span>
-<span class="w">    </span><span class="k">#post</span>
+<span class="w">    </span><span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
 <span class="w">    </span><span class="nd">$Plot</span><span class="p">{</span><span class="nv">x</span><span class="p">|</span><span class="nv">f</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">x_1</span><span class="p">|</span><span class="m">0</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">x_min</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">x_max</span><span class="p">}</span>
 <span class="k">#end if</span>
+<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
 </code></pre></div>
 
 </figure>
@@ -3528,7 +3503,7 @@ circle.Series1 {fill:Tomato;}
 <div class="calcpad-output"><!-- Solves $x^3 + a x^2 + b x + c = 0$ with the built-in numerical root finder, recovering all real and complex roots from the user-supplied coefficients. --> 
 <p><span class="eq"><var>f</var> ( <var>x</var> )  = <var>x</var><sup>3</sup> + <var>a</var> · <var>x</var><sup>2</sup> + <var>b</var> · <var>x</var> + <var>c</var></span> = 0 </p>
 <p>Coefficients: </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">-6</u> </span> , <span class="eq"><var>b</var> = <u class="input-4">11</u> </span> , <span class="eq"><var>c</var> = <u class="input-4">-6</u> </span></p>
+<p><span class="eq"><var>a</var> = -6</span> , <span class="eq"><var>b</var> = 11</span> , <span class="eq"><var>c</var> = -6</span></p>
 <p>Solution: </p>
 <p><span class="eq"><var>Q</var> = <span class="dvc"><var>a</var><sup>2</sup> − 3 · <var>b</var><span class="dvl"></span>9</span> = <span class="dvc"> ( -6 ) <sup>2</sup> − 3 · 11<span class="dvl"></span>9</span> = 0.333</span></p>
 <p><span class="eq"><var>R</var> = <span class="dvc">2 · <var>a</var><sup>3</sup> − 9 · <var>a</var> · <var>b</var> + 27 · <var>c</var><span class="dvl"></span>54</span> = <span class="dvc">2 ·  ( -6 ) <sup>3</sup> − 9 ·  ( -6 )  · 11 + 27 ·  ( -6 ) <span class="dvl"></span>54</span> = 0</span></p>

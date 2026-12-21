@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../stylesheets/calcpad-output.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3306,8 +3306,7 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:80mm;"&gt;&lt;img style="height:60pt;" class="side" alt="square.png" src="../../Images/math/area/square.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Side length</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Side length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">^</span><span class="m">2</span>
 <span class="c1">'Perimeter</span>
@@ -3320,12 +3319,11 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Area $A = a^2$ and perimeter $P = 4a$ of a square from a single side length. --> 
 <div style="max-width:80mm;"><img style="height:60pt;" class="side" alt="square.png" src="Images/math/area/square.png"></div> 
-<p>Side length </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">1</u> </span></p>
+<p>Side length - <span class="eq"><var>a</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <var>a</var><sup>2</sup> = 1<sup>2</sup> = 1</span></p>
+<p><span class="eq"><var>A</var> = <var>a</var><sup>2</sup> = 1 <i>m</i><sup>2</sup> = 1 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Perimeter </p>
-<p><span class="eq"><var>P</var> = 4 · <var>a</var> = 4 · 1 = 4</span></p>
+<p><span class="eq"><var>P</var> = 4 · <var>a</var> = 4 · 1 <i>m</i> = 4 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3337,8 +3335,7 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:100mm;"&gt;&lt;img style="height:70pt;" class="side" alt="circle.png" src="../../Images/math/area/circle.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Diameter</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'2&amp;middot;&lt;i&gt;r&lt;/i&gt; ='</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Diameter -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">d</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="m">4</span>
 <span class="c1">'Circumference</span>
@@ -3351,12 +3348,11 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Area $A = \pi d^2/4$ and circumference $P = \pi d$ of a circle, parameterised by diameter. --> 
 <div style="max-width:100mm;"><img style="height:70pt;" class="side" alt="circle.png" src="Images/math/area/circle.png"></div> 
-<p>Diameter </p>
-<p>2&middot;<i>r</i> = <span class="eq"><var>d</var> = 1</span></p>
+<p>Diameter - <span class="eq"><var>d</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>d</var><sup>2</sup><span class="dvl"></span>4</span> = <span class="dvc">3.14 · 1<sup>2</sup><span class="dvl"></span>4</span> = 0.785</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>d</var><sup>2</sup><span class="dvl"></span>4</span> = <span class="dvc">3.14 · 1 <i>m</i><sup>2</sup><span class="dvl"></span>4</span> = 0.785 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Circumference </p>
-<p><span class="eq"><var>P</var> = <var>π</var> · <var>d</var> = 3.14 · 1 = 3.14</span></p>
+<p><span class="eq"><var>P</var> = <var>π</var> · <var>d</var> = 3.14 · 1 <i>m</i> = 3.14 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3369,7 +3365,7 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:100mm;"&gt;&lt;img style="height:55pt;" class="side" alt="rectangle.png" src="../../Images/math/area/rectangle.png"&gt;&lt;/div&gt;</span>
 <span class="c1">'Dimensions</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span><span class="c1">', '</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="c1">', Width -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">*</span><span class="nv">b</span>
 <span class="c1">'Perimeter</span>
@@ -3383,11 +3379,11 @@
 <div class="calcpad-output"><!-- Area $A = a\, b$ and perimeter $P = 2(a + b)$ of a rectangle from its two side lengths. --> 
 <div style="max-width:100mm;"><img style="height:55pt;" class="side" alt="rectangle.png" src="Images/math/area/rectangle.png"></div> 
 <p>Dimensions </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">2</u> </span> ,  <span class="eq"><var>b</var> = <u class="input-4">1</u> </span></p>
+<p>Length - <span class="eq"><var>a</var> = 2 <i>m</i></span> , Width - <span class="eq"><var>b</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <var>a</var> · <var>b</var> = 2 · 1 = 2</span></p>
+<p><span class="eq"><var>A</var> = <var>a</var> · <var>b</var> = 2 <i>m</i> · 1 <i>m</i> = 2 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Perimeter </p>
-<p><span class="eq"><var>P</var> = 2 ·  ( <var>a</var> + <var>b</var> )  = 2 ·  ( 2 + 1 )  = 6</span></p>
+<p><span class="eq"><var>P</var> = 2 ·  ( <var>a</var> + <var>b</var> )  = 2 ·  ( 2 <i>m</i> + 1 <i>m</i> )  = 6 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3401,9 +3397,8 @@
 <div class="highlight"><pre><span></span><code><span class="cs">"Area and Perimeter of Trapezoid</span>
 <span class="c1">'&lt;div style="max-width:90mm;"&gt;&lt;img style="height:60pt;" class="side" alt="trapezoid.png" src="../../Images/math/area/trapezoid.png"&gt;&lt;/div&gt;</span>
 <span class="c1">'Base lengths</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
-<span class="c1">'Height</span>
-<span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Bottom base -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="c1">', Top base -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Height -'</span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nv">a</span><span class="o">+</span><span class="nv">b</span><span class="p">)</span><span class="o">*</span><span class="nv">h</span><span class="o">/</span><span class="m">2</span>
 <span class="c1">'Perimeter (symmetrical figure only)</span>
@@ -3419,14 +3414,13 @@
 <div class="calcpad-h1">Area and Perimeter of Trapezoid </div>
 <div style="max-width:90mm;"><img style="height:60pt;" class="side" alt="trapezoid.png" src="Images/math/area/trapezoid.png"></div> 
 <p>Base lengths </p>
-<p><span class="eq"><var>a</var> = <u class="input-5">2</u> </span> , <span class="eq"><var>b</var> = <u class="input-5">1</u> </span></p>
-<p>Height </p>
-<p><span class="eq"><var>h</var> = <u class="input-7">1</u> </span></p>
+<p>Bottom base - <span class="eq"><var>a</var> = 2 <i>m</i></span> , Top base - <span class="eq"><var>b</var> = 1 <i>m</i></span></p>
+<p>Height - <span class="eq"><var>h</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"> ( <var>a</var> + <var>b</var> )  · <var>h</var><span class="dvl"></span>2</span> = <span class="dvc"> ( 2 + 1 )  · 1<span class="dvl"></span>2</span> = 1.5</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"> ( <var>a</var> + <var>b</var> )  · <var>h</var><span class="dvl"></span>2</span> = <span class="dvc"> ( 2 <i>m</i> + 1 <i>m</i> )  · 1 <i>m</i><span class="dvl"></span>2</span> = 1.5 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Perimeter (symmetrical figure only) </p>
-<p><span class="eq"><var>c</var> = &ensp;&ensp;<span class="o1"><span class="r1"></span><var>h</var><sup>2</sup> + <span class="dvc"> ( <var>a</var> − <var>b</var> ) <sup>2</sup><span class="dvl"></span>4</span></span> = &ensp;&ensp;<span class="o1"><span class="r1"></span>1<sup>2</sup> + <span class="dvc"> ( 2 − 1 ) <sup>2</sup><span class="dvl"></span>4</span></span> = 1.12</span></p>
-<p><span class="eq"><var>P</var> = <var>a</var> + <var>b</var> + 2 · <var>c</var> = 2 + 1 + 2 · 1.12 = 5.24</span></p>
+<p><span class="eq"><var>c</var> = &ensp;&ensp;<span class="o1"><span class="r1"></span><var>h</var><sup>2</sup> + <span class="dvc"> ( <var>a</var> − <var>b</var> ) <sup>2</sup><span class="dvl"></span>4</span></span> = &ensp;&ensp;<span class="o1"><span class="r1"></span>1 <i>m</i><sup>2</sup> + <span class="dvc"> ( 2 <i>m</i> − 1 <i>m</i> ) <sup>2</sup><span class="dvl"></span>4</span></span> = 1.12 <i>m</i></span></p>
+<p><span class="eq"><var>P</var> = <var>a</var> + <var>b</var> + 2 · <var>c</var> = 2 <i>m</i> + 1 <i>m</i> + 2 · 1.12 <i>m</i> = 5.24 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3438,10 +3432,10 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:70pt;" class="side" alt="polygon.png" src="../../Images/math/area/polygon.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Number of sides -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">8</span><span class="p">}</span>
-<span class="c1">'Side length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Number of sides -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Side length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
-<span class="nv">α</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">180</span><span class="o">/</span><span class="nv">n</span><span class="c1">'&amp;deg;</span>
+<span class="nv">α</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">180</span><span class="na">°</span><span class="o">/</span><span class="nv">n</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">^</span><span class="m">2</span><span class="o">*</span><span class="nv">n</span><span class="o">/</span><span class="m">4</span><span class="o">*</span><span class="nb">cot</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span>
 <span class="c1">'Perimeter</span>
 <span class="nv">P</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">n</span><span class="o">*</span><span class="nv">a</span>
@@ -3453,13 +3447,13 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Area and perimeter of a regular $n$-gon from side length $a$, using $A = \tfrac{n a^2}{4}\cot(\pi/n)$. --> 
 <div style="max-width:110mm;"><img style="height:70pt;" class="side" alt="polygon.png" src="Images/math/area/polygon.png"></div> 
-<p>Number of sides - <span class="eq"><var>n</var> = <u class="input-3">8</u> </span></p>
-<p>Side length - <span class="eq"><var>a</var> = <u class="input-4">1</u> </span></p>
+<p>Number of sides - <span class="eq"><var>n</var> = 8</span></p>
+<p>Side length - <span class="eq"><var>a</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>α</var> = <span class="dvc">180<span class="dvl"></span><var>n</var></span> = <span class="dvc">180<span class="dvl"></span>8</span> = 22.5</span> &deg; </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>a</var><sup>2</sup> · <var>n</var><span class="dvl"></span>4</span> · <b>cot</b> ( <var>α</var> )  = <span class="dvc">1<sup>2</sup> · 8<span class="dvl"></span>4</span> · <b>cot</b> ( 22.5 )  = 4.83</span></p>
+<p><span class="eq"><var>α</var> = <span class="dvc">180°<span class="dvl"></span><var>n</var></span> = <span class="dvc">180°<span class="dvl"></span>8</span> = 22.5°</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>a</var><sup>2</sup> · <var>n</var><span class="dvl"></span>4</span> · <b>cot</b> ( <var>α</var> )  = <span class="dvc">1 <i>m</i><sup>2</sup> · 8<span class="dvl"></span>4</span> · <b>cot</b> ( 22.5° )  = 4.83 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Perimeter </p>
-<p><span class="eq"><var>P</var> = <var>n</var> · <var>a</var> = 8 · 1 = 8</span></p>
+<p><span class="eq"><var>P</var> = <var>n</var> · <var>a</var> = 8 · 1 <i>m</i> = 8 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3471,8 +3465,7 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:60pt;" class="side" alt="equilateral-triangle.png" src="../../Images/math/area/equilateral-triangle.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Side length</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Side length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">^</span><span class="m">2</span><span class="o">*</span><span class="nb">sqr</span><span class="p">(</span><span class="m">3</span><span class="p">)</span><span class="o">/</span><span class="m">4</span>
 <span class="c1">'Perimeter</span>
@@ -3488,15 +3481,14 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Area $A = \tfrac{\sqrt{3}}{4} a^2$ and perimeter $P = 3a$ of an equilateral triangle. --> 
 <div style="max-width:110mm;"><img style="height:60pt;" class="side" alt="equilateral-triangle.png" src="Images/math/area/equilateral-triangle.png"></div> 
-<p>Side length </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">1</u> </span></p>
+<p>Side length - <span class="eq"><var>a</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>a</var><sup>2</sup> · &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;3</span><span class="dvl"></span>4</span> = <span class="dvc">1<sup>2</sup> · &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;3</span><span class="dvl"></span>4</span> = 0.433</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>a</var><sup>2</sup> · &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;3</span><span class="dvl"></span>4</span> = <span class="dvc">1 <i>m</i><sup>2</sup> · &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;3</span><span class="dvl"></span>4</span> = 0.433 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Perimeter </p>
-<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 = 3</span></p>
-<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 = 3</span></p>
-<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 = 3</span></p>
-<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 = 3</span></p>
+<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 <i>m</i> = 3 <i>m</i></span></p>
+<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 <i>m</i> = 3 <i>m</i></span></p>
+<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 <i>m</i> = 3 <i>m</i></span></p>
+<p><span class="eq"><var>P</var> = 3 · <var>a</var> = 3 · 1 <i>m</i> = 3 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3509,7 +3501,7 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:60pt;" class="side" alt="right-triangle.png" src="../../Images/math/area/right-triangle.png"&gt;&lt;/div&gt;</span>
 <span class="c1">'Dimensions</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">4</span><span class="p">}</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">3</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Leg -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span><span class="na">m</span><span class="c1">', Leg -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="na">m</span>
 <span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqr</span><span class="p">(</span><span class="nv">a</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">*</span><span class="nv">b</span><span class="o">/</span><span class="m">2</span>
@@ -3524,12 +3516,12 @@
 <div class="calcpad-output"><!-- Area $A = \tfrac{1}{2} a\, b$ and perimeter of a right triangle from its two legs (hypotenuse via Pythagoras). --> 
 <div style="max-width:110mm;"><img style="height:60pt;" class="side" alt="right-triangle.png" src="Images/math/area/right-triangle.png"></div> 
 <p>Dimensions </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">4</u> </span> , <span class="eq"><var>b</var> = <u class="input-4">3</u> </span></p>
-<p><span class="eq"><var>c</var> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;<var>a</var><sup>2</sup> + <var>b</var><sup>2</sup></span> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;4<sup>2</sup> + 3<sup>2</sup></span> = 5</span></p>
+<p>Leg - <span class="eq"><var>a</var> = 4 <i>m</i></span> , Leg - <span class="eq"><var>b</var> = 3 <i>m</i></span></p>
+<p><span class="eq"><var>c</var> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;<var>a</var><sup>2</sup> + <var>b</var><sup>2</sup></span> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp; ( 4 <i>m</i> ) <sup>2</sup> +  ( 3 <i>m</i> ) <sup>2</sup></span> = 5 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>a</var> · <var>b</var><span class="dvl"></span>2</span> = <span class="dvc">4 · 3<span class="dvl"></span>2</span> = 6</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>a</var> · <var>b</var><span class="dvl"></span>2</span> = <span class="dvc">4 <i>m</i> · 3 <i>m</i><span class="dvl"></span>2</span> = 6 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Perimeter </p>
-<p><span class="eq"><var>P</var> = <var>a</var> + <var>b</var> + <var>c</var> = 4 + 3 + 5 = 12</span></p>
+<p><span class="eq"><var>P</var> = <var>a</var> + <var>b</var> + <var>c</var> = 4 <i>m</i> + 3 <i>m</i> + 5 <i>m</i> = 12 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3542,7 +3534,7 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:55pt;" class="side" alt="triangle.png" src="../../Images/math/area/triangle.png"&gt;&lt;/div&gt;</span>
 <span class="c1">'Side lengths</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">5</span><span class="p">}</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">4</span><span class="p">}</span><span class="c1">','</span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">3</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Side a -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span><span class="c1">', Side b -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span><span class="na">m</span><span class="c1">', Side c -'</span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="na">m</span>
 <span class="c1">'&lt;!--</span>
 <span class="k">#if</span><span class="w"> </span><span class="p">(</span><span class="nv">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">c</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="nv">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">c</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="nv">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
@@ -3566,14 +3558,14 @@
 <div class="calcpad-output"><!-- Area and perimeter of a general triangle from three side lengths via Heron formula, with a triangle-inequality guard. --> 
 <div style="max-width:110mm;"><img style="height:55pt;" class="side" alt="triangle.png" src="Images/math/area/triangle.png"></div> 
 <p>Side lengths </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">5</u> </span> , <span class="eq"><var>b</var> = <u class="input-4">4</u> </span> , <span class="eq"><var>c</var> = <u class="input-4">3</u> </span></p>
+<p>Side a - <span class="eq"><var>a</var> = 5 <i>m</i></span> , Side b - <span class="eq"><var>b</var> = 4 <i>m</i></span> , Side c - <span class="eq"><var>c</var> = 3 <i>m</i></span></p>
 <!-- 
 <--> 
 <p>Perimeter </p>
-<p><span class="eq"><var>P</var> = <var>a</var> + <var>b</var> + <var>c</var> = 5 + 4 + 3 = 12</span></p>
+<p><span class="eq"><var>P</var> = <var>a</var> + <var>b</var> + <var>c</var> = 5 <i>m</i> + 4 <i>m</i> + 3 <i>m</i> = 12 <i>m</i></span></p>
 <p>Area (Heron formula) </p>
-<p>Semiperimeter - <span class="eq"><var>p</var> = 0.5 · <var>P</var> = 0.5 · 12 = 6</span></p>
-<p><span class="eq"><var>A</var> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;<var>p</var> ·  ( <var>p</var> − <var>a</var> )  ·  ( <var>p</var> − <var>b</var> )  ·  ( <var>p</var> − <var>c</var> ) </span> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;6 ·  ( 6 − 5 )  ·  ( 6 − 4 )  ·  ( 6 − 3 ) </span> = 6</span></p>
+<p>Semiperimeter - <span class="eq"><var>p</var> = 0.5 · <var>P</var> = 0.5 · 12 <i>m</i> = 6 <i>m</i></span></p>
+<p><span class="eq"><var>A</var> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;<var>p</var> ·  ( <var>p</var> − <var>a</var> )  ·  ( <var>p</var> − <var>b</var> )  ·  ( <var>p</var> − <var>c</var> ) </span> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;6 <i>m</i> ·  ( 6 <i>m</i> − 5 <i>m</i> )  ·  ( 6 <i>m</i> − 4 <i>m</i> )  ·  ( 6 <i>m</i> − 3 <i>m</i> ) </span> = 6 <i>m</i><sup class="unit">2</sup></span></p>
 <!-- 
 <--> 
 </div>
@@ -3586,8 +3578,8 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:100mm;"&gt;&lt;img style="height:55pt;" class="side" alt="triangle.png" src="../../Images/math/area/triangle.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Base -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span>
-<span class="c1">'Height -'</span><span class="nv">h_a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Base -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Height -'</span><span class="nv">h_a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area -'</span><span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">*</span><span class="nv">h_a</span><span class="o">/</span><span class="m">2</span>
 <span class="c1">'</span>
 </code></pre></div>
@@ -3597,9 +3589,9 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Area $A = \tfrac{1}{2} a\, h_a$ of a triangle from base and corresponding height. --> 
 <div style="max-width:100mm;"><img style="height:55pt;" class="side" alt="triangle.png" src="Images/math/area/triangle.png"></div> 
-<p>Base - <span class="eq"><var>a</var> = <u class="input-3">2</u> </span></p>
-<p>Height - <span class="eq"><var>h</var><sub>a</sub> = <u class="input-4">1</u> </span></p>
-<p>Area - <span class="eq"><var>A</var> = <span class="dvc"><var>a</var> · <var>h</var><sub>a</sub><span class="dvl"></span>2</span> = <span class="dvc">2 · 1<span class="dvl"></span>2</span> = 1</span></p>
+<p>Base - <span class="eq"><var>a</var> = 2 <i>m</i></span></p>
+<p>Height - <span class="eq"><var>h</var><sub>a</sub> = 1 <i>m</i></span></p>
+<p>Area - <span class="eq"><var>A</var> = <span class="dvc"><var>a</var> · <var>h</var><sub>a</sub><span class="dvl"></span>2</span> = <span class="dvc">2 <i>m</i> · 1 <i>m</i><span class="dvl"></span>2</span> = 1 <i>m</i><sup class="unit">2</sup></span></p>
 <p></p>
 </div>
 </figure>
@@ -3612,9 +3604,8 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="cs">"Area and Arc Length of Parabolic Segment</span>
 <span class="c1">'&lt;div style="max-width:120mm;"&gt;&lt;img style="height:60pt;" class="side" alt="parabola.png" src="../../Images/math/area/parabola.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Dimensions</span>
-<span class="c1">'Length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">4</span><span class="p">}</span>
-<span class="c1">'Height -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Length -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Height -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="o">/</span><span class="m">3</span><span class="o">*</span><span class="nv">a</span><span class="o">*</span><span class="nv">b</span>
 <span class="c1">'Arc length</span>
@@ -3630,15 +3621,14 @@
 <div class="calcpad-output"><!-- Area of a parabolic segment $A = \tfrac{2}{3} a\, h$ from chord length and height. --> 
 <div class="calcpad-h1">Area and Arc Length of Parabolic Segment </div>
 <div style="max-width:120mm;"><img style="height:60pt;" class="side" alt="parabola.png" src="Images/math/area/parabola.png"></div> 
-<p>Dimensions </p>
-<p>Length - <span class="eq"><var>a</var> = <u class="input-5">4</u> </span></p>
-<p>Height - <span class="eq"><var>b</var> = <u class="input-6">2</u> </span></p>
+<p>Length - <span class="eq"><var>a</var> = 4 <i>m</i></span></p>
+<p>Height - <span class="eq"><var>b</var> = 2 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc">2<span class="dvl"></span>3</span> · <var>a</var> · <var>b</var> = <span class="dvc">2<span class="dvl"></span>3</span> · 4 · 2 = 5.33</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc">2<span class="dvl"></span>3</span> · <var>a</var> · <var>b</var> = <span class="dvc">2<span class="dvl"></span>3</span> · 4 <i>m</i> · 2 <i>m</i> = 5.33 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Arc length </p>
-<p>Assume <span class="eq"><var>h</var> = <span class="dvc">4 · <var>b</var><span class="dvl"></span><var>a</var></span> = <span class="dvc">4 · 2<span class="dvl"></span>4</span> = 2</span></p>
+<p>Assume <span class="eq"><var>h</var> = <span class="dvc">4 · <var>b</var><span class="dvl"></span><var>a</var></span> = <span class="dvc">4 · 2 <i>m</i><span class="dvl"></span>4 <i>m</i></span> = 2</span></p>
 <p>and <span class="eq"><var>q</var> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;1 + <var>h</var><sup>2</sup></span> = &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;1 + 2<sup>2</sup></span> = 2.24</span></p>
-<p><span class="eq"><var>S</var> = 0.5 · <var>a</var> · <span class="b1">(</span><var>q</var> + <span class="dvc"><b>ln</b> ( <var>h</var> + <var>q</var> ) <span class="dvl"></span><var>h</var></span><span class="b1">)</span> = 0.5 · 4 · <span class="b1">(</span>2.24 + <span class="dvc"><b>ln</b> ( 2 + 2.24 ) <span class="dvl"></span>2</span><span class="b1">)</span> = 5.92</span></p>
+<p><span class="eq"><var>S</var> = 0.5 · <var>a</var> · <span class="b1">(</span><var>q</var> + <span class="dvc"><b>ln</b> ( <var>h</var> + <var>q</var> ) <span class="dvl"></span><var>h</var></span><span class="b1">)</span> = 0.5 · 4 <i>m</i> · <span class="b1">(</span>2.24 + <span class="dvc"><b>ln</b> ( 2 + 2.24 ) <span class="dvl"></span>2</span><span class="b1">)</span> = 5.92 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3651,7 +3641,7 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:65pt;" class="side" alt="ellipse.png" src="../../Images/math/area/ellipse.png"&gt;&lt;/div&gt;</span>
 <span class="c1">'Dimensions</span>
-<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Semi-axis -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="c1">', Semi-axis -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'Area</span>
 <span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">a</span><span class="o">*</span><span class="nv">b</span><span class="o">/</span><span class="m">4</span>
 <span class="c1">'Circumference</span>
@@ -3669,15 +3659,15 @@
 <div class="calcpad-output"><!-- Area $A = \pi\, a\, b$ and approximate circumference of an ellipse from its two semi-axes. --> 
 <div style="max-width:110mm;"><img style="height:65pt;" class="side" alt="ellipse.png" src="Images/math/area/ellipse.png"></div> 
 <p>Dimensions </p>
-<p><span class="eq"><var>a</var> = <u class="input-4">2</u> </span> , <span class="eq"><var>b</var> = <u class="input-4">1</u> </span></p>
+<p>Semi-axis - <span class="eq"><var>a</var> = 2 <i>m</i></span> , Semi-axis - <span class="eq"><var>b</var> = 1 <i>m</i></span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>a</var> · <var>b</var><span class="dvl"></span>4</span> = <span class="dvc">3.14 · 2 · 1<span class="dvl"></span>4</span> = 1.57</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>a</var> · <var>b</var><span class="dvl"></span>4</span> = <span class="dvc">3.14 · 2 <i>m</i> · 1 <i>m</i><span class="dvl"></span>4</span> = 1.57 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Circumference </p>
-<p>Assume - <span class="eq"><var>h</var> = <span class="dvc"> ( <var>a</var> − <var>b</var> ) <sup>2</sup><span class="dvl"></span> ( <var>a</var> + <var>b</var> ) <sup>2</sup></span> = <span class="dvc"> ( 2 − 1 ) <sup>2</sup><span class="dvl"></span> ( 2 + 1 ) <sup>2</sup></span> = 0.111</span></p>
+<p>Assume - <span class="eq"><var>h</var> = <span class="dvc"> ( <var>a</var> − <var>b</var> ) <sup>2</sup><span class="dvl"></span> ( <var>a</var> + <var>b</var> ) <sup>2</sup></span> = <span class="dvc"> ( 2 <i>m</i> − 1 <i>m</i> ) <sup>2</sup><span class="dvl"></span> ( 2 <i>m</i> + 1 <i>m</i> ) <sup>2</sup></span> = 0.111</span></p>
 <p>Using the Ramanujan equation </p>
-<p><span class="eq"><var>P</var> = <span class="dvc"><var>π</var> ·  ( <var>a</var> + <var>b</var> ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">3 · <var>h</var><span class="dvl"></span>10 + &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;4 − 3 · <var>h</var></span></span><span class="b1">)</span> = <span class="dvc">3.14 ·  ( 2 + 1 ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">3 · 0.111<span class="dvl"></span>10 + &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;4 − 3 · 0.111</span></span><span class="b1">)</span> = 4.84</span></p>
+<p><span class="eq"><var>P</var> = <span class="dvc"><var>π</var> ·  ( <var>a</var> + <var>b</var> ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">3 · <var>h</var><span class="dvl"></span>10 + &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;4 − 3 · <var>h</var></span></span><span class="b1">)</span> = <span class="dvc">3.14 ·  ( 2 <i>m</i> + 1 <i>m</i> ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">3 · 0.111<span class="dvl"></span>10 + &ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;4 − 3 · 0.111</span></span><span class="b1">)</span> = 4.84 <i>m</i></span></p>
 <p>Using series (up to the 4-th member) </p>
-<p><span class="eq"><var>P</var> = <span class="dvc"><var>π</var> ·  ( <var>a</var> + <var>b</var> ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">1<span class="dvl"></span>4</span> · <var>h</var> + <span class="dvc">1<span class="dvl"></span>64</span> · <var>h</var><sup>2</sup> + <span class="dvc">1<span class="dvl"></span>256</span> · <var>h</var><sup>3</sup><span class="b1">)</span> = <span class="dvc">3.14 ·  ( 2 + 1 ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">1<span class="dvl"></span>4</span> · 0.111 + <span class="dvc">1<span class="dvl"></span>64</span> · 0.111<sup>2</sup> + <span class="dvc">1<span class="dvl"></span>256</span> · 0.111<sup>3</sup><span class="b1">)</span> = 4.84</span></p>
+<p><span class="eq"><var>P</var> = <span class="dvc"><var>π</var> ·  ( <var>a</var> + <var>b</var> ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">1<span class="dvl"></span>4</span> · <var>h</var> + <span class="dvc">1<span class="dvl"></span>64</span> · <var>h</var><sup>2</sup> + <span class="dvc">1<span class="dvl"></span>256</span> · <var>h</var><sup>3</sup><span class="b1">)</span> = <span class="dvc">3.14 ·  ( 2 <i>m</i> + 1 <i>m</i> ) <span class="dvl"></span>2</span> · <span class="b1">(</span>1 + <span class="dvc">1<span class="dvl"></span>4</span> · 0.111 + <span class="dvc">1<span class="dvl"></span>64</span> · 0.111<sup>2</sup> + <span class="dvc">1<span class="dvl"></span>256</span> · 0.111<sup>3</sup><span class="b1">)</span> = 4.84 <i>m</i></span></p>
 <p></p>
 </div>
 </figure>
@@ -3690,15 +3680,15 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="cs">"Area and Arch Length of Circular Sector</span>
 <span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:60pt;" class="side" alt="sector-angle.png" src="../../Images/math/area/sector-angle.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Radius -'</span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
-<span class="c1">'Angle -'</span><span class="nv">α</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">60</span><span class="p">}</span><span class="c1">'&amp;deg;</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Radius -'</span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Angle -'</span><span class="nv">α</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">60</span><span class="na">°</span>
 <span class="c1">'&lt;!--</span>
-<span class="k">#if</span><span class="w"> </span><span class="nv">α</span><span class="w"> </span><span class="o">≤</span><span class="w"> </span><span class="m">180</span>
+<span class="k">#if</span><span class="w"> </span><span class="nv">α</span><span class="w"> </span><span class="o">≤</span><span class="w"> </span><span class="m">180</span><span class="na">°</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
 <span class="w">    </span><span class="c1">'Area</span>
-<span class="w">    </span><span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">r</span><span class="o">^</span><span class="m">2</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">360</span>
+<span class="w">    </span><span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">r</span><span class="o">^</span><span class="m">2</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">360</span><span class="na">°</span>
 <span class="w">    </span><span class="c1">'Arch length</span>
-<span class="w">    </span><span class="nv">S</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">r</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">180</span>
+<span class="w">    </span><span class="nv">S</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">r</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">180</span><span class="na">°</span>
 <span class="w">    </span><span class="c1">'&lt;!--</span>
 <span class="k">#else</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
@@ -3714,14 +3704,14 @@
 <div class="calcpad-output"><!-- Area and arc length of a circular sector from radius and central angle, valid for $\alpha \le 360°$. --> 
 <div class="calcpad-h1">Area and Arch Length of Circular Sector </div>
 <div style="max-width:110mm;"><img style="height:60pt;" class="side" alt="sector-angle.png" src="Images/math/area/sector-angle.png"></div> 
-<p>Radius - <span class="eq"><var>r</var> = <u class="input-4">1</u> </span></p>
-<p>Angle - <span class="eq"><var>α</var> = <u class="input-5">60</u> </span> &deg; </p>
+<p>Radius - <span class="eq"><var>r</var> = 1 <i>m</i></span></p>
+<p>Angle - <span class="eq"><var>α</var> = 60°</span></p>
 <!-- 
 <--> 
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>r</var><sup>2</sup> · <var>α</var><span class="dvl"></span>360</span> = <span class="dvc">3.14 · 1<sup>2</sup> · 60<span class="dvl"></span>360</span> = 0.524</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>r</var><sup>2</sup> · <var>α</var><span class="dvl"></span>360°</span> = <span class="dvc">3.14 · 1 <i>m</i><sup>2</sup> · 60°<span class="dvl"></span>360°</span> = 0.524 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Arch length </p>
-<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180</span> = <span class="dvc">3.14 · 1 · 60<span class="dvl"></span>180</span> = 1.05</span></p>
+<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180°</span> = <span class="dvc">3.14 · 1 <i>m</i> · 60°<span class="dvl"></span>180°</span> = 1.05 <i>m</i></span></p>
 <!-- 
 <--> 
 </div>
@@ -3735,9 +3725,8 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="cs">"Area and Arch Length of Circular Sector</span>
 <span class="c1">'&lt;div style="max-width:110mm;"&gt;&lt;img style="height:60pt;" class="side" alt="sector-chord.png" src="../../Images/math/area/sector-chord.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Dimensions</span>
-<span class="c1">'Radius -'</span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
-<span class="c1">'Chord -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Radius -'</span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Chord -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'&lt;!--</span>
 <span class="k">#if</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">≤</span><span class="w"> </span><span class="m">2</span><span class="o">*</span><span class="nv">r</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
@@ -3762,17 +3751,16 @@
 <div class="calcpad-output"><!-- Area and arc length of a circular sector specified by its chord and height instead of the central angle. --> 
 <div class="calcpad-h1">Area and Arch Length of Circular Sector </div>
 <div style="max-width:110mm;"><img style="height:60pt;" class="side" alt="sector-chord.png" src="Images/math/area/sector-chord.png"></div> 
-<p>Dimensions </p>
-<p>Radius - <span class="eq"><var>r</var> = <u class="input-5">1</u> </span></p>
-<p>Chord - <span class="eq"><var>a</var> = <u class="input-6">1</u> </span></p>
+<p>Radius - <span class="eq"><var>r</var> = 1 <i>m</i></span></p>
+<p>Chord - <span class="eq"><var>a</var> = 1 <i>m</i></span></p>
 <!-- 
 <--> 
 <p>Angle </p>
-<p><span class="eq"><var>α</var> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc"><var>a</var><span class="dvl"></span>2 · <var>r</var></span><span class="b1">)</span> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc">1<span class="dvl"></span>2 · 1</span><span class="b1">)</span> = 60°</span></p>
+<p><span class="eq"><var>α</var> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc"><var>a</var><span class="dvl"></span>2 · <var>r</var></span><span class="b1">)</span> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc">1 <i>m</i><span class="dvl"></span>2 · 1 <i>m</i></span><span class="b1">)</span> = 60°</span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>r</var><sup>2</sup> · <var>α</var><span class="dvl"></span>360°</span> = <span class="dvc">3.14 · 1<sup>2</sup> · 60°<span class="dvl"></span>360°</span> = 0.524</span></p>
+<p><span class="eq"><var>A</var> = <span class="dvc"><var>π</var> · <var>r</var><sup>2</sup> · <var>α</var><span class="dvl"></span>360°</span> = <span class="dvc">3.14 · 1 <i>m</i><sup>2</sup> · 60°<span class="dvl"></span>360°</span> = 0.524 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Arch length </p>
-<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180°</span> = <span class="dvc">3.14 · 1 · 60°<span class="dvl"></span>180°</span> = 1.05</span></p>
+<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180°</span> = <span class="dvc">3.14 · 1 <i>m</i> · 60°<span class="dvl"></span>180°</span> = 1.05 <i>m</i></span></p>
 <!-- 
 <--> 
 </div>
@@ -3786,15 +3774,15 @@
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="cs">"Area and Arch Length of Circular Segment</span>
 <span class="c1">'&lt;div style="max-width:120mm;"&gt;&lt;img style="height:70pt;" class="side" alt="segment-angle.png" src="../../Images/math/area/segment-angle.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Radius -'</span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
-<span class="c1">'Angle -'</span><span class="nv">α</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">60</span><span class="p">}</span><span class="c1">'&amp;deg;</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Radius -'</span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Angle -'</span><span class="nv">α</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">60</span><span class="na">°</span>
 <span class="c1">'&lt;!--</span>
-<span class="k">#if</span><span class="w"> </span><span class="nv">α</span><span class="w"> </span><span class="o">≤</span><span class="w"> </span><span class="m">180</span>
+<span class="k">#if</span><span class="w"> </span><span class="nv">α</span><span class="w"> </span><span class="o">≤</span><span class="w"> </span><span class="m">180</span><span class="na">°</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
 <span class="w">    </span><span class="c1">'Area</span>
-<span class="w">    </span><span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.5</span><span class="o">*</span><span class="p">(</span><span class="nv">π</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">180</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">sin</span><span class="p">(</span><span class="nv">α</span><span class="p">))</span><span class="o">*</span><span class="nv">r</span><span class="o">^</span><span class="m">2</span>
+<span class="w">    </span><span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.5</span><span class="o">*</span><span class="p">(</span><span class="nv">π</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">180</span><span class="na">°</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">sin</span><span class="p">(</span><span class="nv">α</span><span class="p">))</span><span class="o">*</span><span class="nv">r</span><span class="o">^</span><span class="m">2</span>
 <span class="w">    </span><span class="c1">'Arch length</span>
-<span class="w">    </span><span class="nv">S</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">r</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">180</span>
+<span class="w">    </span><span class="nv">S</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">π</span><span class="o">*</span><span class="nv">r</span><span class="o">*</span><span class="nv">α</span><span class="o">/</span><span class="m">180</span><span class="na">°</span>
 <span class="w">    </span><span class="c1">'&lt;!--</span>
 <span class="k">#else</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
@@ -3810,14 +3798,14 @@
 <div class="calcpad-output"><!-- Area and arc length of a circular segment from radius and central angle. --> 
 <div class="calcpad-h1">Area and Arch Length of Circular Segment </div>
 <div style="max-width:120mm;"><img style="height:70pt;" class="side" alt="segment-angle.png" src="Images/math/area/segment-angle.png"></div> 
-<p>Radius - <span class="eq"><var>r</var> = <u class="input-4">1</u> </span></p>
-<p>Angle - <span class="eq"><var>α</var> = <u class="input-5">60</u> </span> &deg; </p>
+<p>Radius - <span class="eq"><var>r</var> = 1 <i>m</i></span></p>
+<p>Angle - <span class="eq"><var>α</var> = 60°</span></p>
 <!-- 
 <--> 
 <p>Area </p>
-<p><span class="eq"><var>A</var> = 0.5 · <span class="b1">(</span><span class="dvc"><var>π</var> · <var>α</var><span class="dvl"></span>180</span> − <b>sin</b> ( <var>α</var> ) <span class="b1">)</span> · <var>r</var><sup>2</sup> = 0.5 · <span class="b1">(</span><span class="dvc">3.14 · 60<span class="dvl"></span>180</span> − <b>sin</b> ( 60 ) <span class="b1">)</span> · 1<sup>2</sup> = 0.0906</span></p>
+<p><span class="eq"><var>A</var> = 0.5 · <span class="b1">(</span><span class="dvc"><var>π</var> · <var>α</var><span class="dvl"></span>180°</span> − <b>sin</b> ( <var>α</var> ) <span class="b1">)</span> · <var>r</var><sup>2</sup> = 0.5 · <span class="b1">(</span><span class="dvc">3.14 · 60°<span class="dvl"></span>180°</span> − <b>sin</b> ( 60° ) <span class="b1">)</span> · 1 <i>m</i><sup>2</sup> = 0.0906 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Arch length </p>
-<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180</span> = <span class="dvc">3.14 · 1 · 60<span class="dvl"></span>180</span> = 1.05</span></p>
+<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180°</span> = <span class="dvc">3.14 · 1 <i>m</i> · 60°<span class="dvl"></span>180°</span> = 1.05 <i>m</i></span></p>
 <!-- 
 <--> 
 </div>
@@ -3830,9 +3818,8 @@
 <figure>
 <figcaption>Code:</figcaption>
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style="max-width:120mm;"&gt;&lt;img style="height:60pt;" class="side" alt="segment-chord.png" src="../../Images/math/area/segment-chord.png"&gt;&lt;/div&gt;</span>
-<span class="c1">'Dimensions</span>
-<span class="c1">'Chord -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">2</span><span class="p">}</span>
-<span class="c1">'Height -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="w"> </span><span class="p">{</span><span class="m">1</span><span class="p">}</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Chord -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
+<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Height -'</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="c1">'&lt;!--</span>
 <span class="k">#if</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">≥</span><span class="w"> </span><span class="m">2</span><span class="o">*</span><span class="nv">b</span>
 <span class="w">    </span><span class="c1">'&lt;--&gt;</span>
@@ -3858,19 +3845,18 @@
 <figcaption>Rendered Output:</figcaption>
 <div class="calcpad-output"><!-- Area and arc length of a circular segment specified by chord and height, with a chord-vs-height feasibility guard. --> 
 <div style="max-width:120mm;"><img style="height:60pt;" class="side" alt="segment-chord.png" src="Images/math/area/segment-chord.png"></div> 
-<p>Dimensions </p>
-<p>Chord - <span class="eq"><var>a</var> = <u class="input-4">2</u> </span></p>
-<p>Height - <span class="eq"><var>b</var> = <u class="input-5">1</u> </span></p>
+<p>Chord - <span class="eq"><var>a</var> = 2 <i>m</i></span></p>
+<p>Height - <span class="eq"><var>b</var> = 1 <i>m</i></span></p>
 <!-- 
 <--> 
 <p>Radius </p>
-<p><span class="eq"><var>r</var> = <span class="dvc"><var>b</var><span class="dvl"></span>2</span> + <span class="dvc"><var>a</var><sup>2</sup><span class="dvl"></span>8 · <var>b</var></span> = <span class="dvc">1<span class="dvl"></span>2</span> + <span class="dvc">2<sup>2</sup><span class="dvl"></span>8 · 1</span> = 1</span></p>
+<p><span class="eq"><var>r</var> = <span class="dvc"><var>b</var><span class="dvl"></span>2</span> + <span class="dvc"><var>a</var><sup>2</sup><span class="dvl"></span>8 · <var>b</var></span> = <span class="dvc">1 <i>m</i><span class="dvl"></span>2</span> + <span class="dvc"> ( 2 <i>m</i> ) <sup>2</sup><span class="dvl"></span>8 · 1 <i>m</i></span> = 1 <i>m</i></span></p>
 <p>Angle </p>
-<p><span class="eq"><var>α</var> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc"><var>a</var><span class="dvl"></span>2 · <var>r</var></span><span class="b1">)</span> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc">2<span class="dvl"></span>2 · 1</span><span class="b1">)</span> = 180°</span></p>
+<p><span class="eq"><var>α</var> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc"><var>a</var><span class="dvl"></span>2 · <var>r</var></span><span class="b1">)</span> = 2 · <b>asin</b><span class="b1">(</span><span class="dvc">2 <i>m</i><span class="dvl"></span>2 · 1 <i>m</i></span><span class="b1">)</span> = 180°</span></p>
 <p>Area </p>
-<p><span class="eq"><var>A</var> = 0.5 · <span class="b1">(</span><span class="dvc"><var>π</var> · <var>α</var><span class="dvl"></span>180°</span> − <b>sin</b> ( <var>α</var> ) <span class="b1">)</span> · <var>r</var><sup>2</sup> = 0.5 · <span class="b1">(</span><span class="dvc">3.14 · 180°<span class="dvl"></span>180°</span> − <b>sin</b> ( 180° ) <span class="b1">)</span> · 1<sup>2</sup> = 1.57</span></p>
+<p><span class="eq"><var>A</var> = 0.5 · <span class="b1">(</span><span class="dvc"><var>π</var> · <var>α</var><span class="dvl"></span>180°</span> − <b>sin</b> ( <var>α</var> ) <span class="b1">)</span> · <var>r</var><sup>2</sup> = 0.5 · <span class="b1">(</span><span class="dvc">3.14 · 180°<span class="dvl"></span>180°</span> − <b>sin</b> ( 180° ) <span class="b1">)</span> · 1 <i>m</i><sup>2</sup> = 1.57 <i>m</i><sup class="unit">2</sup></span></p>
 <p>Arc length </p>
-<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180°</span> = <span class="dvc">3.14 · 1 · 180°<span class="dvl"></span>180°</span> = 3.14</span></p>
+<p><span class="eq"><var>S</var> = <span class="dvc"><var>π</var> · <var>r</var> · <var>α</var><span class="dvl"></span>180°</span> = <span class="dvc">3.14 · 1 <i>m</i> · 180°<span class="dvl"></span>180°</span> = 3.14 <i>m</i></span></p>
 <!-- 
 <--> 
 </div>
