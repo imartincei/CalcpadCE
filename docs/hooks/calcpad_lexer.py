@@ -115,11 +115,15 @@ _BUILTINS = tuple(sorted(set(_SCALAR_FUNCTIONS + _VECTOR_FUNCTIONS + _MATRIX_FUN
 # "end if" / "md on" / "else if" match before their prefixes.
 _DIRECTIVES = (
     "else if", "end if", "end def", "md on", "md off",
+    "end hide", "end show", "end pre", "end post",
+    "end val", "end equ", "end noc", "end varsub", "end nosub", "end novar",
+    "end settings", "end html", "end markdown", "end cpd",
     "if", "else", "for", "while", "repeat", "loop", "break", "continue",
     "show", "hide", "pre", "post", "val", "equ", "noc", "nosub", "novar",
     "varsub", "rad", "deg", "gra", "include", "local", "global", "def",
     "pause", "input", "split", "wrap", "phasor", "complex", "const",
-    "append", "read", "write", "round", "md",
+    "append", "read", "write", "round", "format", "settings", "md",
+    "html", "markdown", "cpd", "UI", "ProjectPath", "LibraryPath",
 )
 
 # $-method / iterative-procedure names
