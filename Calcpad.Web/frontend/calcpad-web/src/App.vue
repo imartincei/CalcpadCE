@@ -1769,6 +1769,14 @@ async function setResultMode(mode: ResultMode): Promise<void> {
   onResultModeChanged.value?.(mode)
 }
 
+/** Shows a tab's own mode on switching to it, unguarded: the switch already confirmed. */
+function restoreResultMode(mode: ResultMode): boolean {
+  if (resultMode.value === mode) return false
+  resultMode.value = mode
+  onResultModeChanged.value?.(mode)
+  return true
+}
+
 /** The host's leave-input-mode prompt; false when the user cancelled. */
 async function confirmExitUiMode(): Promise<boolean> {
   return await onExitUiModeRequest.value?.() ?? true
@@ -2588,6 +2596,7 @@ defineExpose({
   onPreviewToggled,
   onResultModeChanged,
   setResultMode,
+  restoreResultMode,
   getResultMode,
   resultModeAvailable,
   setUiOverridesDirty,
