@@ -3196,20 +3196,20 @@ The <a href="#waves-2d-on-water-interference_1">water-wave examples</a> introduc
 <div class="example-grid">
 <figure>
 <figcaption>Code:</figcaption>
-<div class="highlight"><pre><span></span><code><span class="k">#</span><span class="nv">html</span>
+<div class="highlight"><pre><span></span><code><span class="k">#html</span>
 <span class="o">&lt;</span><span class="nv">script</span><span class="w"> </span><span class="nv">src</span><span class="o">=</span><span class="cs">"https://code.jquery.com/jquery-3.6.3.min.js"</span><span class="o">&gt;&lt;/</span><span class="nv">script</span><span class="o">&gt;</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
+<span class="k">#end html</span>
 <span class="c1">'&lt;!-- Time-swept animation of two circular surface waves with different amplitudes and frequencies, summed on a 2D grid via `$Map` and rendered as a sequence of CSS-toggled SVG frames. --&gt;</span>
 <span class="c1">'Assoc. prof. Tadeusz Szumiata, PhD, Radom University, Poland</span>
 
 <span class="c1">'Interferencja fal na wodzie</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.8</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Source spacing -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.6</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wave speed -'</span><span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="o">/</span><span class="nv">s</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Amplitude -'</span><span class="nv">Ψ_0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.1</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Frames -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slow-down factor -'</span><span class="nv">kT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.8</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Source spacing -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.6</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wave speed -'</span><span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="o">/</span><span class="nv">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Amplitude -'</span><span class="nv">Ψ_0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.1</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Frames -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slow-down factor -'</span><span class="nv">kT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">r</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqrt</span><span class="p">(</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
@@ -3223,16 +3223,16 @@ The <a href="#waves-2d-on-water-interference_1">water-wave examples</a> introduc
 <span class="c1">'&lt;!--'</span><span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">300</span><span class="c1">','</span><span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">300</span><span class="c1">','</span><span class="nv">PlotSVG</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="c1">','</span><span class="nv">PlotPalette</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="c1">'--&gt;</span>
 <span class="k">#val</span>
 <span class="c1">'Animation - slowed down by '</span><span class="nv">kT</span><span class="c1">' times</span>
-<span class="k">#</span><span class="nv">html</span>
+<span class="k">#html</span>
 <span class="o">&lt;</span><span class="nv">style</span><span class="o">&gt;</span><span class="p">[</span><span class="nv">id</span><span class="o">^=</span><span class="cs">"fr-"</span><span class="p">]{</span><span class="nv">display</span><span class="p">:</span><span class="nv">none</span><span class="p">;}</span><span class="o">&lt;/</span><span class="nv">style</span><span class="o">&gt;</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">html</span>
+<span class="k">#end html</span>
 <span class="k">#for</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">n</span>
 <span class="w">    </span><span class="c1">'&lt;div id="fr-'</span><span class="nv">i</span><span class="c1">'"&gt;</span>
 <span class="w">    </span><span class="nd">$Map</span><span class="p">{</span><span class="nv">Ψ_2D</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="o">*</span><span class="nv">i</span><span class="o">/</span><span class="nv">n</span><span class="o">*</span><span class="nv">T</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">2</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">2</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="p">}</span>
 <span class="w">    </span><span class="c1">'&lt;/div&gt;</span>
 <span class="k">#loop</span>
 <span class="c1">'&lt;script&gt;var i='</span><span class="nv">n</span><span class="c1">';var fr=$("#fr-"+i);setInterval(function(){fr.hide();if(++i&gt;'</span><span class="nv">n</span><span class="c1">')i=1;fr=$("#fr-"+i);fr.show();}, '</span><span class="m">1000</span><span class="o">*</span><span class="nv">kT</span><span class="o">*</span><span class="nv">T</span><span class="o">/</span><span class="nv">n</span><span class="c1">');&lt;/script&gt;</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">val</span>
+<span class="k">#end val</span>
 </code></pre></div>
 
 </figure>
@@ -4253,11 +4253,11 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja fal na wodzie</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.2</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit width -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.6</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wave speed -'</span><span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span><span class="o">/</span><span class="nv">s</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Amplitude -'</span><span class="nv">Ψ_0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.2</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit width -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.6</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wave speed -'</span><span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span><span class="o">/</span><span class="nv">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Amplitude -'</span><span class="nv">Ψ_0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0.0</span><span class="na">s</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">r</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqrt</span><span class="p">(</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
@@ -4309,9 +4309,9 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Dyfrakcja światła na pojedynczej szczelinie - widok przestrzenny</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit width -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit width -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">r</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqrt</span><span class="p">(</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
@@ -4373,11 +4373,11 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Dyfrakcja światła na pojedynczej szczelinie - widok na ekranie</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit width -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.5</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit width -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.5</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">Δr</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">a</span><span class="o">*</span><span class="nb">sin</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span>
@@ -4444,9 +4444,9 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja światła z dwóch szczelin - widok przestrzenny</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">r</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqrt</span><span class="p">(</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
@@ -4496,11 +4496,11 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja światła z dwóch szczelin - widok na ekranie</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">Δr</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="o">*</span><span class="nb">sin</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span>
@@ -4555,9 +4555,9 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja światła z czterech szczelin - widok przestrzenny</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">r</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqrt</span><span class="p">(</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
@@ -4611,11 +4611,11 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja światła z dwóch szczelin - widok na ekranie</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">Δr</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="o">*</span><span class="nb">sin</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span>
@@ -4674,9 +4674,9 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja światła z sześciu szczelin - widok przestrzenny</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">r</span><span class="p">(</span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">y</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">sqrt</span><span class="p">(</span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span><span class="o">^</span><span class="m">2</span><span class="p">)</span>
@@ -4734,11 +4734,11 @@ Animation - slowed down by 3 times<style>[id^="fr-"]{display:none;}</style>
 
 <span class="c1">'Interferencja światła z sześciu szczelin - widok na ekranie</span>
 <span class="k">#rad</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Wavelength -'</span><span class="nv">λ</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="na">nm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Screen distance -'</span><span class="nv">D</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Slit spacing -'</span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span><span class="nv">μm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Time -'</span><span class="nv">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">s</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Half-width of screen view -'</span><span class="nv">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">75</span><span class="na">cm</span>
 <span class="k">#pause</span>
 <span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">π</span><span class="p">)</span><span class="o">/</span><span class="nv">λ</span>
 <span class="nv">Δr</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">d</span><span class="o">*</span><span class="nb">sin</span><span class="p">(</span><span class="nv">α</span><span class="p">)</span>

@@ -3572,7 +3572,7 @@ The <a href="new-linter.html">linter</a> flags them as warnings — <code>CPD-34
 This syntax will throw an error in a future update instead of being ignored, so it is recommended to migrate to the new #UI syntax.</p>
 <h4 id="how-to-update_1">How to update<a class="headerlink" href="#how-to-update_1" title="Permanent link">&para;</a></h4>
 <p>Declare the input with <code>#UI</code> and give it an ordinary value:</p>
-<div class="language-calcpad highlight"><pre><span></span><code><span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">m</span>
+<div class="language-calcpad highlight"><pre><span></span><code><span class="k">#UI</span><span class="w"> </span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">m</span>
 </code></pre></div>
 <p>Entering a value in the input form is stored in a <code>uiOverrides</code> entry at the end of the CalcpadCE file, so the file keeps its own default values and they stay unchanged when input fields are updated.
 You never have to write that entry yourself, but it is plain text if you ever want to edit it.</p>
@@ -3585,7 +3585,7 @@ The <strong>Default Input Length Unit</strong> setting that drove it, and the <c
 <h4 id="how-to-update_2">How to update<a class="headerlink" href="#how-to-update_2" title="Permanent link">&para;</a></h4>
 <p>Declare the input with <code>#UI</code> and set <code>forceUnits</code> to <code>false</code>.
 This moves the unit into the input box, so the reader can change the unit along with the number:</p>
-<div class="language-calcpad highlight"><pre><span></span><code><span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"forceUnits"</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="p">}</span><span class="w"> </span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">m</span>
+<div class="language-calcpad highlight"><pre><span></span><code><span class="k">#UI</span><span class="w"> </span><span class="p">{</span><span class="cs">"forceUnits"</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="p">}</span><span class="w"> </span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">m</span>
 </code></pre></div>
 <p>Units are carried through the calculation, so the <code>Units</code> conversion factor is no longer needed.</p>
 <p>You also can set <code>allowExpression</code> to <code>true</code> instead to also accept a full expression in the box, such as <code>b + 2*t</code>.
@@ -3608,7 +3608,7 @@ DejaVu Serif also has no Light or SemiBold, so bold text and <code>∑</code>, <
 <span class="c1">'  }</span>
 <span class="c1">'  .nary { font-family: "Georgia Pro Light", "Georgia Pro", serif; font-weight: 300; }</span>
 <span class="c1">'&lt;/style&gt;</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">val</span>
+<span class="k">#end val</span>
 </code></pre></div>
 <h3 id="headings-render-as-h1-instead-of-h3"><code>"</code> headings render as <code>&lt;h1&gt;</code> instead of <code>&lt;h3&gt;</code><a class="headerlink" href="#headings-render-as-h1-instead-of-h3" title="Permanent link">&para;</a></h3>
 <p>A <code>"Title</code> line now renders as <code>&lt;h1&gt;</code>, so the report outline starts at the top level and leaves room for more levels of subsections below it.
@@ -3671,7 +3671,7 @@ This works for any document, but each <code>"</code> heading has to be changed:<
 <span class="c1">'  h5 { font-size: 1.1em; }</span>
 <span class="c1">'  h6 { font-size: 1em; }</span>
 <span class="c1">'&lt;/style&gt;</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">val</span>
+<span class="k">#end val</span>
 </code></pre></div>
 <p><strong>Option 2:</strong> keep <code>h1</code> at 1.4em and restore the old sizes for the other levels.
 No headings need to be edited, but this breaks the table of contents order and only works if the document has no <code>'&lt;h1&gt;</code> or <code>#</code> headings of its own:</p>
@@ -3683,7 +3683,7 @@ No headings need to be edited, but this breaks the table of contents order and o
 <span class="c1">'  h5 { font-size: 1.1em; }</span>
 <span class="c1">'  h6 { font-size: 1em; }</span>
 <span class="c1">'&lt;/style&gt;</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">val</span>
+<span class="k">#end val</span>
 </code></pre></div>
 <h3 id="dots-are-no-longer-allowed-as-part-of-a-variable-name">Dots are no longer allowed as part of a variable name<a class="headerlink" href="#dots-are-no-longer-allowed-as-part-of-a-variable-name" title="Permanent link">&para;</a></h3>
 <p>A dot after an identifier is now always element access. Names can no longer contain a dot.</p>
@@ -3769,7 +3769,7 @@ Use <code>hp()</code> matrices, which share one unit across all elements, or set
 <p>Remove manual conversions like <code>*180/π</code> after <code>phase</code>, and add angle units where a result is combined with unitless numbers, e.g. <code>atan(x) - 1rad</code>.</p>
 <p>To keep the old unitless results instead, turn off <strong>Return Angle Units</strong> in the <a href="new-settings.html#math">Settings</a> tab, or add either line at the top of the document:</p>
 <div class="language-calcpad highlight"><pre><span></span><code><span class="nv">ReturnAngleUnits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-<span class="k">#</span><span class="nv">settings</span><span class="w"> </span><span class="p">{</span><span class="cs">"returnAngleUnits"</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="p">}</span>
+<span class="k">#settings</span><span class="w"> </span><span class="p">{</span><span class="cs">"returnAngleUnits"</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="p">}</span>
 </code></pre></div>
 <p>Write <code>1∠(45rad)</code> to keep a radian phasor angle under <code>#deg</code>.</p>
 

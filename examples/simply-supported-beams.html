@@ -3113,8 +3113,8 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style = "max-width:180mm;"&gt;</span>
 <span class="c1">'&lt;img style="width:190pt;" alt = simply-supported-beam-distributed-load-uniform.png" class="side" src = "../../Images/mechanics/beams/simply-supported-beam-distributed-load-uniform.png"&gt;</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Input data&lt;/b&gt;&lt;/p&gt;</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
 <span class="k">#post</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Internal forces&lt;/b&gt;&lt;/p&gt;</span>
 <span class="c1">'Bending -'</span><span class="nv">M_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">q</span><span class="o">*</span><span class="nv">l</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="m">8</span><span class="p">|</span><span class="nv">kNm</span>
@@ -3123,9 +3123,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
 <span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">150</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#end hide</span>
+<span class="k">#end post</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="c1">'Bending</span>
 <span class="nv">M</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">q</span><span class="o">*</span><span class="nv">x</span><span class="o">*</span><span class="p">(</span><span class="nv">l</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span><span class="o">/</span><span class="m">2</span>
@@ -3135,7 +3135,7 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">q</span><span class="o">*</span><span class="p">(</span><span class="nv">l</span><span class="o">/</span><span class="m">2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span>
 <span class="nd">$Plot</span><span class="p">{</span><span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p">}</span>
 <span class="nv">V</span><span class="p">(</span><span class="nv">x_1</span><span class="p">)|</span><span class="nv">kN</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
+<span class="k">#end post</span>
 <span class="c1">'&lt;/div&gt;</span>
 </code></pre></div>
 
@@ -3172,8 +3172,8 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style = "max-width:180mm;"&gt;</span>
 <span class="c1">'&lt;img style="width:190pt;" alt = "simply-supported-beam-distributed-load-linear.png" class="side" src = "../../Images/mechanics/beams/simply-supported-beam-distributed-load-linear.png"&gt;</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Input data&lt;/b&gt;&lt;/p&gt;</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">q_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span><span class="c1">','</span><span class="nv">q_2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">15</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">q_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span><span class="c1">','</span><span class="nv">q_2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">15</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
 <span class="k">#post</span>
 <span class="nv">Δq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">q_2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">q_1</span><span class="p">|</span><span class="nv">kN</span><span class="o">/</span><span class="nv">m</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Internal forces&lt;/b&gt;&lt;/p&gt;</span>
@@ -3197,8 +3197,8 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
 <span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">150</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#end hide</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="k">#pre</span>
 
 
@@ -3212,7 +3212,7 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">q_1</span><span class="o">*</span><span class="p">(</span><span class="nv">l</span><span class="o">/</span><span class="m">2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">Δq</span><span class="o">*</span><span class="p">(</span><span class="nv">l</span><span class="o">/</span><span class="m">6</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="p">(</span><span class="m">2</span><span class="o">*</span><span class="nv">l</span><span class="p">))</span>
 <span class="nd">$Plot</span><span class="p">{</span><span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p">}</span>
 <span class="nv">V</span><span class="p">(</span><span class="nv">x_1</span><span class="p">)|</span><span class="nv">kN</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
+<span class="k">#end post</span>
 <span class="c1">'&lt;/div&gt;</span>
 </code></pre></div>
 
@@ -3259,9 +3259,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style = "max-width:180mm;"&gt;</span>
 <span class="c1">'&lt;img style="width:190pt;" alt = "simply-supported-beam-distributed-load-partial.png" class="side" src = "../../Images/mechanics/beams/simply-supported-beam-distributed-load-partial.png"&gt;</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Input data&lt;/b&gt;&lt;/p&gt;</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Distances -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span><span class="o">/</span><span class="nv">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Distances -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span><span class="c1">','</span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">l</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="nv">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
 <span class="k">#if</span><span class="w"> </span><span class="c1">'&lt;!--'</span><span class="nv">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="c1">'--&gt;</span>
@@ -3278,9 +3278,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="w">    </span><span class="k">#hide</span>
 <span class="w">    </span><span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
 <span class="w">    </span><span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">150</span>
-<span class="w">    </span><span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
-<span class="w">    </span><span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
-<span class="w">    </span><span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.5</span><span class="na">m</span>
+<span class="w">    </span><span class="k">#end hide</span>
+<span class="w">    </span><span class="k">#end post</span>
+<span class="w">    </span><span class="k">#UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1.5</span><span class="na">m</span>
 <span class="w">    </span><span class="k">#post</span>
 <span class="w">    </span><span class="c1">'Bending</span>
 <span class="w">    </span><span class="nv">M</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">V_A</span><span class="o">*</span><span class="nv">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">q</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="m">2</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">q</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span><span class="o">^</span><span class="m">2</span><span class="o">/</span><span class="m">2</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
@@ -3291,7 +3291,7 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="w">    </span><span class="nd">$Plot</span><span class="p">{</span><span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p">}</span>
 <span class="w">    </span><span class="nv">V</span><span class="p">(</span><span class="nv">x_1</span><span class="p">)|</span><span class="nv">kN</span>
 <span class="k">#end if</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
+<span class="k">#end post</span>
 <span class="c1">'&lt;/div&gt;</span>
 </code></pre></div>
 
@@ -3334,9 +3334,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style = "max-width:180mm;"&gt;</span>
 <span class="c1">'&lt;img style="width:190pt;" alt = "simply-supported-beam-concentrated-force.png" class="side" src = "../../Images/mechanics/beams/simply-supported-beam-concentrated-force.png"&gt;</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Input data&lt;/b&gt;&lt;/p&gt;</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">F</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Distance -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">F</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Distance -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Internal forces&lt;/b&gt;&lt;/p&gt;</span>
 <span class="c1">'Bending</span>
@@ -3348,9 +3348,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
 <span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">150</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#end hide</span>
+<span class="k">#end post</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="c1">'Bending</span>
 <span class="nv">M</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">V_A</span><span class="o">*</span><span class="nv">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">F</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span>
@@ -3360,7 +3360,7 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">V_A</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">F</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span>
 <span class="nd">$Plot</span><span class="p">{</span><span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p">}</span>
 <span class="nv">V</span><span class="p">(</span><span class="nv">x_1</span><span class="p">)|</span><span class="nv">kN</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
+<span class="k">#end post</span>
 <span class="c1">'&lt;/div&gt;</span>
 </code></pre></div>
 
@@ -3401,9 +3401,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style = "max-width:180mm;"&gt;</span>
 <span class="c1">'&lt;img style="width:190pt;" alt = "simply-supported-beam-forces.png" class="side" src = "../../Images/mechanics/beams/simply-supported-beam-forces.png"&gt;</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Input data&lt;/b&gt;&lt;/p&gt;</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">F</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Number of forces -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">F</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kN</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Number of forces -'</span><span class="nv">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
 <span class="k">#post</span>
 <span class="c1">'Number of spacings -'</span><span class="nv">n_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Internal forces&lt;/b&gt;&lt;/p&gt;</span>
@@ -3417,9 +3417,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
 <span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">150</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#end hide</span>
+<span class="k">#end post</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">l</span><span class="o">/</span><span class="nv">n_1</span>
 <span class="nv">n</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="nb">ceiling</span><span class="p">(</span><span class="nv">x</span><span class="o">/</span><span class="nv">a</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
@@ -3432,7 +3432,7 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">V_max</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">F</span><span class="o">*</span><span class="nv">n</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span>
 <span class="nd">$Plot</span><span class="p">{</span><span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p">}</span>
 <span class="nv">V</span><span class="p">(</span><span class="nv">x_1</span><span class="p">)|</span><span class="nv">kN</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
+<span class="k">#end post</span>
 <span class="c1">'&lt;/div&gt;</span>
 </code></pre></div>
 
@@ -3474,9 +3474,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <div class="highlight"><pre><span></span><code><span class="c1">'&lt;div style = "max-width:180mm;"&gt;</span>
 <span class="c1">'&lt;img style="width:190pt;" alt = "simply-supported-beam-concentrated-moment.png" class="side" src = "../../Images/mechanics/beams/simply-supported-beam-concentrated-moment.png"&gt;</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Input data&lt;/b&gt;&lt;/p&gt;</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kNm</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Distance -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Beam length -'</span><span class="nv">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span><span class="na">m</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Load -'</span><span class="nv">M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="na">kNm</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Distance -'</span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="c1">'&lt;p&gt;&lt;b&gt;Internal forces&lt;/b&gt;&lt;/p&gt;</span>
 <span class="c1">'Bending</span>
@@ -3488,9 +3488,9 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="k">#hide</span>
 <span class="nv">PlotWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
 <span class="nv">PlotHeight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">150</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">hide</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
-<span class="k">#</span><span class="nv">UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
+<span class="k">#end hide</span>
+<span class="k">#end post</span>
+<span class="k">#UI</span><span class="w"> </span><span class="c1">'Calculate internal forces at'</span><span class="nv">x_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="na">m</span>
 <span class="k">#post</span>
 <span class="c1">'Bending</span>
 <span class="nv">M</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="nv">V</span><span class="o">*</span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">M</span><span class="o">*</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">a</span><span class="p">)</span>
@@ -3500,7 +3500,7 @@ For distributed actions, the <a href="#uniformly-distributed-load">uniform load<
 <span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">V</span>
 <span class="nd">$Plot</span><span class="p">{</span><span class="nv">V</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="p">@</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="na">m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="nv">l</span><span class="p">}</span>
 <span class="nv">V</span><span class="p">(</span><span class="nv">x_1</span><span class="p">)|</span><span class="nv">kN</span>
-<span class="k">#</span><span class="nv">end</span><span class="w"> </span><span class="nv">post</span>
+<span class="k">#end post</span>
 <span class="c1">'&lt;/div&gt;</span>
 </code></pre></div>
 
