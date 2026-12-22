@@ -15,6 +15,9 @@ permissions:
 
 jobs:
   cleanup-preview:
+    concurrency:
+      group: gh-pages
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
