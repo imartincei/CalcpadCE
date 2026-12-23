@@ -1180,7 +1180,7 @@ $j_2$
     `c = vlookup(A; 1; 3; 2)` $= [4\ 8]$  
     `d = vlookup(A; 2; 3; 1)` $= []$
 
-The **mfind**, **hlookup** and **vlookup** functions have variations with suffixes.
+The **mfind**, **hlookup**, and **vlookup** functions have variations with suffixes.
 Different suffixes refer to different comparison operators.
 They replace the equality in the original functions while the rest of the behavior remains unchanged.
 The possible suffixes are given in the table below:
@@ -2242,7 +2242,7 @@ $\vec{b}$
 ## Aggregate and Interpolation Functions
 
 All aggregate functions can work with matrices.
-Since they are multivariate, each of them can accept a single matrix, but also a list of scalars, vectors and matrices, mixed in arbitrary order.
+Since they are multivariate, each of them can accept a single matrix, but also a list of scalars, vectors, and matrices, mixed in arbitrary order.
 For example:
 
 `A = [0; 2| 4; 8]`  

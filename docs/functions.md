@@ -122,8 +122,8 @@ CalcpadCE includes a library with common math functions, ready to use.
 | `sign(x)` | sign of a number = -1 if *x* \< 0; 1 if *x* \> 0; 0 if *x* = 0 |
 | `random(x)` | a random number between 0 and *x* |
 | `getunits(x)` | gets the units of x without the value. Returns 1 if *x* is unitless |
-| `setunits(x; u)` | sets the units *u* to *x*, where *x* can be scalar, vector or matrix |
-| `clrunits(x)` | clears the units from a scalar, vector or matrix *x* |
+| `setunits(x; u)` | sets the units *u* to *x*, where *x* can be scalar, vector, or matrix |
+| `clrunits(x)` | clears the units from a scalar, vector, or matrix *x* |
 | `hp(x)` | converts x to its high-performance (hp) equivalent type |
 | `ishp(x)` | checks if the type of x is a high-performance (hp) vector or matrix |
 | `timer(x)` | how many seconds the calculation has taken so far, measured up to the point where *x* is worked out. Useful for timing long calculations |
@@ -132,17 +132,17 @@ CalcpadCE includes a library with common math functions, ready to use.
 Vector and Matrix functions are described in their sections.
 
 Arguments must be enclosed by round brackets.
-They can be constants, variables or any valid expression.
+They can be constants, variables, or any valid expression.
 Multiple arguments must be separated by semicolons ";".
 When arguments are out of range, the function returns "Undefined".
 Exceptions from this rule are "**cot**(0)" and "**coth**(0)", which return "+∞".
 
-Arguments of trigonometric functions can be in **degrees**, **radians** or **grades**.
+Arguments of trigonometric functions can be in **degrees**, **radians**, or **grades**.
 The units for angles can be specified in three different ways:
 
-1. By the **Angle Units** option in the [Settings](new-settings.md#math) tab or #settings keyword.
+1. By the **Angle Units** option in the [Settings](settings.md#math) tab or #settings keyword.
 2. By keywords inside the code.
-  You have to insert a separate line containing: `#deg` for degrees, `#rad` for radians or `#gra` for grades.
+  You have to insert a separate line containing: `#deg` for degrees, `#rad` for radians, or `#gra` for grades.
   This will affect all expressions after the current line to the end or until an alternative directive is found.
 3. By attaching native units to the value itself: *deg*, *°*, ′, ″, *rad*, *grad*, *rev* (see the “Units” section, further in this manual).
 
@@ -150,9 +150,9 @@ Native units are of highest priority, followed by keywords in the CalcpadCE file
 Both override the **Angle Units** setting, which is the lowest priority.
 
 Inverse trigonometric functions and `phase` return their result with the current angle unit attached, e.g. `atan(1) = 45°` in degrees.
-To return unitless numbers instead, turn off **Return Angle Units** in the [Settings](new-settings.md#math) tab or define a variable: *ReturnAngleUnits* = 0.
+To return unitless numbers instead, turn off **Return Angle Units** in the [Settings](settings.md#math) tab or define a variable: *ReturnAngleUnits* = 0.
 
-All functions are also defined in the complex domain, except for **mod**(*x*; *y*), **gcd**(*x*; *y*), **lcm**(*x*; *y*), **min**(*x*; *y*) and **max**(*x*; *y*).
+All functions are also defined in the complex domain, except for **mod**(*x*; *y*), **gcd**(*x*; *y*), **lcm**(*x*; *y*), **min**(*x*; *y*), and **max**(*x*; *y*).
 
 Logical functions accept numerical values and return “**0**” for “**false**” and “**1**” for “**true**”.
 
@@ -191,9 +191,9 @@ Rounding of complex numbers affects both real and imaginary parts.
 
 You can define your own functions and use them further in the calculations.
 Custom functions can have unlimited number of parameters.
-They are specified after the function name, enclosed in brackets "(" … ")" and separated by semicolons ";".
-Each function is defined, using the following format: "**f** ( *x*; *y*; *z*; … ) = **expression**", where "**f**" is the function name and "**x**", "**y**" and "**z**" are function parameters.
-On the right side you can have any valid expression including constants, operators, variables and even other functions, e.g.:
+They are specified after the function name, enclosed in brackets "(" … ")", and separated by semicolons ";".
+Each function is defined, using the following format: "**f** ( *x*; *y*; *z*; … ) = **expression**", where "**f**" is the function name and "**x**", "**y**", and "**z**" are function parameters.
+On the right side you can have any valid expression including constants, operators, variables, and even other functions, e.g.:
 
 ```calcpad
 f(x) = x^2 + 2*x*sin(x)  
@@ -227,23 +227,40 @@ User defined functions support both real and complex numbers.
 ### Optional Parameters and Keyword Arguments
 
 A parameter can have a default value, which is used when the argument is left out of the call.
-Arguments can also be given by name, in any order:
+Arguments can also be given by name, as `name = value`, in any order:
 
 ```calcpad
 f(x; y = 0; z = 1) = x*y + z
-f(5; z = 2)
+
+f(5; 3; 2)              'positional only
+f(x = 5; z = 2; y = 3)  'all keyword, any order
+f(5; z = 2)             'x = 5 positional, y = 0 default, z = 2 keyword
+f(5)                    'y and z both take their defaults
 ```
 
-Required parameters must come before optional ones.
-See [Keyword Arguments](new-keyword-arguments.md).
+Keyword arguments work with any custom function, including one without defaults.
+Built-in functions (`sin`, `cos`, `sqrt`, …) take neither keyword arguments nor defaults.
+
+The following rules apply:
+
+1. Required parameters must come before optional ones when defining a function.
+2. Positional arguments must come before keyword arguments when using a function.
+3. Each parameter can be supplied only once.
+4. A missing required argument is an error.
+5. A missing optional argument takes its default.
+
+Autocomplete inserts calls with parameter-name placeholders.
+Hovering over the function's name shows each default, and marks the parameters without one as `(required)`.
+
+[Macros](programming.md#optional-parameters-and-keyword-arguments) support the same syntax.
 
 ### Documenting a Function
 
-A [metadata comment](new-metadata-comments.md) on the line above a function can give it a description, parameter descriptions, and the types of its parameters and result:
+A [metadata comment](metadata-comments.md) on the line above a function can give it a description, parameter descriptions, and the types of its parameters and result:
 
 ```calcpad
 '<!--{"desc": "Second moment of area of a rectangle", "paramTypes": ["value", "value"], "paramDesc": ["width", "height"], "returnType": "value"}-->
 I(b; h) = b*h^3/12
 ```
 
-The editor shows them when you hover over the function's name, and the [linter](new-linter.md) uses the types to flag calls with the wrong kind of value.
+The editor shows them when you hover over the function's name, and the [linter](linter.md) uses the types to flag calls with the wrong kind of value.

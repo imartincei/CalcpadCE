@@ -2,7 +2,7 @@
 
 1. **Enter** text and formulas into the editor.
 2. The results pane renders them as a professionally formatted HTML **report** as you type.
-3. **Export** the report to **PDF**, **Word** or **HTML** from the **Export** tab.
+3. **Export** the report to **PDF**, **Word**, or **HTML** from the **Export** tab.
 
 See [How It Works](how-it-works.md).
 
@@ -30,7 +30,7 @@ See [How It Works](how-it-works.md).
   *π*, *e*, *φ*, *γ*, *g*, *G*, $M_E$, $M_S$, *c*, *h*, $μ_0$, $ε_0$, $k_e$, *e*, $m_e$, $m_p$, $m_n$, $N_A$, *σ*, $k_B$, *R*, *F*, $γ_c$, $γ_s$, $γ_a$, $γ_g$, $γ_w$
 - `#const`: declares a constant (readonly) variable or function
 - Comments: "Title" or 'text' in double or single quotes, respectively.  
-- **HTML**, **CSS**, **JS** and **SVG** are allowed.
+- **HTML**, **CSS**, **JS**, and **SVG** are allowed.
 
 ??? info "Operators"
 
@@ -53,7 +53,7 @@ See [How It Works](how-it-works.md).
     - `∨` - logical OR (`||`)
     - `∠` - phasor A∠φ (`<<`)
     - `⊕` - logical XOR (`^^`)
-    - `=` - assignment or definition of a variable, function or macro
+    - `=` - assignment or definition of a variable, function, or macro
     - `←` - assignment to an outer level or global variable in block (`<*`)
 
 ??? info "Trigonometric"
@@ -146,8 +146,8 @@ See [How It Works](how-it-works.md).
     - sign(*x*) - sign of a number
     - random(*x*) - random number between 0 and *x*
     - getunits(*x*) - gets the units of *x* without the value. Returns 1 if *x* is unitless
-    - setunits(*x*; *u*) - sets the units *u* to *x*, where *x* can be scalar, vector or matrix
-    - clrunits(*x*) - clears the units from a scalar, vector or matrix *x*
+    - setunits(*x*; *u*) - sets the units *u* to *x*, where *x* can be scalar, vector, or matrix
+    - clrunits(*x*) - clears the units from a scalar, vector, or matrix *x*
     - hp(*x*) - converts *x* to its high-performance (hp) equivalent type
     - ishp(*x*) - checks if the type of *x* is a high-performance (hp) vector or matrix
 
@@ -163,7 +163,7 @@ See [How It Works](how-it-works.md).
       - size($\vec{v}$) - the actual size of the vector $\vec{v}$ (the index of the last non-zero element)
       - resize($\vec{v}$; *n*) - sets a new length *n* of the vector $\vec{v}$
       - fill($\vec{v}$; *x*) - fills the vector $\vec{v}$ with value *x*
-      - join(*A* ; $\vec{b}$; *c*…) - creates a vector by joining the arguments in the list – matrices, vectors and scalars
+      - join(*A* ; $\vec{b}$; *c*…) - creates a vector by joining the arguments in the list – matrices, vectors, and scalars
       - slice($\vec{v}$; $i_1$; $i_2$) - returns the part of the vector $\vec{v}$ bounded by indexes $i_1$ and $i_2$ inclusive
       - first( $\vec{v}$; *n*) - the first *n* elements of the vector $\vec{v}$
       - last($\vec{v}$; *n*) - the last *n* elements of the vector $\vec{v}$
@@ -412,16 +412,16 @@ See [How It Works](how-it-works.md).
             *your code goes here*  
         #loop
         ```
-    - **Modules and macros/string variables**
+    - **Modules and macros/string constants**
       - Modules
         - `#include *filename*` - include external file (module)
         - `#local` - start local section (not to be included)
         - `#global` - start global section (to be included)
         - `#ProjectPath *folder*`, `#LibraryPath *folder*` - declare path roots, used as `{project}` and `{library}` in a path. `{user}` is the home folder
-      - Inline string variable: `#def variable_name$ = *content*`
-      - Multiline string variable
+      - Inline string constant: `#def constant_name$ = *content*`
+      - Multiline string constant
         ```code
-        #def variable_name$
+        #def constant_name$
             *content line 1*
             *content line 2*
             …
@@ -456,7 +456,7 @@ See [How It Works](how-it-works.md).
       - `#read M from filename.xlsx@Sheet1!A1:B2 TYPE=R` - read matrix *M* from an Excel file
       - `#write M to filename.xlsx@Sheet1!A1:B2 TYPE=N` - write matrix *M* to an Excel file
       - `#append M to filename.xlsx@Sheet1!A1:B2 TYPE=N` - append matrix *M* to an Excel file
-    - Sheet, range, TYPE and SEP can be omitted.  
+    - Sheet, range, TYPE, and SEP can be omitted.  
     - For `#read` command, TYPE can be any of \[R\|D\|C\|S\|U\|L\|V\]. For hp matrices add \_HP to the type.  
     - A `#read` can carry its data instead of naming a file: `#read M from data:text/csv;base64,MSwzCjIsNAo=`. This is what compiling to a `*.cpdz` writes.  
     - For `#write` and `#append` commands, TYPE can be Y or N.

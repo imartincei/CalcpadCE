@@ -45,12 +45,12 @@ The following operators are supported by the CalcpadCE language:
 
 | Operator | Shortcut | Description |
 | -------- | -------- | ----------- |
-| = | | assignment or definition of a variable, function or macro |
+| = | | assignment or definition of a variable, function, or macro |
 | ← | `<*` | assignment to an outer level or global variable in block |
 
 ## Operator Shortcuts
 
-Instead of "≡", "≠", "≤"- and "≥", you can use the respective C-style equivalent operators, as follows: "==", "!=", "\<=" and "\>=".
+Instead of "≡", "≠", "≤", and "≥", you can use the respective C-style equivalent operators, as follows: "==", "!=", "\<=", and "\>=".
 They will be automatically replaced by the corresponding CalcpadCE operators.
 The shortcut “%%” will be converted to the modulo operator “⦼”.
 This is necessary because “%” is reserved for the percent units.
@@ -61,7 +61,7 @@ Boolean operators also have shortcuts for easier typing: "&&" for "∧" (AND), "
 
 The above operators are listed in the order of their precedence.
 This is the order they will be evaluated in an expression.
-When you have different types of operators in a single expression, exponentiation will be evaluated first, then division and multiplication, subtraction and addition and comparison will be the last.
+When you have different types of operators in a single expression, exponentiation will be evaluated first, then division and multiplication, then subtraction and addition, and comparison will be the last.
 When we have a unary minus and exponentiation, the exponentiation is evaluated first.
 For example: "-2^2 = -(2^2) = -4" All relational operators are of equal precedence.
 If you need to change the order of evaluation, you can use brackets.
@@ -84,7 +84,7 @@ You can use them in expressions along with arithmetic operators.
 For example, you can get the greater of two numbers *a* and *b* by the expression: "*a*\*(*a* ≥ *b*) + *b*\*(*a* < *b*)".
 But you need to be careful.
 If you use "≤" instead of "**<**", for the case of *a* equal to *b*, you will get *a* + *b*, which may be not exactly what you want.
-For that special purpose, it is better to use the built-in function **max**(*a*; *b*), logical operators or conditional execution (look further in this manual).
+For that special purpose, it is better to use the built-in function **max**(*a*; *b*), logical operators, or conditional execution (look further in this manual).
 Arithmetic operators are of higher precedence than relational, and both are evaluated before logical ones.
 
 ## Logical Expressions
@@ -101,7 +101,7 @@ They work as follows:
 
 ## Complex Arithmetic
 
-All operators support complex numbers except for factorial "**!**", integer division "**\\**", remainder "⦼" and comparison: "**<**", "**≤**", "**>**", "**≥**".
+All operators support complex numbers except for factorial "**!**", integer division "**\\**", remainder "⦼", and comparison: "**<**", "**≤**", "**>**", "**≥**".
 The evaluation of a complex expression is a little bit more difficult than real.
 The rules for the basic complex operations are given below:
 

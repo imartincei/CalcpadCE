@@ -5,10 +5,10 @@ Open it with the **CalcpadCE Preview** button in VS Code, or toggle it with **Ct
 You cannot edit the output content, but you can select and copy it.
 
 By default, the results refresh each time you change the code.
-For large documents, you can turn off **Auto-Run Preview** in the [Settings](new-settings.md#editor-features) tab and run the calculation manually with **Ctrl+Alt+X** or the **▶ Run** button.
+For large documents, you can turn off **Auto-Run Preview** in the [Settings](settings.md#editor-features) tab and run the calculation manually with **Ctrl+Alt+X** or the **▶ Run** button.
 Turn on **Sync Preview to Cursor Line** to have the results scroll to match the current position in the source code.
 
-The results pane can show the document in **Preview**, **Input**, **Report** and **Unwrapped** modes.
+The results pane can show the document in **Preview**, **Input**, **Report**, and **Unwrapped** modes.
 See [How It Works](how-it-works.md).
 
 ## Substitution
@@ -17,7 +17,7 @@ CalcpadCE can substitute the values of variables in all formulas in the output, 
 
 <img src="./media/image39.png" style="width:2.27778in;height:0.43056in" alt="Картина, която съдържа Шрифт, линия, номер, текст Описанието е генерирано автоматично" />
 
-For that purpose, you need to turn on **Substitute Variables** in the [Settings](new-settings.md#math) tab.
+For that purpose, you need to turn on **Substitute Variables** in the [Settings](settings.md#math) tab.
 It is on by default, and a document can change it with `#settings {"substitute": false}`.
 That makes the results easy to review and check.
 This is important when calculations have to be checked by supervisors, teachers etc.
@@ -43,7 +43,7 @@ If an equation gets too long and does not fit on a single line, you can choose t
 ## Rounding
 
 Rounding is specified by the number of digits *n* after the decimal point.
-It is set with **Decimals** in the [Settings](new-settings.md#math) tab.
+It is set with **Decimals** in the [Settings](settings.md#math) tab.
 The value of *n* can be between "0" and "15".
 If you enter "0", all results will be rounded to integers.
 
@@ -73,7 +73,7 @@ This is because you use the rounded values instead of the actual ones.
 You can override the global rounding inside a worksheet by using the `#Round n` keyword, where *n* is the number of digits after the decimal point (from "0" to "15").
 To restore the global rounding, enter `#Round default`.
 You can also set it with `#settings {"decimals": n}`, which `#end settings` reverts.
-See [Settings → In a document](new-settings.md#in-a-document).
+See [Settings → In a document](settings.md#in-a-document).
 
 ## Formatting
 
@@ -239,13 +239,13 @@ The following characters can be used to compose a custom formatting:
 
 ## Exporting and Printing
 
-The report can be exported to **PDF**, **Word** (\*.docx) or **HTML** from the **Export** tab of the [CalcpadCE panel](new-calcpad-panel.md#export).
-PDF export lets you set the paper size, orientation, margins and the header and footer, and a document can carry its own page setup.
+The report can be exported to **PDF**, **Word** (\*.docx), or **HTML** from the **Export** tab of the [CalcpadCE panel](calcpadce-panel.md#export).
+PDF export lets you set the paper size, orientation, margins, and the header and footer, and a document can carry its own page setup.
 Word export writes the equations as native Word equations, which can be edited inside Word.
 An HTML file can be opened on any computer with a web browser, without CalcpadCE.
 To print the report, export it to PDF and print the PDF.
 
-See [Exports](new-exports.md) for the details of each format, and for exporting plots and portable copies of a document.
+See [Exports](exports.md) for the details of each format, and for exporting plots and portable copies of a document.
 
 To copy part of the output, select it and press **Ctrl+C**.
 If the target program supports HTML, like Word, the formatting will be preserved.

@@ -5,13 +5,13 @@ You write `.cpd` files with syntax highlighting, autocomplete, and inline error 
 It renders .cpd code to a live HTML report and can export to PDF, Word, or HTML.
 It is all driven by the same calculation engine as the rest of CalcpadCE.
 
-See [Selecting a CalcpadCE Deployment](new-selecting-calcpadce-deployment.md) to help decide if this is the right CalcpadCE deployment for you.
+See [Choosing an edition](installation.md#choosing-an-edition) to help decide if this is the right edition for you.
 
 ## Requirements
 
 - **Visual Studio Code** 1.82 or newer.
 - **.NET runtime 10** (VS Code will offer to install if not installed)
-- A **Chromium-based browser** (Chrome, Edge, Chromium) for PDF export. See [Exports → Browser requirement](new-exports.md#browser-requirement).
+- A **Chromium-based browser** (Chrome, Edge, Chromium) for PDF export. See [Exports → Browser requirement](exports.md#browser-requirement).
 
 ## Installing the extension
 
@@ -43,11 +43,11 @@ Alternatively, from a terminal: `code --install-extension <path>/vscode-calcpad-
 The preview opens in a side column and re-renders every time you edit.
 The bundled calculation engine starts automatically the first time you render — the first render may take a moment while it starts up.
 
- Compiled **`.cpdz`** worksheets open in a dedicated editor, and **Save** writes the values you entered back into the file — see [Exports → Portable exports](new-exports.md#portable-exports).
+ Compiled **`.cpdz`** worksheets open in a dedicated editor, and **Save** writes the values you entered back into the file — see [Exports → Portable exports](exports.md#portable-exports).
 
 ## The editor
 
-The editor is the same across every CalcpadCE frontend — see **[The CalcpadCE Editor](new-calcpadce-editor.md)**
+The editor is the same across every CalcpadCE frontend — see **[The CalcpadCE Editor](calcpadce-editor.md)**
 
 VS Code specifics:
 
@@ -58,12 +58,12 @@ VS Code specifics:
 
 Click the **CalcpadCE** icon in the activity bar (left edge) to open the panel.
 
-The panel is the same across every CalcpadCE frontend — see **[The CalcpadCE Panel & Settings](new-calcpad-panel.md)** for a full walkthrough of each tab.
+The panel is the same across every CalcpadCE frontend — see **[The CalcpadCE Panel & Settings](calcpadce-panel.md)** for a full walkthrough of each tab.
 
 ## Live preview
 
 Four preview panels are available — **HTML Preview**, **Unwrapped Preview**, **Input Form**, and **Report Preview** — each opening in its own editor column and rendering the same thing its matching export captures.
-See [Exports → Export variants](new-exports.md#export-variants) for a breakdown of each one.
+See [Exports → Export variants](exports.md#export-variants) for a breakdown of each one.
 
 | Panel | How to open |
 | ----- | ----------- |
@@ -75,7 +75,7 @@ See [Exports → Export variants](new-exports.md#export-variants) for a breakdow
 The Report preview opens on its own beside the editor, or alongside the `#UI` input form when that is open, and it keeps its line links so a result traces back to the line that produced it.
 With it (or the input form) focused, **CalcpadCE: Print Report to PDF** appears as a button in the panel's title bar.
 When the document has a `#pause`, the input form's title bar also shows **Previous** and **Next** arrows that move between its steps.
-See **[UI Mode](new-ui-mode.md)**.
+See **[UI Mode](ui-mode.md)**.
 
 All panels:
 
@@ -100,37 +100,32 @@ Running also re-lints the document, refreshes syntax highlighting, and rebuilds 
 
 ## Errors and diagnostics
 
-CalcpadCE errors surface in VS Code's **Problems** panel (**Ctrl+Shift+M**) as standard diagnostics with Error / Warning / Information severities, each with a `CPD-XXXX` code.
+Linter and calculation errors are marked in the editor and listed in VS Code's **Problems** panel (**Ctrl+Shift+M**).
 Click one to jump to the offending line.
-Control how much is shown with the linter minimum-severity setting.
-
-When the preview runs, its calculation errors are added to the Problems panel.
-Each entry starts with `[Linter]` or `[Runtime]` to show where it came from.
-
-See **[The CalcpadCE Editor → Linting](new-calcpadce-editor.md#linting)** and **[Linter and Diagnostics](new-linter.md)**.
+See **[The CalcpadCE Editor → Linting](calcpadce-editor.md#linting)** and **[Linter and Diagnostics](linter.md)** for the full list of codes.
 
 ## Exporting
 
-Exporting is the same across every CalcpadCE frontend — see **[Exports](new-exports.md)**
+Exporting is the same across every CalcpadCE frontend — see **[Exports](exports.md)**
 
 The **Export** tab of the panel holds every export, and these are also reachable from the editor and Command Palette:
 
 | Output | How |
 | ------ | --- |
-| **PDF** | **Export CalcpadCE to PDF** button in the editor toolbar, or *Export CalcpadCE to PDF*. Requires a Chromium browser — see [Exports → Browser requirement](new-exports.md#browser-requirement). |
+| **PDF** | **Export CalcpadCE to PDF** button in the editor toolbar, or *Export CalcpadCE to PDF*. Requires a Chromium browser — see [Exports → Browser requirement](exports.md#browser-requirement). |
 | **PDF (report)** | **CalcpadCE: Print Report to PDF** — the same export, also a title-bar button on the report and input-form panels |
 | **HTML** | **Save HTML…** on the sidebar's **Export** tab, or *CalcpadCE: Save Source HTML…* |
 | **Word (.docx)** | **Save Word…** on the sidebar's **Export** tab, or *CalcpadCE: Save as Word Document…* |
-| **Compiled worksheet / portable package** | *CalcpadCE: Save As Compiled Worksheet…* and *CalcpadCE: Export Portable Package…* (the latter also in the editor's right-click menu) — see [Exports → Portable exports](new-exports.md#portable-exports) |
+| **Compiled worksheet / portable package** | *CalcpadCE: Save As Compiled Worksheet…* and *CalcpadCE: Export Portable Package…* (the latter also in the editor's right-click menu) — see [Exports → Portable exports](exports.md#portable-exports) |
 
 ## Settings
 
 All CalcpadCE settings live in the **Settings** tab of the CalcpadCE panel, **not** in VS Code's normal settings editor.
 Editing them there keeps them in sync with the extension and the server.
 
-Hotkeys changed in **Settings → [Keyboard Shortcuts](new-settings.md#keyboard-shortcuts)** are copied into your VS Code `keybindings.json`.
+Hotkeys changed in **Settings → [Keyboard Shortcuts](settings.md#keyboard-shortcuts)** are copied into your VS Code `keybindings.json`.
 
-See **[The CalcpadCE Panel & Settings → Settings](new-calcpad-panel.md#settings)** for the full list.
+See **[The CalcpadCE Panel & Settings → Settings](calcpadce-panel.md#settings)** for the full list.
 
 ## The bundled engine
 
@@ -161,12 +156,12 @@ Four VS Code output channels help diagnose problems (open the Output panel and p
 | Symptom | Fix |
 | ------- | --- |
 | Preview never renders / "server not ready" | Click refresh icon in the CalcpadCE panel to try restarting a server that crashed or failed to start. Check the **CalcpadCE Server Debug** output channel. |
-| PDF export fails | Verify the file is not locked and a Chromium browser is installed (Chrome/Edge/Chromium). See [Exports → Troubleshooting](new-exports.md#troubleshooting). |
+| PDF export fails | Verify the file is not locked and a Chromium browser is installed (Chrome/Edge/Chromium). See [Exports → Troubleshooting](exports.md#troubleshooting). |
 
 ## See also
 
-- [The CalcpadCE Editor](new-calcpadce-editor.md) — the shared editor, navigation, and linting
-- [The CalcpadCE Panel & Settings](new-calcpad-panel.md) — the shared sidebar and all settings
-- [Using the Desktop App](new-desktop-app.md)
-- [Exports](new-exports.md) · [Includes and File Reads](new-includes.md) · [Linter and Diagnostics](new-linter.md) · [Table of Contents](new-calcpad-panel.md#toc)
+- [The CalcpadCE Editor](calcpadce-editor.md) — the shared editor, navigation, and linting
+- [The CalcpadCE Panel & Settings](calcpadce-panel.md) — the shared sidebar and all settings
+- [Using the Desktop App](desktop-app.md)
+- [Exports](exports.md) · [Working with Files](working-with-files.md) · [Linter and Diagnostics](linter.md) · [Table of Contents](calcpadce-panel.md#toc)
 - [Writing Math](writing-math.md) · [Quick Reference](quick-reference.md)

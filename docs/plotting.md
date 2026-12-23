@@ -1,7 +1,7 @@
 ﻿# Plotting
 
 Besides functions, CalcpadCE provides special commands for advanced operations.
-They accept functions and expressions as arguments and perform plotting, iterative solutions and numerical methods.
+They accept functions and expressions as arguments and perform plotting, iterative solutions, and numerical methods.
 Their names start with "\$" to be distinguished from normal functions.
 Their parameters must be enclosed in curly brackets: "{" and "}".
 Such is the plotting command \$Plot.
@@ -16,7 +16,7 @@ Where:
 
 - **y**(*x*) - the function to be plotted. Instead of **y**(*x*) you can put any valid expression. It will be used to calculate the ordinate values;
 - *x* - the name of the variable along the abscissa. You can put here only a single name. It is not required to define the variable preliminary;
-- *a* and *b* are the limits of the interval for the *x* variable. Instead of *a* and *b* you can put numbers, variables or any valid expressions.
+- *a* and *b* are the limits of the interval for the *x* variable. Instead of *a* and *b* you can put numbers, variables, or any valid expressions.
 
 For example, if you enter:
 
@@ -64,7 +64,7 @@ You can use it in complex mode, only if *x* and *y* are real and the function re
 
 You can specify the size of the plot area by defining two variables: *PlotWidth* and *PlotHeight* in pixels.
 The default values are *PlotWidth* = 400 and *PlotHeight* = 250.
-They can also be set with **Plot Width / Height** in the [Settings](new-settings.md#plot) tab.
+They can also be set with **Plot Width / Height** in the [Settings](settings.md#plot) tab.
 Plots can be in either in raster (PNG) or vector (SVG) format.
 The vector format is usually smaller and faster than the raster one.
 However, you may have problems with export to older version of Word or other software that does not support SVG.
@@ -82,7 +82,7 @@ Adaptive potting will work for relatively smooth plots with limited number of br
 If you have rapidly oscillating functions, it is possible to miss some peaks, so it is recommended to turn it off.
 
 The `$Map` function can work with different color palettes.
-Select the preferred one with **Color Scale** in the [Settings](new-settings.md#plot) tab.
+Select the preferred one with **Color Scale** in the [Settings](settings.md#plot) tab.
 If you turn on **Smooth Scale**, the coloring will be displayed as a smooth gradient.
 Otherwise, the program will display strips.
 You can also add 3D effects to the graph by turning on **Shadows**.
@@ -147,4 +147,4 @@ Result: 2D waves
 
 The **Plots** section of the **Export** tab lists every plot in the document.
 You can save each one as a PNG or SVG file, or download all of them at once as a ZIP archive.
-See [Exports → Plots](new-exports.md#plots).
+See [Exports → Plots](exports.md#plots).

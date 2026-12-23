@@ -83,7 +83,7 @@ It finds the value of the first derivative of a real function f(*x*) at the spe
 The geometric representation of derivative is the slope of the tangent to the function at point *a*.
 There are two methods that you can use in CalcpadCE for that purpose:
 
-- `$Slope{f(x) @ x = a}` uses symmetric two-point finite difference with [Richardson extrapolation](https://royalsocietypublishing.org/doi/pdf/10.1098/rsta.1911.0009). It evaluates the derivative within the specified *Precision*. The function must be locally continuous, smooth and differentiable in the neighborhood of *a*. It can also contain other numerical methods.
+- `$Slope{f(x) @ x = a}` uses symmetric two-point finite difference with [Richardson extrapolation](https://royalsocietypublishing.org/doi/pdf/10.1098/rsta.1911.0009). It evaluates the derivative within the specified *Precision*. The function must be locally continuous, smooth, and differentiable in the neighborhood of *a*. It can also contain other numerical methods.
 In general, finite differences are susceptible to floating point round-off errors due to the subtraction of close values.
 Although Richardson extrapolation can improve this significantly, the accuracy for poorly behaved functions may be limited.
 - `$Derivative{f(x) @ x = a}` uses complex step method ([Lyness and Moler](https://epubs.siam.org/doi/abs/10.1137/0704019)). It evaluates the derivative with nearly machine precision ($10^{-15}$ to $10^{-16}$) by using the equation:

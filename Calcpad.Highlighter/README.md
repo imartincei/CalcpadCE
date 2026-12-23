@@ -4,7 +4,7 @@ A .NET library that provides syntax analysis, linting, content resolution, prett
 
 No NuGet dependencies — only the .NET BCL and a project reference to Calcpad.Core (shared settings/PDF types and a handful of parsing rules kept in sync with the engine).
 
-This file covers the library's internals. The behavior it produces is documented for users in [docs/](../docs/) — [diagnostics and CPD codes](../docs/new-linter.md), [includes and path roots](../docs/new-includes.md), [metadata comments](../docs/new-metadata-comments.md). The endpoint payloads, including the full token-type table, are in [../Calcpad.Web/backend/API_SCHEMA.md](../Calcpad.Web/backend/API_SCHEMA.md).
+This file covers the library's internals. The behavior it produces is documented for users in [docs/](../docs/) — [diagnostics and CPD codes](../docs/linter.md), [includes and path roots](../docs/working-with-files.md#path-roots-project-library-and-user), [metadata comments](../docs/metadata-comments.md). The endpoint payloads, including the full token-type table, are in [../Calcpad.Web/backend/API_SCHEMA.md](../Calcpad.Web/backend/API_SCHEMA.md).
 
 ## Layout
 
@@ -111,7 +111,7 @@ Where Core can find a problem, only Core reports it: argument counts, empty argu
 
 After the validators, `BodyDiagnostics` moves a diagnostic on macro body text to the macro call and, for the first call that reaches that body line, adds one on the body text. `CoreCheckValidator` does the same for a custom function body error that Core found at the function's first call. Each diagnostic of a pair lists the other in `Related`.
 
-Every diagnostic code, its severity, and the `LintIgnore`/`EndLintIgnore` markers that `LintIgnoreRegionParser` reads are documented in [docs/new-linter.md](../docs/new-linter.md). Codes are defined in [Linter/Constants/ErrorCodes.cs](Linter/Constants/ErrorCodes.cs) — keep the two in sync when adding one.
+Every diagnostic code, its severity, and the `LintIgnore`/`EndLintIgnore` markers that `LintIgnoreRegionParser` reads are documented in [docs/linter.md](../docs/linter.md). Codes are defined in [Linter/Constants/ErrorCodes.cs](Linter/Constants/ErrorCodes.cs) — keep the two in sync when adding one.
 
 `HtmlCommentParser` groups comment tokens into HTML/metadata blocks and parses their JSON payloads; `HtmlCommentValidator` and the lint-ignore parser work from those blocks rather than from individual tokens.
 

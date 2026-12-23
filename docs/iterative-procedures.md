@@ -92,7 +92,7 @@ $Map{abs(f(0; x + 1i*y)) @ x = -1.5:0.5 & y = -1:1}
 
 An expression block encloses a list of expressions, divided by semicolons.
 All expressions can assign to local variables.
-You can use expression blocks to embed short algorithmic procedures into function definitions, inline loops or any other expressions and expression blocks.
+You can use expression blocks to embed short algorithmic procedures into function definitions, inline loops, or any other expressions and expression blocks.
 There are two types of expression blocks that differ only in the way they are rendered in the output:
 
 - `$Block{expr1; expr2; expr3; ...}` multiline block of expressions;

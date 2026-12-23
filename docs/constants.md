@@ -18,7 +18,7 @@ Smaller values are rounded exactly to 0.
 
 ## Complex
 
-If you turn on **Complex Numbers** in the [Settings](new-settings.md#math) tab, you can use complex numbers in calculations.
+If you turn on **Complex Numbers** in the [Settings](settings.md#math) tab, you can use complex numbers in calculations.
 A document can also switch it for itself with `#settings {"complex": true}`.
 Otherwise, only real arithmetic is applied.
 Each complex number is represented by the ordered couple (**a**; **b**), where "**a**" is real number, and "**b** = \|**b**\|·***i***" is called "imaginary".

@@ -31,9 +31,9 @@ Alternatively, you can have several expressions in a single line, but they must 
 ```
 
 On the other hand, if an expression is too long and complex, you can split it into several lines by adding line continuation operator " \_" at the end of each line.
-You can split a line without adding " \_" always when it ends with an opening bracket: "{", "(", "\[" or delimiter: ";", "\|", "&", "@", ":" that is not inside a comment.
+You can split a line without adding " \_" always when it ends with an opening bracket: "{", "(", "\[", or delimiter: ";", "\|", "&", "@", ":" that is not inside a comment.
 
-Each expression can include constants (numbers), variables, operators, functions and brackets.
+Each expression can include constants (numbers), variables, operators, functions, and brackets.
 They must be arranged properly in order to represent a valid expression.
 The commonly accepted mathematical notation and operator precedence is used as it is taught in school.
 Detailed description of the expression components is provided below.

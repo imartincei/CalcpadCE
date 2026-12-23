@@ -1,12 +1,30 @@
 # The CalcpadCE Editor
 
-> The editor described here is the same in the [VS Code extension](new-vscode-extension.md) and the [desktop app](new-desktop-app.md). Both frontends embed the same Monaco editor and language tooling.
+> The editor described here is the same in the [VS Code extension](vscode-extension.md) and the [desktop app](desktop-app.md). Both use the [Monaco editor](https://microsoft.github.io/monaco-editor/) with the same CalcpadCE language tooling.
 > Where a host behaves differently, it is called out below.
+
+## Common commands
+
+Monaco is the text editor built into VS Code, and the desktop app uses it too.
+Moving the cursor, selecting, deleting, copying, and pasting work the way they do in most other programs.
+Some of the most useful commands are:
+
+| Command | Shortcut |
+| ------- | -------- |
+| Undo / Redo | **Ctrl+Z** / **Ctrl+Y** |
+| Find | **Ctrl+F**, then **Enter** or **F3** for the next match |
+| Find and replace | **Ctrl+H** |
+| Accept the highlighted autocomplete suggestion | **Tab** |
+| Add a cursor above / below | **Ctrl+Alt+Up** / **Ctrl+Alt+Down** |
+| Select a rectangular block (column selection) | **Alt+Shift+drag**, or drag with the **middle mouse button** (on Linux, the middle button may paste the selected text instead) |
+| Toggle line wrapping | **Alt+Z** |
 
 ## Syntax highlighting
 
 `.cpd` files get semantic highlighting: numbers, units, operators, variables, functions, macros, keywords, commands, file paths, and embedded HTML/Markdown/CSS/JS/SVG in comments are each colored distinctly.
 Highlighting updates per line as you type, for both dark and light themes.
+Pick a color theme in the [Settings](settings.md#color-theme) tab.
+The matching opening or closing bracket next to the cursor is highlighted too.
 
 A few editor defaults are set for `.cpd` files so the language behaves predictably:
 
@@ -24,10 +42,10 @@ As you type, the completion list offers:
 - **Your own symbols first** — variables, functions, macros, and custom units defined in the current document (and its `#include` files) are prioritized above built-ins.
 - **Built-in functions** with snippet placeholders — accept one and press **Tab** to jump between arguments.
 - **Setting keys** (`decimals`, `degrees`, `complex`, `units`, `colorScale`, …) where a setting is expected.
-- **[Metadata keys](new-metadata-comments.md)** inside an HTML-comment block placed directly above a definition.
+- **[Metadata keys](metadata-comments.md)** inside an HTML-comment block placed directly above a definition.
   The **Properties** panel tab also edits these through a form.
-- **[Favorites](new-calcpad-panel.md#insert)** first, marked with ★.
-- **[Custom snippets](new-calcpad-panel.md#custom-snippets)** alongside the built-in ones.
+- **[Favorites](calcpadce-panel.md#insert)** first, marked with ★.
+- **[Custom snippets](calcpadce-panel.md#custom-snippets)** alongside the built-in ones.
 
 ## Quick-type symbols
 
@@ -79,7 +97,7 @@ Any Insert tab item can have quick-type keys: click the **~** beside it to add o
 
 You can right-click variables, custom units, custom functions, or macros and save it as a custom snippet.
 Metadata comments for these items will be inserted into the custom snippet form where they exist.
-See **[Custom snippets](new-calcpad-panel.md#custom-snippets)** for more information.
+See **[Custom snippets](calcpadce-panel.md#custom-snippets)** for more information.
 
 ## Operator replacement and auto-indent
 
@@ -111,7 +129,7 @@ Select some text and press a hotkey to wrap it.
 Pressing a heading hotkey on a line that is already a heading changes its level.
 
 On macOS use **Cmd** instead of **Ctrl**.
-Rebind any of them in **Settings → [Keyboard Shortcuts](new-settings.md#keyboard-shortcuts)**, or turn the whole set off with the `enableFormattingHotkeys` setting if it conflicts with your other bindings.
+Rebind any of them in **Settings → [Keyboard Shortcuts](settings.md#keyboard-shortcuts)**, or turn the whole set off with the `enableFormattingHotkeys` setting if it conflicts with your other bindings.
 
 ## Navigating symbols
 
@@ -144,7 +162,7 @@ When you type a path after `#include`, `#read`, `#write`, or `#append`, the edit
 - `#include`: `.cpd`, `.txt`
 - `#read` / `#write` / `#append`: `.cpd`, `.txt`, `.csv`, `.xlsx`, `.xlsm`
 - The completion list expands `%VAR%`, `{user}`, `{project}`, `{library}` as you type.
-See [Includes and File Reads](new-includes.md#path-root-tokens-project-and-library).
+See [Path roots](working-with-files.md#path-roots-project-library-and-user).
 
 ## Linting
 
@@ -159,11 +177,11 @@ When the preview runs, its calculation errors join them in the **Problems** pane
 Each entry starts with `[Linter]` or `[Runtime]` to show where it came from.
 This includes errors inside `#hide` blocks, which the preview omits.
 
-See **[Linter and Diagnostics](new-linter.md)** for what each code means.
+See **[Linter and Diagnostics](linter.md)** for what each code means.
 
 ## See also
 
-- [The CalcpadCE Panel](new-calcpad-panel.md) — the shared sidebar and all settings
-- [VS Code Extension](new-vscode-extension.md) · [Desktop App](new-desktop-app.md)
-- [Includes and File Reads](new-includes.md) · [Linter and Diagnostics](new-linter.md) · [Metadata Comments](new-metadata-comments.md)
+- [The CalcpadCE Panel](calcpadce-panel.md) — the shared sidebar and all settings
+- [VS Code Extension](vscode-extension.md) · [Desktop App](desktop-app.md)
+- [Working with Files](working-with-files.md) · [Linter and Diagnostics](linter.md) · [Metadata Comments](metadata-comments.md)
 - [Writing Math](writing-math.md) · [Quick Reference](quick-reference.md)

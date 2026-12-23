@@ -6,10 +6,10 @@ Just follow these simple steps:
 1. **Enter** text and formulas into the editor.
 2. The **results pane** beside it renders a professionally formatted HTML **report** as you type.
    Open it with the **CalcpadCE Preview** button in VS Code, or toggle it with **Ctrl+P** in the desktop app.
-3. **Export** the report to **PDF**, **Word** or **HTML** from the panel's **Export** tab.
-   See [Exports](new-exports.md).
+3. **Export** the report to **PDF**, **Word**, or **HTML** from the panel's **Export** tab.
+   See [Exports](exports.md).
 
-The [linter](new-linter.md) checks the document while you write, and marks problems in the editor before the report is calculated.
+The [linter](linter.md) checks the document while you write, and marks problems in the editor before the report is calculated.
 
 The results pane can show the same document in several modes:
 
@@ -23,5 +23,5 @@ The results pane can show the same document in several modes:
 - **Report** - the printable report, calculated with the values entered into the input form.
 - **Unwrapped** - the CalcpadCE file with macros and `#include` files expanded, for debugging.
 
-See [UI mode](new-ui-mode.md) for how to build input forms.
-See [the CalcpadCE editor](new-calcpadce-editor.md) and [the CalcpadCE panel](new-calcpad-panel.md) for a tour of the interface.
+See [UI mode](ui-mode.md) for how to build input forms.
+See [the CalcpadCE editor](calcpadce-editor.md) and [the CalcpadCE panel](calcpadce-panel.md) for a tour of the interface.

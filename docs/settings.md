@@ -1,6 +1,6 @@
 # Settings
 
-The [Settings](new-calcpad-panel.md#settings) tab is the single place to control the calculation engine and the editor.
+The [Settings](calcpadce-panel.md#settings) tab is the single place to control the calculation engine and the editor.
 In VS Code, do not use VS Code's own settings editor.
 
 ## Favorites and setting hotkeys
@@ -24,7 +24,7 @@ See [Keyboard Shortcuts](#keyboard-shortcuts) for more information.
 | **Format Equations** | on/off | *Professional* (on) renders equations in stacked math form; *Inline* (off) renders them on a single line. |
 | **Zero Small Matrix Elements** | on/off | Show very small matrix/vector values as `0` instead of using scientific notation. |
 | **Show Hidden Output** | on/off | Ignore `#hide` so suppressed content is rendered anyway. For debugging. |
-| **Calculate #post in Input Form** | on/off *(default on)* | On: `#post` blocks are still calculated, just hidden, while the input form is on screen, so a later `#pre` can use their variables. Off: they are skipped entirely in the Input form, which keeps typing responsive. Reports and Preview always calculate `#post`. See [UI Mode](new-ui-mode.md#pre-and-post). |
+| **Calculate #post in Input Form** | on/off *(default on)* | On: `#post` blocks are still calculated, just hidden, while the input form is on screen, so a later `#pre` can use their variables. Off: they are skipped entirely in the Input form, which keeps typing responsive. Reports and Preview always calculate `#post`. See [UI Mode](ui-mode.md#pre-and-post). |
 | **Max Output Count** | 5–100 | Maximum number of rows/columns shown for large matrices and vectors. |
 | **Numerical Precision** | 1e-15–1e-2 | Relative precision used by integration, root-finding, and other numerical methods. |
 | **Solver Tolerance** | 1e-15–1e-2 | Target tolerance for the iterative (PCG/eigen) solver. |
@@ -51,7 +51,7 @@ See [Keyboard Shortcuts](#keyboard-shortcuts) for more information.
 
 ## PDF Export
 
-Your default page setup for [PDF export](new-exports.md#pdf-export).
+Your default page setup for [PDF export](exports.md#pdf-export).
 
 | Setting | Values | Meaning |
 | ------- | ------ | ------- |
@@ -67,11 +67,11 @@ Your default page setup for [PDF export](new-exports.md#pdf-export).
 
 **Reset PDF Settings** restores just this section, leaving everything else alone.
 
-Any document can override these for itself with a `pdf` [metadata comment](new-metadata-comments.md#pdf-export-settings), so a report that must print A4 landscape carries that with it, and still follows your defaults for everything it doesn't mention.
+Any document can override these for itself with a `pdf` [metadata comment](metadata-comments.md#pdf-export-settings), so a report that must print A4 landscape carries that with it, and still follows your defaults for everything it doesn't mention.
 
 ## Server
 
-**Remote Server URL** — the address used when the host is configured to talk to a remote CalcpadCE server rather than a local one. This does not work in the beta version, as the server cannot yet run non-locally.
+**Remote Server URL** — the address used when the host is configured to talk to a remote CalcpadCE server rather than a local one. This does not work yet, as the server can only run locally.
 
 ## Preview theme
 
@@ -97,12 +97,12 @@ Pick the Monaco editor's font family from:
 - **Enable Formatting Hotkeys** — the Ctrl+B / Ctrl+I / Ctrl+1–6 … bindings.
 - **Sync Preview to Cursor Line** — scroll the preview to follow the line the cursor is on.
 - **Auto-Run Preview** *(default on)* — when off, the preview only re-renders when the preview panel is first opened or a manual **Run Preview** is triggered (**Ctrl+Alt+X**, the ▶ Run button, the editor context menu, or the Server → Refresh menu in the desktop app). Turn this off for large documents where every keystroke re-render is too costly.
-- **Open `#UI` Documents in Input Mode** *(default on)* — a document declaring `#UI` controls opens as its input form the first time you open it. See [UI Mode](new-ui-mode.md).
+- **Open `#UI` Documents in Input Mode** *(default on)* — a document declaring `#UI` controls opens as its input form the first time you open it. See [UI Mode](ui-mode.md).
 - **Apply `#UI` Values in Preview** *(default off)* — Preview normally renders the document's own default values; turn this on and it renders the values entered into the input form instead, while still showing `#pre` and `#post` together. Useful for tracking down errors that only appear once a form is filled in. This also affects exporting and #write/#append.
-- **Render Preview as PDF** *(default off)* — **Preview** and **Report** show the [PDF export](new-exports.md#pdf-export) itself in a built-in PDF viewer, with its exact pages, headers and footers, zoom (− / + / Fit, or Ctrl+Wheel) and a page counter. It follows **Auto-Run Preview**, but each render generates a PDF, so it is slower than the HTML preview. **Unwrapped** and the input form are unaffected.
-- **Show File Metadata** *(default off)* — show the [metadata footer](new-metadata-comments.md#file-metadata-footer) at the end of the file. Edit it in the [Properties tab](new-calcpad-panel.md#properties).
-- **Show UI Override Hints** *(default off)* — show [saved input values](new-ui-mode.md#saving-what-was-entered) above the lines they apply to. Click one to edit it in the [Properties tab](new-calcpad-panel.md#properties).
-- **Auto-Sync #UI Values** *(default off)* — keep `#UI` line defaults and the input form in sync. See [Auto-syncing values with the CalcpadCE file](new-ui-mode.md#auto-syncing-values-with-the-calcpadce-file).
+- **Render Preview as PDF** *(default off)* — **Preview** and **Report** show the [PDF export](exports.md#pdf-export) itself in a built-in PDF viewer, with its exact pages, headers and footers, zoom (− / + / Fit, or Ctrl+Wheel), and a page counter. It follows **Auto-Run Preview**, but each render generates a PDF, so it is slower than the HTML preview. **Unwrapped** and the input form are unaffected.
+- **Show File Metadata** *(default off)* — show the [metadata footer](metadata-comments.md#file-metadata-footer) at the end of the file. Edit it in the [Properties tab](calcpadce-panel.md#properties).
+- **Show UI Override Hints** *(default off)* — show [saved input values](ui-mode.md#saving-what-was-entered) above the lines they apply to. Click one to edit it in the [Properties tab](calcpadce-panel.md#properties).
+- **Auto-Sync #UI Values** *(default off)* — keep `#UI` line defaults and the input form in sync. See [Auto-syncing values with the CalcpadCE file](ui-mode.md#auto-syncing-values-with-the-calcpadce-file).
 
 ## Keyboard Shortcuts
 
@@ -159,7 +159,7 @@ Configurations persist between sessions.
 
 ## In a document
 
-`#settings` overrides math and plot settings from that line on, using the JSON keys shown in the [Properties](new-calcpad-panel.md#properties) tab.
+`#settings` overrides math and plot settings from that line on, using the JSON keys shown in the [Properties](calcpadce-panel.md#properties) tab.
 `#end settings` restores the values the matching `#settings` changed:
 
 ```calcpad
@@ -190,5 +190,5 @@ Unlike the other keys, `macroCalls` in `#settings` is applied before the calcula
 
 ## See also
 
-- [The CalcpadCE Panel](new-calcpad-panel.md)
-- [Linter](new-linter.md) · [Exports](new-exports.md)
+- [The CalcpadCE Panel](calcpadce-panel.md)
+- [Linter](linter.md) · [Exports](exports.md)

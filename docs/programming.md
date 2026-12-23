@@ -27,12 +27,12 @@ This approach has the following advantages:
     This prevents an inexperienced user from accidentally damaging the calculation formulas.
 
 Entered values are saved at the end of the file, separately from the defaults in the code.
-See [Saving what was entered](new-ui-mode.md#saving-what-was-entered).
+See [Saving what was entered](ui-mode.md#saving-what-was-entered).
 
 If you save the document as a compiled "**\*.cpdz**" worksheet, the source code becomes completely inaccessible.
 The worksheet opens as its input form and cannot be unlocked.
-That is how you can protect your source code from unauthorized copying, viewing and modification.
-See [Save As Compiled Worksheet](new-exports.md#save-as-compiled-worksheet).
+That is how you can protect your source code from unauthorized copying, viewing, and modification.
+See [Save As Compiled Worksheet](exports.md#save-as-compiled-worksheet).
 
 !!! note
     The `?` input fields of earlier versions, such as `a = ?{2}`, are deprecated and no longer create input fields.
@@ -40,7 +40,7 @@ See [Save As Compiled Worksheet](new-exports.md#save-as-compiled-worksheet).
 
 ## Advanced UI Controls
 
-Besides simple input boxes, you can use drop-downs, radio buttons, checkboxes and editable grids in your worksheets.
+Besides simple input boxes, you can use drop-downs, radio buttons, checkboxes, and editable grids in your worksheets.
 Set the control type and its options in a JSON block after `#UI`:
 
 ```calcpad
@@ -52,9 +52,9 @@ Set the control type and its options in a JSON block after `#UI`:
 
 `keys` are the labels shown to the user, and `values` are substituted into the calculation, one per key.
 A vector or matrix becomes an editable grid.
-You don't have to write the JSON by hand: the [Properties tab](new-calcpad-panel.md#properties) has a form for it.
+You don't have to write the JSON by hand: the [Properties tab](calcpadce-panel.md#properties) has a form for it.
 
-See [UI Mode](new-ui-mode.md) for every control type and property, and for styling the controls with CSS.
+See [UI Mode](ui-mode.md) for every control type and property, and for styling the controls with CSS.
 
 ## Output Control
 
@@ -64,7 +64,7 @@ It is just not displayed.
 The following keywords can be used for that purpose:
 
 - `#Hide` hides the contents after the current line;
-- `#Pre` shows the contents in the input form and hides it in the report (see [Input Forms](#input-forms) above);
+- `#Pre` shows the contents in the input form and hides it in the report and its exports (see [Input Forms](#input-forms) above);
 - `#Post` shows the contents in the report and hides it in the input form;
 - `#Show` always shows the contents (revoke all other keywords);
 
@@ -72,7 +72,7 @@ Each of the above keywords affects the content after the current line and overri
 You can use them to hide long and repetitive calculations that should not be visible.
 You can use the `#Pre` command to add some directions about filling the input data and `#Post` to hide the calculation algorithm during data input.
 The **Preview** mode shows both `#Pre` and `#Post` content.
-See [`#pre` and `#post`](new-ui-mode.md#pre-and-post).
+See [`#pre` and `#post`](ui-mode.md#pre-and-post).
 
 You can also modify the display of the equations as follows:
 
@@ -83,25 +83,41 @@ You can also modify the display of the equations as follows:
 Each of the above keywords overrides the other.
 You can use `#Val` to create a table with values, but without the formulas, like in Excel.
 
-Each of these keywords can be closed with its `#end` form, such as `#end hide` or `#end val`, which restores the state that was in effect before it.
-They also accept an optional condition, e.g. `#hide x == 5`, which applies them only when the condition is true.
-See [Visibility Directives](new-visibility-directives.md).
+### Restoring the Previous State
 
-## HTML and Markdown Blocks
+Each of these keywords, as well as the [substitution](results.md#substitution) switches, can be closed with its `#end` form.
+It restores the state that was in effect before the matching keyword, or the default one if there was none:
 
-By default, every line is parsed as math or a comment.
-`#html` and `#markdown` switch the lines that follow to raw HTML or Markdown, until the matching `#end html` or `#end markdown`:
+- Visibility: `#end hide`, `#end show`, `#end pre`, `#end post`
+- Equations: `#end val`, `#end equ`, `#end noc`
+- Substitution: `#end varsub`, `#end nosub`, `#end novar`
+
+This lets a macro change the state temporarily without affecting the code that calls it:
 
 ```calcpad
-#markdown
-| Case | Load |
-|------|------|
-| Dead | 5 kN |
-| Live | 3 kN |
-#end markdown
+#pre
+'On the input form only.
+#hide
+'Hidden.
+#end hide
+'Back to the #pre state.
+#end pre
+'Back to the default #show state.
 ```
 
-See [Parsing Modes](new-parsing-modes.md).
+### Conditional Output Control
+
+All of the above keywords also accept an optional condition, which is evaluated the same way as in `#if`.
+The keyword applies only when the condition is true:
+
+```calcpad
+#hide x == 5
+'Hidden only when x equals 5.
+```
+
+If the condition cannot be evaluated, an error is reported and the state does not change.
+
+To output whole blocks of raw HTML or Markdown between the calculations, see [HTML and Markdown Blocks](reporting.md#html-and-markdown-blocks).
 
 ## Conditional Execution
 
@@ -169,7 +185,7 @@ For that purpose, you have to define a "**repeat-loop**" block:
 ```
 
 The symbol *n* stands for the number of repetitions.
-Instead of *n*, you can put a number, variable or any valid expression.
+Instead of *n*, you can put a number, variable, or any valid expression.
 If the result of the expression is not integer, it is rounded to the nearest one.
 You can exit the repeat-loop cycle prematurely by putting `#Break` inside the block.
 It will make sense only if you combine it a conditional block.
@@ -225,7 +241,7 @@ s = 0
 
 This is especially useful before slow parts of the calculation, so editing the earlier inputs stays responsive.
 Outside the input form, `#Pause` is ignored and the whole document is calculated.
-See [`#pause` in UI mode](new-ui-mode.md#pause-in-ui-mode).
+See [`#pause` in UI mode](ui-mode.md#pause-in-ui-mode).
 
 !!! note
     The `#Input` keyword is deprecated and has no effect.
@@ -244,8 +260,8 @@ Then, you can include them into the main file by using the following statement:
 
 The "*filename*" can be a full path to a local file, or a path relative to the folder of the current file.
 If the file is the same folder as the current one, you can specify only the filename.
-A path can also start with `{project}`, `{library}` or `{user}`, and environment variables such as `%APPDATA%` are expanded.
-See [Path root tokens](new-includes.md#path-root-tokens-project-and-library).
+A path can also start with `{project}`, `{library}`, or `{user}`, and environment variables such as `%APPDATA%` are expanded.
+See [Path roots](working-with-files.md#path-roots-project-library-and-user).
 
 By default, CalcpadCE will include the whole contents of the external module.
 However, you can prevent some parts from inclusion by making them local.
@@ -253,25 +269,35 @@ To start a "local" section in a module, add a new line, containing the `#local` 
 To end a "local" section (or start a "global" one), add a new line with the `#global` keyword.
 CalcpadCE supports multiple levels of inclusions.
 That means that the included file, in its turn, can reference other files and so on, up to 20 levels deep.
-See [Includes and File Reads](new-includes.md).
 
-## Macros and String Variables
+Values entered into the input form of a module are not carried over to the files that include it.
+See [`#UI` overrides and includes](ui-mode.md#ui-overrides-and-includes).
 
-Macros and string variables are convenient ways to organize your code inside a single file and prevent repetitions.
+To bring in data instead of code, use `#read` (see [Import/Export of External Data](#importexport-of-external-data) below):
+
+| Aspect | `#include` | `#read` |
+| ------ | ---------- | ------- |
+| What it brings in | A CalcpadCE file | Data (text, CSV, Excel) |
+| When it happens | Before the calculation, when the contents are inserted | During the calculation, when the data is loaded into a variable |
+| Result | The included file becomes part of your document | A matrix or vector variable to compute with |
+
+## Macros and String Constants
+
+Macros and string constants are convenient ways to organize your code inside a single file and prevent repetitions.
 They can be inline or multiline.
-Unlike string variables, macros can have parameters.
+Unlike string constants, macros can have parameters.
 You can define them by using the following statements:
 
-Inline string variable:
+Inline string constant:
 
 ```calcpad
-#def variable_name$ = content
+#def constant_name$ = content
 ```
 
-Multiline string variable:
+Multiline string constant:
 
 ```calcpad
-#def variable_name$
+#def constant_name$
     content line 1
     content line 2
     ...
@@ -294,40 +320,59 @@ Multiline string macro:
 #end def
 ```
 
-Names of string variables, macros, and their parameters can contain small and capital Latin letters, digits and underscore "\_".
+Names of string constants, macros, and their parameters can contain small and capital Latin letters, digits, and underscore "\_".
 They cannot start with a digit and must end with the "\$" symbol.
 The contents can be virtually any string.
 It is not necessary to be a valid CalcpadCE expression, since it is not processed by the parser at this stage.
-However, other macro/string variable definitions are not allowed inside.
+However, other macro/string constant definitions are not allowed inside.
 You can insert only references to previously defined ones.
 You can use `#include` inside macros, but only if the included file does not contain other macros.
 
-After a string variable is defined, you can use it anywhere in the code by writing its name (with the ending "\$").
+After a string constant is defined, you can use it anywhere in the code by writing its name (with the ending "\$").
 The same is for macros, but you also need to specify values for parameters.
-Macro parameters can have default values, and macros can be called with keyword arguments such as `calc$(1; c$ = 7)`.
-See [Keyword Arguments](new-keyword-arguments.md).
 When a name ending in "\$" is treated as a macro call is controlled by the **Macro Calls** setting.
-See [Settings → In a document](new-settings.md#in-a-document).
+See [Settings → In a document](settings.md#in-a-document).
 
-Macros and string variables are preprocessed and rewritten before the actual parsing is performed.
+Macros and string constants are preprocessed and rewritten before the actual parsing is performed.
 As a result, intermediate (unwrapped) code is generated.
 You can review it by switching the results pane to **Unwrapped** mode.
 
-The [linter](new-linter.md) checks a macro body with the arguments of each call.
+The [linter](linter.md) checks a macro body with the arguments of each call.
 An error in the body is marked on the call, and on the line in the body that caused it, each linked to the other.
-See [Errors inside macros and functions](new-linter.md#errors-inside-macros-and-functions).
+See [Errors inside macros and functions](linter.md#errors-inside-macros-and-functions).
 If a macro call or an `#include` fails during preprocessing, that line is shown as an error in the output, and the rest of the code is still calculated.
 Errors are also listed in the **Problems** panel, where you can click one to go to the respective line in your code.
 
+### Optional Parameters and Keyword Arguments
+
+Macro parameters can have default values, and arguments can be given by name.
+See [custom functions](functions.md#optional-parameters-and-keyword-arguments) for how this works with custom functions.
+The rules listed in the custom functions documentation apply to macros as well.
+
+Example syntax:
+
+```calcpad
+#def calc$(a$; b$ = 10; c$ = 5)
+    result = a$ + b$ + c$
+#end def
+
+calc$(1; 2; 3)                'positional
+calc$(a$ = 1; c$ = 7; b$ = 2) 'keyword, any order
+calc$(1; c$ = 7)              'positional then keyword
+```
+
+If all parameters have defaults, using no parameters (e.g. `calc$()`) uses every default.
+For a macro whose parameters are all required, an empty argument list passes empty text.
+
 ## Import/Export of External Data
 
-You can import and export numerical data from/to text, CSV and Excel files.
+You can import and export numerical data from/to text, CSV, and Excel files.
 Inside CalcpadCE, data should be stored in a matrix/vector variable.
 You can also read and write partial data by specifying the desired range.
 Structured storage of special matrices is supported for saving space.
-File paths can start with `{project}`, `{library}` or `{user}`, the same as for `#include`.
+File paths can start with [`{project}`, `{library}`, or `{user}`](working-with-files.md#path-roots-project-library-and-user), the same as for `#include`.
 When `#write` and `#append` are allowed to write their files is set by the **Write files** option on the **Export** tab.
-See [Exports → Write / append files](new-exports.md#write-append-files).
+See [Exports → Write / append files](exports.md#write-append-files).
 The following commands are available:
 
 ### Text/CSV Files
@@ -340,14 +385,14 @@ The file must exist:
 ```
 
 A read can also carry its data instead of naming a file, by giving a base64 [data URI](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/data) as the source.
-Everything else is written as it always is — the range, the type and the separator apply to the carried data the same way:
+Everything else is written as it always is — the range, the type, and the separator apply to the carried data the same way:
 
 ```calcpad
 #read M from data:text/csv;base64,MSwzCjIsNAo= TYPE=R SEP=','
 ```
 
-The media type must be one of `text/csv`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (**\*.xlsx**) or `application/vnd.ms-excel.sheet.macroEnabled.12` (**\*.xlsm**).
-This is what [saving a compiled worksheet](new-exports.md#save-as-compiled-worksheet) writes, so that it runs with no data files beside it.
+The media type must be one of `text/csv`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (**\*.xlsx**), or `application/vnd.ms-excel.sheet.macroEnabled.12` (**\*.xlsm**).
+This is what [saving a compiled worksheet](exports.md#save-as-compiled-worksheet) writes, so that it runs with no data files beside it.
 
 Writes data from matrix/vector *M* to the specified text/CSV file.
 If the file exists, it is entirely overwritten.

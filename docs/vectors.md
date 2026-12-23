@@ -64,7 +64,7 @@ Besides square brackets, you can also define vectors by using creational functio
 You can access individual elements of a vector for reading and writing by using indexes.
 You have to specify the vector name, followed by a dot "." and the index after that.
 The first element has an index of one.
-The index can be a number, a single variable or expression.
+The index can be a number, a single variable, or expression.
 In the last case, the expression must be enclosed by brackets.
 For example:
 
@@ -159,7 +159,7 @@ $\vec{a}$
 ### **join**(*A*; $\vec{b}$; *c*…)
 
 **Parameters**:
-:   a list of matrices, vectors and scalars.
+:   a list of matrices, vectors, and scalars.
 
 **Return value**:
 :   a new vector, obtained by joining the arguments in the list.
@@ -258,7 +258,7 @@ $\vec{i}$
 ## Data Functions
 
 This kind of functions treat the vector contents as numerical data.
-They are related mainly to sorting, ordering, searching and counting.
+They are related mainly to sorting, ordering, searching, and counting.
 Unlike structural functions, the result depends on the element values.
 You can use the following functions:
 
@@ -585,7 +585,7 @@ $\vec{a}$, $\vec{b}$
 ## Aggregate and Interpolation Functions
 
 All aggregate functions can work with vectors.
-Since they are multivariate, each of them can accept a single vector, but also a list of scalars, vectors and matrices, mixed in arbitrary order.
+Since they are multivariate, each of them can accept a single vector, but also a list of scalars, vectors, and matrices, mixed in arbitrary order.
 In this case, all arguments are merged into a single array of scalars, consecutively from left to right.
 For example:
 

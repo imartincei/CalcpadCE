@@ -28,7 +28,7 @@ It is used by almost all calculators.
 However, CalcpadCE includes additional functionality for processing parameters, functions, macros, conditional execution, loops, etc.
 
 This was a brief and simple explanation.
-If you are more curious about these topics, you can find more information in specialized books, papers or websites.
+If you are more curious about these topics, you can find more information in specialized books, papers, or websites.
 Wikipedia is a good place to start with:
 
 <https://en.wikipedia.org/wiki/Parsing>

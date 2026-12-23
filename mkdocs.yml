@@ -38,12 +38,21 @@ nav:
     - Installation: installation.md
     - Licensing: licensing-and-terms-of-use.md
     - How It Works: how-it-works.md
+    - Desktop App: desktop-app.md
+    - VS Code Extension: vscode-extension.md
+    - The CalcpadCE Editor: calcpadce-editor.md
+    - The CalcpadCE Panel: calcpadce-panel.md
+    - Settings: settings.md
+    - Linter and Diagnostics: linter.md
     - Theoretical Background: theoretical-background.md
     - Writing Math: writing-math.md
     - Reporting: reporting.md
     - Programming: programming.md
+    - UI Mode: ui-mode.md
     - Results: results.md
+    - Exports: exports.md
     - Working with Files: working-with-files.md
+    - Metadata Comments: metadata-comments.md
     - Expressions: expressions.md
     - Constants: constants.md
     - Variables: variables.md
@@ -57,23 +66,10 @@ nav:
     - Vectors: vectors.md
     - Matrices: matrices.md
     - High Performance Functions: high-performance-vectors-and-matrices.md
-  - New Apps and Features (beta):
-    - Selecting a CalcpadCE Deployment: new-selecting-calcpadce-deployment.md
-    - VS Code Extension: new-vscode-extension.md
-    - Desktop App: new-desktop-app.md
-    - The CalcpadCE Editor: new-calcpadce-editor.md
-    - The CalcpadCE Panel: new-calcpad-panel.md
-    - Settings: new-settings.md
-    - Exports: new-exports.md
-    - Includes and File Reads: new-includes.md
-    - Linter and Diagnostics: new-linter.md
-    - UI Mode: new-ui-mode.md
-    - Visibility Directives: new-visibility-directives.md
-    - Parsing Modes: new-parsing-modes.md
-    - Metadata Comments: new-metadata-comments.md
-    - Keyword Arguments: new-keyword-arguments.md
-    - Running the Server: new-web-deployment.md
+    - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
+  - New Features (beta):
+    - New Beta Feature Placeholder: new-beta-feature-placeholder.md
   - Quick Reference:
     - quick-reference.md
 

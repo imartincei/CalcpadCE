@@ -1,11 +1,11 @@
 # CalcpadCE Desktop App
 
-The **CalcpadCE Desktop App** is a native application for Windows.
+The **CalcpadCE Desktop App** is a native application for Windows and Linux.
 You get the full editor — multi-tab editing, syntax highlighting, autocomplete, live preview, and the CalcpadCE sidebar.
 It uses native file dialogs and has offline capabilities.
 The custom title bar has a File menu, document actions, and window controls.
 
-See [Selecting a CalcpadCE Deployment](new-selecting-calcpadce-deployment.md) to help decide if this is the right CalcpadCE deployment for you.
+See [Choosing an edition](installation.md#choosing-an-edition) to help decide if this is the right edition for you.
 
 ## Installing
 
@@ -29,7 +29,7 @@ The Windows Portable build includes what it needs to run.
 The Linux packages expect WebKitGTK to already be present on the system and may require installing a few other common dependencies.
 
 For PDF export you need a **Chromium-based browser** (Chrome, Edge, or Chromium) installed on the system.
-On Linux, the app will tell you which package to install if none is found — see [Exports](new-exports.md#browser-requirement).
+On Linux, the app will tell you which package to install if none is found — see [Exports](exports.md#browser-requirement).
 
 ## Your first document
 
@@ -73,17 +73,16 @@ How tabs behave:
 There are several ways to open documents:
 
 - **File → Open…** — native file picker.
-- **Files tab** in the sidebar — open a folder and browse its tree.
-  Right-click a file to insert an `#include`, `#read`, or image reference to it at the cursor, with a relative or absolute path.
+- **[Files tab](#the-files-tab)** in the sidebar — open a folder and browse its tree.
 - **Recent files** — tracked automatically and available from the File menu.
 
 Compiled **`.cpdz`** worksheets open the same way and are registered as their own file type.
-See [UI Mode](new-ui-mode.md#compiled-cpdz-worksheets).
+See [UI Mode](ui-mode.md#compiled-cpdz-worksheets).
 
 ### The Files tab
 
 Click **Open Folder** to browse a folder, and **Open Another Folder** to show a second one below it.
-Each folder has its own **Collapse**, **Refresh**, **Collapse All** and **Close Folder** buttons.
+Each folder has its own **Collapse**, **Refresh**, **Collapse All**, and **Close Folder** buttons.
 Every window shares the same opened folders.
 
 Right-click a file to insert a reference to it at the cursor, with a relative or absolute path:
@@ -105,7 +104,7 @@ If the tab has unsaved edits, saving it asks which version to keep:
 
 ## The editor
 
-The editor is the same across every CalcpadCE frontend — see **[The CalcpadCE Editor](new-calcpadce-editor.md)**.
+The editor is the same across every CalcpadCE frontend — see **[The CalcpadCE Editor](calcpadce-editor.md)**.
 
 Desktop specifics:
 
@@ -117,13 +116,13 @@ Desktop specifics:
 Toggle the sidebar with **Ctrl+Shift+B** or its hide and reveal buttons.
 The **Files** tab sits alongside the other sidebar tabs.
 
-The sidebar is the same across every CalcpadCE frontend — see **[The CalcpadCE Panel & Settings](new-calcpad-panel.md)** for a full walkthrough of each tab.
+The sidebar is the same across every CalcpadCE frontend — see **[The CalcpadCE Panel & Settings](calcpadce-panel.md)** for a full walkthrough of each tab.
 
 ## Live results
 
 The **Results** pane renders your document live and re-renders as you type.
 The controls beside the document tabs offer four modes — **Preview**, **Unwrapped**, **Input**, and **Report** — each rendering the same thing its matching export captures.
-See [Exports → Export variants](new-exports.md#export-variants) for a breakdown of each one.
+See [Exports → Export variants](exports.md#export-variants) for a breakdown of each one.
 
 **Ctrl+P** or the results-pane button shows and hides the pane.
 Drag the border between the editor and the results pane to resize either side.
@@ -153,7 +152,7 @@ You can also split by dragging a tab onto the top or bottom third of an editor.
 ## Agent chat
 
 The agent chat panel lets an AI coding agent read, check, and edit your CalcpadCE files.
-It drives an agent CLI you already have installed: **Claude Code**, **Codex**, **GitHub Copilot**, **Gemini CLI**, **opencode** or **pi**.
+It drives an agent CLI you already have installed: **Claude Code**, **Codex**, **GitHub Copilot**, **Gemini CLI**, **opencode**, or **pi**.
 
 Toggle the panel with the sparkle button at the right end of the status bar.
 
@@ -194,24 +193,19 @@ Claude Code and pi get a bundled `calcpad-generator` skill that teaches them Cal
 
 ## Errors
 
-**Linter** — CalcpadCE checks your document as you write and flags problems before they're converted to HTML.
-Issues are marked in red, yellow, or blue at the spot with the problem, based on severity, and appear in the **Problems** panel with a link to the offending line.
-
-**Calculation errors** — when the preview runs, errors from the calculation engine also appear in the **Problems** panel.
-Each entry starts with `[Linter]` or `[Runtime]` to show where it came from.
-
-See **[The CalcpadCE Editor → Linting](new-calcpadce-editor.md#linting)** and **[Linter and Diagnostics](new-linter.md)** for the full list of codes.
+Linter and calculation errors are marked in the editor and listed in the **Problems** panel below it, with a link to the offending line.
+See **[The CalcpadCE Editor → Linting](calcpadce-editor.md#linting)** and **[Linter and Diagnostics](linter.md)** for the full list of codes.
 
 ## Exporting
 
-Exporting is the same across every CalcpadCE frontend — see **[Exports](new-exports.md)**.
+Exporting is the same across every CalcpadCE frontend — see **[Exports](exports.md)**.
 
 Desktop specifics:
 
 - The title bar has Save, Open, PDF, and Word buttons.
 - PDF and Word exports open immediately in your default application from a temporary folder.
 - All export formats are available in the sidebar’s **Export** tab.
-- The **Export** tab includes compiled worksheets and portable packages — see [Exports → Portable exports](new-exports.md#portable-exports).
+- The **Export** tab includes compiled worksheets and portable packages — see [Exports → Portable exports](exports.md#portable-exports).
 
 ## The File menu
 
@@ -227,7 +221,7 @@ Open it with **Ctrl+,** or click the **Settings** tab.
 Prettify and its options are in **Settings → Formatting**.
 The desktop app also supports **named configurations** — save different sets of settings (e.g. one for metric with 3 decimals, one for imperial with degrees) and switch the active configuration from the Settings tab; configurations persist between sessions.
 
-See **[The CalcpadCE Panel & Settings → Settings](new-calcpad-panel.md#settings)** for the full list, and **[→ Formatting](new-calcpad-panel.md#formatting-prettify)** for the Prettify options.
+See **[The CalcpadCE Panel & Settings → Settings](calcpadce-panel.md#settings)** for the full list, and **[→ Formatting](calcpadce-panel.md#formatting-prettify)** for the Prettify options.
 
 ## The built-in engine
 
@@ -246,13 +240,13 @@ If these do not work and the server shows "Disconnected" in the bottom-right cor
 | Symptom | Fix |
 | ------- | --- |
 | Preview blank or not updating | Click **Refresh** beside the document tabs, then **File → Restart Server** if needed. Check **File → Show Server Log** to see messages from the calculation engine. Click **Open Log Folder** in the **Settings** tab to submit logs showing an error as a Github Issue. |
-| PDF export fails | Install a Chromium browser. On Linux the app names the package to install — see [Exports → Troubleshooting](new-exports.md#troubleshooting). |
+| PDF export fails | Install a Chromium browser. On Linux the app names the package to install — see [Exports → Troubleshooting](exports.md#troubleshooting). |
 | Unsaved work after a crash | The app writes backup copies of unsaved files; reopen them from the Files tab. |
 
 ## See also
 
-- [The CalcpadCE Editor](new-calcpadce-editor.md) — the shared editor, navigation, and linting
-- [The CalcpadCE Panel & Settings](new-calcpad-panel.md) — the shared sidebar and all settings
-- [Using the VS Code Extension](new-vscode-extension.md)
-- [Exports](new-exports.md) · [Includes and File Reads](new-includes.md) · [Linter and Diagnostics](new-linter.md) · [Table of Contents](new-calcpad-panel.md#toc)
+- [The CalcpadCE Editor](calcpadce-editor.md) — the shared editor, navigation, and linting
+- [The CalcpadCE Panel & Settings](calcpadce-panel.md) — the shared sidebar and all settings
+- [Using the VS Code Extension](vscode-extension.md)
+- [Exports](exports.md) · [Working with Files](working-with-files.md) · [Linter and Diagnostics](linter.md) · [Table of Contents](calcpadce-panel.md#toc)
 - [Writing Math](writing-math.md) · [Quick Reference](quick-reference.md)
