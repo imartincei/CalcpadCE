@@ -331,5 +331,45 @@ namespace Calcpad.Tests.Highlighter
             Assert.DoesNotContain(result.Diagnostics, d =>
                 d.Code == "CPD-3411" || d.Code == "CPD-3412");
         }
+
+        [Theory]
+        [InlineData("x")]
+        [InlineData("'unterminated")]
+        [InlineData("%")]
+        public void PdfSettings_InvalidDateTimeFormat_WarnsCpd3414(string format)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(format).Replace("'", "\\u0027");
+            var result = Lint("'<!--{\"pdf\":{\"dateTimeFormat\":" + json + "}}-->\nx = 1");
+
+            Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3414" && d.Message.Contains("dateTimeFormat"));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("g")]
+        [InlineData("U")]
+        [InlineData("M/d/yyyy h:mm tt")]
+        [InlineData("dd.MM.yyyy 'um' HH:mm")]
+        [InlineData("yyyy年M月d日 dddd")]
+        [InlineData("%d")]
+        public void PdfSettings_ValidDateTimeFormat_ReportsNothingInAnyCulture(string format)
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                foreach (var name in new[] { "en-US", "de-DE", "th-TH", "ar-SA", "zh-CN" })
+                {
+                    System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(name);
+                    var json = System.Text.Json.JsonSerializer.Serialize(format).Replace("'", "\\u0027");
+                    var result = Lint("'<!--{\"pdf\":{\"dateTimeFormat\":" + json + "}}-->\nx = 1");
+
+                    Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3414" || d.Code == "CPD-3412");
+                }
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = culture;
+            }
+        }
     }
 }

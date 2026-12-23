@@ -407,7 +407,7 @@ import {
 } from '../../text/metadata-comment'
 import type { MetadataCommentBlock, MetadataCommentData, MetadataDefKind, PdfCommentValues, SettingsValues } from '../../text/metadata-comment'
 import { METADATA_SETTINGS_KEYS } from '../../types/settings'
-import { PDF_SETTING_KEYS } from '../../types/pdf-settings'
+import { PDF_SETTING_KEYS, canonicalPdfValue } from '../../types/pdf-settings'
 import { specForKey, validateCatalogValue } from '../../types/catalog'
 import type { MetadataSettingKey } from '../../types/catalog'
 import { UI_PROPERTY_KEYS } from '../../text/ui-directive'
@@ -949,7 +949,7 @@ function populate() {
     ? Object.entries(settings).map(([key, value]) => ({ key, value: String(value) }))
     : []
   model.pdf = data.pdf && typeof data.pdf === 'object' && !Array.isArray(data.pdf)
-    ? Object.entries(data.pdf).map(([key, value]) => ({ key, value: String(value) }))
+    ? Object.entries(data.pdf).map(([key, value]) => ({ key, value: canonicalPdfValue(key, String(value)) }))
     : []
   ;[model.startLintMode, model.startLintCodes] = readLintField(data.LintIgnore)
   ;[model.endLintMode, model.endLintCodes] = readLintField(data.EndLintIgnore)

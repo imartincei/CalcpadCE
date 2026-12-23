@@ -78,12 +78,18 @@ export function pdfSpec(key: string): MetadataSettingKey | undefined {
   return specForKey(PDF_SETTING_KEYS, key);
 }
 
+/** The option's spelling for an enum value, which the export matches ignoring case. */
+export function canonicalPdfValue(key: string, value: string): string {
+  const lower = value.toLowerCase();
+  return pdfSpec(key)?.options?.find(o => o.value.toLowerCase() === lower)?.value ?? value;
+}
+
 /**
  * Returns an error message when `value` is not valid for a `pdf` key, else `null`.
  * Mirrors the checks in `Calcpad.Highlighter`'s `PdfSettingsDto.Validate`.
  */
 export function validatePdfValue(key: string, value: string | number | boolean): string | null {
-  return validateCatalogValue(PDF_SETTING_KEYS, key, value);
+  return validateCatalogValue(PDF_SETTING_KEYS, key, typeof value === 'string' ? canonicalPdfValue(key, value) : value);
 }
 
 // Sourced from PDF_SETTING_KEYS so the literals aren't hand-copied in both files.
