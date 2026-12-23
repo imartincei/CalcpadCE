@@ -546,6 +546,7 @@ function serializeWithLayout(
     layout: MetadataLayout,
     opener: string,
     closer: string,
+    stringify: (value: unknown) => string = JSON.stringify,
 ): string | null {
     const present = new Set<string>();
     const segments = layout.segments.map(seg => ({
@@ -562,13 +563,22 @@ function serializeWithLayout(
     if (kept.length === 0) return null;
 
     const renderKeys = (keys: string[]) =>
-        keys.map(k => `${JSON.stringify(k)}:${JSON.stringify(clean[k])}`).join(',');
+        keys.map(k => `${stringify(k)}:${stringify(clean[k])}`).join(',');
 
     let out = `${opener}{` + renderKeys(kept[0].keys);
     for (let i = 1; i < kept.length; i++) {
         out += `, _\n${kept[i].indent}` + renderKeys(kept[i].keys);
     }
     return out + `}${closer}`;
+}
+
+// An apostrophe ends a CalcpadCE comment and `-->` ends an HTML one; JSON reads the escapes back.
+function escapeCommentJson(json: string): string {
+    return json.replace(/'/g, '\\u0027').replace(/--(!?)>/g, '--$1\\u003e');
+}
+
+function commentJson(value: unknown): string {
+    return escapeCommentJson(JSON.stringify(value));
 }
 
 /**
@@ -584,9 +594,9 @@ export function serializeMetadataComment(
     layout?: MetadataLayout,
 ): string {
     const clean = cleanMetadata(data);
-    const singleLine = `${indent}'<!--${JSON.stringify(clean)}-->${trailingQuote}`;
+    const singleLine = `${indent}'<!--${commentJson(clean)}-->${trailingQuote}`;
     if (!layout || layout.segments.length === 0) return singleLine;
-    return serializeWithLayout(clean, layout, `${indent}'<!--`, `-->${trailingQuote}`) ?? singleLine;
+    return serializeWithLayout(clean, layout, `${indent}'<!--`, `-->${trailingQuote}`, commentJson) ?? singleLine;
 }
 
 const SETTINGS_OPEN_RE = /^\s*#settings\b\s*/i;
