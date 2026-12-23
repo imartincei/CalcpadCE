@@ -69,6 +69,11 @@ jobs:
         working-directory: .
         run: node --test tools/navigation-history.test.mjs
 
+      - name: Test PDF section logic
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: node --test tools/pdf-comment.test.mjs tools/pdf-draft.test.mjs
+
       - name: Frontend lib
         if: ${{ !cancelled() }}
         working-directory: Calcpad.Web/frontend/calcpad-frontend

@@ -45,7 +45,18 @@ export type { ILogger, IFileSystem } from './types/interfaces';
 export type { SettingOption, MetadataSettingKey } from './types/catalog';
 export { specForKey, validateCatalogValue } from './types/catalog';
 
-export type { PdfSettings } from './types/pdf-settings';
+export type {
+    PdfSettings,
+    DocumentPdfSettings,
+    PdfBand,
+    PdfBandItem,
+    PdfBandName,
+    PdfItemPosition,
+    PdfItemAlign,
+    PdfFieldSpec,
+    PdfFileDetails,
+    PdfValidationError,
+} from './types/pdf-settings';
 export {
     DEFAULT_PDF_SETTINGS,
     resolveStoredPdfSettings,
@@ -53,6 +64,14 @@ export {
     PDF_SETTING_KEYS,
     pdfSpec,
     validatePdfValue,
+    hasCustomPdfBand,
+    PDF_FIELDS,
+    PDF_BAND_KEYS,
+    PDF_BAND_DEFAULTS,
+    PDF_ITEM_KEYS,
+    isReservedPdfName,
+    validatePdfSettings,
+    starterPdfBand,
 } from './types/pdf-settings';
 
 export type { CalcpadSettings, CalcpadExtras, CalcpadSettingsBlob, WriteMode, CalcpadLogLevel } from './types/settings';
@@ -213,6 +232,10 @@ export {
     stampFileInfoText, patchFileInfoText, savedSinceReview, onlyReviewChanged, pdfDocumentTitle,
 } from './services/file-info';
 export type { FileInfo, FileInfoStamp } from './services/file-info';
+export { resolveMetadataApply } from './services/metadata-apply';
+export type { MetadataApplyMessage, MetadataBinding } from './services/metadata-apply';
+export { listPdfComments, planPdfCommentEdit, planPdfCommentInsert, findPdfInsertLine } from './services/pdf-comment';
+export type { PdfComment, PdfCommentSetting, PdfCommentRef, PdfEditPlan, PdfInsertPlan } from './services/pdf-comment';
 export {
     UI_OVERRIDES_KEY, METADATA_ANCHOR, METADATA_HIDDEN_TEXT, findMetadataFooter, findMetadataFooterSpan, findMetadataHiddenSpan, findStrayUiOverrides, planMetadataFooter,
     applyLineEdits, toRangeEdits, keepSelectionOutOfSpan,
@@ -339,6 +362,7 @@ export {
     settingsDirectiveOnLine,
     serializeSettingsDirective,
     pdfSettingsFromDocument,
+    pdfCommentExportValues,
     analyzeMetadataLine,
 } from './text/metadata-comment';
 export type { SourceDefinition } from './text/source-definitions';

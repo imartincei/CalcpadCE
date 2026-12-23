@@ -5,6 +5,8 @@ import * as crypto from 'crypto';
 import { parseHeadings, DEFAULT_PDF_SETTINGS, extractPlotsFromHtml, buildZip, serializeMetadataComment, serializeSettingsDirective, hasMetadataContent, computeMetadataBlock, buildSourceDefinitionResolver, findUiDirectiveBlock, serializeUiDirective, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, coerceWriteMode, coerceLogLevel, stripCpdSnippetWrapper, readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, readUiOverrides, planMetadataFooter, planUiOverridesToSource, toRangeEdits, selectionLineRange } from 'calcpad-frontend';
 import type { ParseMode, ExtractedPlot, MetadataCommentBlock, MetadataCommentData, MetadataLayout, SettingsValues, UiDirectiveData, UiControl, LineEdit, HotkeyBinding, CustomSnippet } from 'calcpad-frontend';
 import { readCustomizations, customizationExtras, CUSTOMIZATION_KEYS, buildSettingToggle } from 'calcpad-frontend';
+import { listPdfComments, planPdfCommentEdit, planPdfCommentInsert, findPdfInsertLine, pdfSettingsFromDocument, resolveMetadataApply } from 'calcpad-frontend';
+import type { PdfCommentRef, MetadataApplyMessage } from 'calcpad-frontend';
 import { CalcpadSettingsManager } from './calcpadSettings';
 import { CalcpadInsertManager } from './calcpadInsertManager';
 import { VSCodeLogger } from './adapters';
@@ -485,6 +487,10 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
                 await this._handleUpdateFileInfo(data.patch);
                 break;
 
+            case 'updateDocumentPdf':
+                await this._handleUpdateDocumentPdf(data);
+                break;
+
             case 'updateUiOverrides':
                 await this._handleUpdateUiOverrides(data.overrides);
                 break;
@@ -736,7 +742,14 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     public updateMetadataContext(block: MetadataCommentBlock | null, editor?: vscode.TextEditor) {
         const sel = editor?.selection;
         const selection = sel ? selectionLineRange(sel.start.line + 1, sel.end.line + 1, sel.end.character + 1) : null;
-        this._view?.webview.postMessage({ type: 'metadataContext', block, selection });
+        const lines = editor?.document.getText().split(/\r?\n/);
+        this._view?.webview.postMessage({
+            type: 'metadataContext',
+            block,
+            selection,
+            docKey: editor?.document.uri.toString() ?? '',
+            pdfInsertLine: lines && sel ? findPdfInsertLine(lines, sel.active.line) : null,
+        });
     }
 
     /** Push the source editor's file info and saved #UI values to the Properties tab. */
@@ -744,9 +757,14 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         const compiled = this.getCompiledSource?.();
         const document = compiled ? undefined : this._calcpadSourceEditor()?.document;
         const text = compiled?.text ?? document?.getText();
+        const lines = text?.split(/\r?\n/);
+        const cursor = compiled ? undefined : this._calcpadSourceEditor()?.selection.active.line;
         this._view?.webview.postMessage({
             type: 'documentMetadata',
-            info: text !== undefined ? readFileInfo(text.split(/\r?\n/)) : null,
+            pdfComments: lines ? listPdfComments(lines) : [],
+            pdfDocument: lines ? pdfSettingsFromDocument(lines) : {},
+            pdfInsertLine: lines && cursor !== undefined ? findPdfInsertLine(lines, cursor) : null,
+            info: lines ? readFileInfo(lines) : null,
             uiOverrides: text !== undefined ? readUiOverrides(text) ?? {} : {},
             hasDocument: text !== undefined,
             docKey: (compiled?.uri ?? document?.uri)?.toString() ?? '',
@@ -760,15 +778,46 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
             : undefined;
     }
 
-    private async _applyFooterEdits(editor: vscode.TextEditor, edits: LineEdit[]): Promise<void> {
-        if (!edits.length) return;
+    private async _applyFooterEdits(editor: vscode.TextEditor, edits: LineEdit[]): Promise<boolean> {
+        if (!edits.length) return true;
         const document = editor.document;
         const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
         const ranges = toRangeEdits(edits, document.lineCount, i => document.lineAt(i).text.length, eol);
-        await editor.edit(editBuilder => {
+        return editor.edit(editBuilder => {
             for (const r of ranges)
                 editBuilder.replace(new vscode.Range(r.startLine, r.startCharacter, r.endLine, r.endCharacter), r.text);
         });
+    }
+
+    /** Applies the PDF section's form to its comment, or inserts one, and reports the outcome. */
+    private async _handleUpdateDocumentPdf(message: { docKey?: unknown; ref?: PdfCommentRef | null; pdf?: unknown }): Promise<void> {
+        const docKey = String(message.docKey ?? '');
+        const reply = (status: string, line: number | null = null) =>
+            void this._view?.webview.postMessage({ type: 'documentPdfResult', docKey, status, line });
+        const editor = this.getCompiledSource?.() ? undefined : this._calcpadSourceEditor();
+        const pdf = message.pdf;
+        if (!editor || !pdf || typeof pdf !== 'object' || editor.document.uri.toString() !== docKey)
+            return reply('unavailable');
+
+        const lines = editor.document.getText().split(/\r?\n/);
+        let plan: { edits: LineEdit[]; line: number };
+        if (message.ref) {
+            const edit = planPdfCommentEdit(lines, message.ref, pdf);
+            if (edit.status !== 'ok') {
+                this.refreshDocumentMetadata();
+                return reply(edit.status);
+            }
+            plan = edit;
+        } else if (listPdfComments(lines).length) {
+            this.refreshDocumentMetadata();
+            return reply('changed');
+        } else {
+            plan = planPdfCommentInsert(lines, editor.selection.active.line, pdf);
+        }
+        if (!await this._applyFooterEdits(editor, plan.edits)) return reply('unavailable');
+        this.refreshDocumentMetadata();
+        this.updateMetadataContext(this._computeMetadataBlock(), this._metadataEditor());
+        reply('ok', plan.line);
     }
 
     /** Writes the Properties tab's saved #UI values into the footer, and hands them to the in-memory store. */
@@ -916,25 +965,17 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
      * 0-based line, its original indentation and trailing quote, and the new
      * data object; we serialize and replace the whole line.
      */
-    private async _handleUpdateMetadata(data: {
-        line: number;
-        endLine?: number;
-        indent?: string;
-        trailingQuote?: string;
-        layout?: MetadataLayout;
-        data: MetadataCommentData;
-        isNew?: boolean;
-        settings?: SettingsValues;
-        settingsLine?: number | null;
-        settingsEndLine?: number | null;
-        settingsLayout?: MetadataLayout;
-        ui?: UiDirectiveData;
-        uiLine?: number | null;
-    }): Promise<void> {
+    private async _handleUpdateMetadata(request: MetadataApplyMessage & { docKey?: string }): Promise<void> {
         const editor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
-        if (!editor || typeof data.line !== 'number') return;
+        if (!editor || typeof request.line !== 'number') return;
 
         const document = editor.document;
+        const data = resolveMetadataApply(document.getText().split(/\r?\n/), request);
+        if (!data) {
+            this._view?.webview.postMessage({ type: 'metadataApplyRefused', docKey: String(request.docKey ?? '') });
+            this.updateMetadataContext(this._computeMetadataBlock(), this._metadataEditor());
+            return;
+        }
         const settingsText = data.settings ? serializeSettingsDirective(data.settings, data.settingsLayout) : '';
         let insertedSettings = false;
 

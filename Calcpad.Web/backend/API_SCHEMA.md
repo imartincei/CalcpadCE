@@ -280,6 +280,7 @@ interface PdfOptions {
   marginLeft?: string;       // Left margin (default: "0.5in")
 
   // Header and footer content. An empty/omitted value simply leaves that slot blank.
+  // Built-in or custom, they line up with marginLeft and marginRight.
   headerFooterLines?: string; // Separator lines drawn: "both" | "header" | "footer" | "none" (default: "both")
   lineColor?: string;        // Separator line color, "#rrggbb" (default: "#b3b3b3")
   documentTitle?: string;    // Header, left, bold (the client sends the file's Info title)
@@ -287,8 +288,44 @@ interface PdfOptions {
   showPageNumbers?: boolean; // "Page n of m", footer right (default: true)
   showDate?: boolean;        // Timestamp, header right (default: true)
   dateTimeFormat?: string;   // .NET format string for the timestamp (empty uses "g")
+
+  // Custom header and footer
+  header?: PdfBand;          // With `items`, replaces the title and date
+  footer?: PdfBand;          // With `items`, replaces the page numbers
+  properties?: Record<string, string>; // Values for {{name}}; numbers and booleans are accepted
 }
 ```
+
+```typescript
+interface PdfBand {
+  items?: PdfItem[];         // A band is custom only when present; [] is blank
+  style?: string;            // CSS class names from the document's <style>/<link> elements
+  paddingTop?: string;       // Length (default: header "20pt", footer "0pt")
+  paddingRight?: string;     // Length (default: "0pt")
+  paddingBottom?: string;    // Length (default: header "0pt", footer "20pt")
+  paddingLeft?: string;      // Length (default: "0pt")
+}
+
+interface PdfItem {
+  text?: string;             // Plain text with {{name}} or {{name:format}} fields
+  position?: "left" | "middle" | "right" | "absolute"; // default: "left"
+  align?: "left" | "center" | "right"; // default: follows position ("left" for absolute)
+  x?: string;                // Absolute only, from the page's left edge; length or %
+  y?: string;                // Absolute only, from the page's top edge; length or %
+  wrap?: boolean;            // default: true
+  maxWidth?: string;         // Length or %; ignored when wrap is false
+  style?: string;            // CSS class names
+}
+```
+
+A custom band spans from `marginLeft` to `marginRight`, is at least as tall as `marginTop` (header) or `marginBottom` (footer), and sits against the paper edge.
+`headerFooterLines` and `lineColor` still apply to it.
+
+Field names are case-insensitive.
+The server supplies `page`, `pages`, and `date`; every other value comes from `properties`, including `title`, `fileName`, and the file-info fields.
+A built-in name missing from `properties` prints nothing, and an unknown name prints as typed.
+`createdAt`, `lastUpdatedAt`, and `reviewedAt` are read as ISO 8601 and formatted in local time.
+Invalid band or item values are ignored.
 
 Unrecognized properties are ignored, so a settings blob written by an older client
 is still accepted.

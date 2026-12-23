@@ -75,6 +75,31 @@ Put the cursor on a JSON line, and the tab shows exactly the fields that apply.
 **Apply** writes the comment (creating one above the definition if none exists); **Reset** re-reads the current one.  
 See [Metadata Comments](new-metadata-comments.md), [Settings](new-settings.md), and [UI Mode](new-ui-mode.md) for the full format.
 
+#### PDF section
+
+The **PDF** section, below **File Info**, edits the document's [PDF export settings](new-metadata-comments.md#pdf-export-settings) wherever the cursor is.
+
+| Part | What it edits |
+| ---- | ------------- |
+| **Page setup** | Paper size, orientation, margins, and the other overrides of the [PDF defaults](new-settings.md#pdf-export). |
+| **Custom properties** | Names and values the header and footer can print. |
+| **Header** and **Footer** | A **Use custom header/footer** switch, style class, padding, and the items. |
+
+Turning a custom header or footer on starts with items that match the built-in one.
+Turning it off removes its items when you click **Apply**.
+
+Each item has **Text**, an **Insert field** menu, **Position**, **Alignment**, **Max width**, **Style class**, and **Wrap long text**.
+**X** and **Y** appear for absolute items.
+Items can be added, reordered, and removed.
+See [Custom headers and footers](new-metadata-comments.md#custom-headers-and-footers) for what each one does.
+
+**Apply** edits the existing `pdf` comment in place.
+If there is none, the section names the line where it will create one, based on the cursor.
+
+With several `pdf` comments, **Comment to edit** picks one.
+It starts on the last, and follows the cursor onto a `pdf` comment when you have no unapplied changes.
+A setting that a later comment replaces is marked **Overridden by a later comment**, with a link to that line.
+
 ### TOC
 
 A live outline of the headings in your document. Define headings with \<h1\>, \<h2\>, etc. HTML or #, ##, etc. in Markdown.

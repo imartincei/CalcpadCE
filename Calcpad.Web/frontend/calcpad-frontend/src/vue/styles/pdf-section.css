@@ -1,0 +1,109 @@
+/* Shared by the PDF section's components */
+
+.pdf-field {
+  margin-bottom: 8px;
+}
+
+.pdf-field > label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--vscode-foreground);
+}
+
+.pdf-group {
+  margin: 0 0 16px 0;
+}
+
+.pdf-title {
+  margin: 0 0 6px 0;
+  font-weight: 600;
+}
+
+.pdf-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.pdf-row > :not(button) {
+  flex: 1 1 80px;
+}
+
+.pdf-grid {
+  display: grid;
+  /* Two columns, or one in a narrow sidebar */
+  grid-template-columns: repeat(auto-fit, minmax(max(96px, calc(50% - 4px)), 1fr));
+  gap: 0 8px;
+}
+
+input[type="text"],
+select,
+textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  padding: 4px 6px;
+  font-family: var(--vscode-font-family);
+  border-radius: 2px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.input-invalid {
+  border-color: var(--vscode-inputValidation-errorBorder, #f14c4c) !important;
+  outline: 1px solid var(--vscode-inputValidation-errorBorder, #f14c4c);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.check input {
+  margin: 0;
+}
+
+.note {
+  margin: 0 0 8px 0;
+  color: var(--vscode-descriptionForeground);
+  line-height: 1.5;
+}
+
+.setting-error {
+  color: var(--vscode-errorForeground, #f14c4c);
+  margin: 2px 0 4px 2px;
+}
+
+.setting-warning,
+.warning {
+  color: var(--vscode-editorWarning-foreground, #cca700);
+  line-height: 1.5;
+}
+
+.setting-warning {
+  margin: 2px 0 4px 2px;
+}
+
+.warning {
+  margin: 0 0 8px 0;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

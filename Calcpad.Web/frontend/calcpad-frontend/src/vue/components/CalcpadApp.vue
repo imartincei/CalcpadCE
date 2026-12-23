@@ -194,6 +194,12 @@
         :has-document="fileInfoHasDocument"
         :doc-key="fileInfoDocKey"
         :user-name="userName"
+        :pdf-comments="pdfComments"
+        :pdf-document="pdfDocument"
+        :stored-pdf-settings="pdfSettings"
+        :pdf-insert-line="pdfInsert.docKey === fileInfoDocKey ? pdfInsert.line : null"
+        :pdf-result="pdfResult"
+        :apply-refused="applyRefused"
         :source-unavailable="inputMode"
         :source-unavailable-note="INPUT_MODE_NOTE"
         @apply="handleApplyMetadata"
@@ -207,6 +213,8 @@
         @update-ui-overrides="handleUpdateUiOverrides"
         @override-ui-defaults="postMessage({ type: 'overrideUiDefaults', keys: $event })"
         @ui-overrides-draft-dirty="handleDraftDirty($event, 'uiOverrides')"
+        @update-pdf="postMessage({ type: 'updateDocumentPdf', ...$event })"
+        @pdf-draft-dirty="handleDraftDirty($event, 'pdf')"
       />
     </div>
     </div>
@@ -228,6 +236,9 @@ import CalcpadFilesTab from './CalcpadFilesTab.vue'
 import CalcpadMetadataTab from './CalcpadMetadataTab.vue'
 import { postMessage } from '../services/messaging'
 import type { FileInfo } from '../../services/file-info'
+import type { PdfComment } from '../../services/pdf-comment'
+import type { MetadataBinding } from '../../services/metadata-apply'
+import type { PdfApplyResult } from './CalcpadPdfSection.vue'
 import type { MetadataCommentBlock, MetadataCommentData, SettingsValues } from '../../text/metadata-comment'
 import { discardMetadataDraft } from '../metadata-drafts'
 import type { UiDirectiveData } from '../../text/ui-directive'
@@ -312,6 +323,18 @@ const variablesLoading = ref(false)
 const tocHeadings = ref<TocHeading[]>([])
 const tocLoading = ref(false)
 const pdfSettings = ref<PdfSettings>({ ...DEFAULT_PDF_SETTINGS })
+const pdfComments = ref<PdfComment[]>([])
+const pdfDocument = ref<Record<string, unknown>>({})
+const pdfInsert = ref<{ docKey: string; line: number | null }>({ docKey: '', line: null })
+const pdfResult = ref<PdfApplyResult | null>(null)
+const applyRefused = ref<{ docKey: string; n: number } | null>(null)
+
+const setPdfInsert = (message: { docKey?: unknown; pdfInsertLine?: unknown }) => {
+  pdfInsert.value = {
+    docKey: String(message.docKey ?? ''),
+    line: typeof message.pdfInsertLine === 'number' ? message.pdfInsertLine : null,
+  }
+}
 const prettifyIndentStyle = ref<'tab' | 'space'>('tab')
 const prettifyIndentSize = ref(4)
 const prettifyTrimTrailing = ref(true)
@@ -836,7 +859,10 @@ const handleRefreshUiControls = () => {
 
 // The panel's own block, not the last one pushed: an unsaved form stays on its target
 // while the cursor moves, so the two differ.
-const handleApplyMetadata = (payload: { data: MetadataCommentData; settings: SettingsValues; ui?: UiDirectiveData; block: MetadataCommentBlock }) => {
+const handleApplyMetadata = (payload: {
+  data: MetadataCommentData; settings: SettingsValues; ui?: UiDirectiveData
+  block: MetadataCommentBlock; bound: MetadataBinding
+}) => {
   const block = payload.block
   if (!block) return
   // One message → one atomic edit covering the metadata comment, the
@@ -844,6 +870,8 @@ const handleApplyMetadata = (payload: { data: MetadataCommentData; settings: Set
   // so the writes can't race or shift each other's line numbers.
   postMessage({
     type: 'updateMetadata',
+    docKey: block.docKey ?? '',
+    bound: JSON.parse(JSON.stringify(payload.bound)),
     line: block.line,
     endLine: block.endLine,
     indent: block.indent,
@@ -860,7 +888,7 @@ const handleApplyMetadata = (payload: { data: MetadataCommentData; settings: Set
   })
 }
 
-const handleDraftDirty = (payload: { docKey: string; dirty: boolean }, form: 'properties' | 'info' | 'uiOverrides') => {
+const handleDraftDirty = (payload: { docKey: string; dirty: boolean }, form: 'properties' | 'info' | 'uiOverrides' | 'pdf') => {
   postMessage({ type: 'metadataDraftDirty', docKey: payload.docKey, dirty: payload.dirty, form })
 }
 
@@ -922,6 +950,15 @@ const handleMessage = (event: MessageEvent) => {
       savedUiOverrides.value = message.uiOverrides && typeof message.uiOverrides === 'object' ? message.uiOverrides : {}
       fileInfoHasDocument.value = !!message.hasDocument
       fileInfoDocKey.value = String(message.docKey ?? '')
+      pdfComments.value = Array.isArray(message.pdfComments) ? message.pdfComments : []
+      pdfDocument.value = message.pdfDocument ?? {}
+      setPdfInsert(message)
+      break
+    case 'metadataApplyRefused':
+      applyRefused.value = { docKey: String(message.docKey ?? ''), n: (applyRefused.value?.n ?? 0) + 1 }
+      break
+    case 'documentPdfResult':
+      pdfResult.value = { docKey: String(message.docKey ?? ''), status: message.status, line: message.line ?? null }
       break
     case 'editorFontFamilyChanged':
       if (typeof message.family === 'string') editorFontFamily.value = message.family
@@ -981,6 +1018,7 @@ const handleMessage = (event: MessageEvent) => {
     case 'metadataContext':
       metadataBlock.value = message.block ?? null
       editorSelection.value = message.selection ?? null
+      setPdfInsert(message)
       break
     case 'metadataDraftDiscard':
       discardMetadataDraft(String(message.docKey ?? ''))

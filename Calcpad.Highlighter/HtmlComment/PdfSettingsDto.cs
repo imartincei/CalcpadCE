@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Calcpad.Core;
 
@@ -18,7 +19,10 @@ namespace Calcpad.Highlighter.HtmlComment
         ShowTitle,
         DateTimeFormat,
         HeaderFooterLines,
-        LineColor
+        LineColor,
+        Header,
+        Footer,
+        Properties
     }
 
     /// <summary>
@@ -68,14 +72,6 @@ namespace Calcpad.Highlighter.HtmlComment
         public static readonly Regex HexColor =
             new(@"^#[0-9a-f]{6}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        /// <summary>
-        /// A CSS length as the headless browser accepts it for a page margin. A bare
-        /// number is rejected: the browser reads it as pixels, which is never what
-        /// someone setting a print margin means.
-        /// </summary>
-        private static readonly Regex CssLength =
-            new(@"^\d*\.?\d+(cm|mm|in|pt|pc|px)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
         public string Format { get; set; }
         public string Orientation { get; set; }
         public string MarginTop { get; set; }
@@ -90,6 +86,26 @@ namespace Calcpad.Highlighter.HtmlComment
         public string HeaderFooterLines { get; set; }
         public string LineColor { get; set; }
 
+        private PdfBandDto _header;
+        private PdfBandDto _footer;
+
+        [JsonConverter(typeof(PdfBandConverter))]
+        public PdfBandDto Header
+        {
+            get => _header;
+            set { _header = value; if (value is not null) value.Path = "header"; }
+        }
+
+        [JsonConverter(typeof(PdfBandConverter))]
+        public PdfBandDto Footer
+        {
+            get => _footer;
+            set { _footer = value; if (value is not null) value.Path = "footer"; }
+        }
+
+        [JsonConverter(typeof(PdfPropertiesConverter))]
+        public PdfProperties Properties { get; set; }
+
         protected override void Validate(List<DirectiveError<PdfSettingKey>> errors)
         {
             if (Format is not null && !Enum.TryParse<PdfPaperFormat>(Format, true, out _))
@@ -103,6 +119,36 @@ namespace Calcpad.Highlighter.HtmlComment
             CheckOneOf(errors, PdfSettingKey.HeaderFooterLines, "headerFooterLines", HeaderFooterLines, HeaderFooterLineModes);
             if (LineColor is not null && !HexColor.IsMatch(LineColor))
                 errors.Add(new(PdfSettingKey.LineColor, "'lineColor' must be a hex color, e.g. #b3b3b3"));
+            CheckBand(errors, PdfSettingKey.Header, Header);
+            CheckBand(errors, PdfSettingKey.Footer, Footer);
+            CheckProperties(errors);
+        }
+
+        private static void CheckBand(List<DirectiveError<PdfSettingKey>> errors, PdfSettingKey key, PdfBandDto band)
+        {
+            if (band is null)
+                return;
+
+            foreach (var error in band.Validate())
+                errors.Add(new(key, error.Message));
+        }
+
+        private void CheckProperties(List<DirectiveError<PdfSettingKey>> errors)
+        {
+            if (Properties is null)
+                return;
+
+            foreach (var problem in Properties.Problems)
+                errors.Add(new(PdfSettingKey.Properties, problem));
+
+            foreach (var name in Properties.Keys)
+            {
+                if (!PdfFields.IsPropertyName(name))
+                    errors.Add(new(PdfSettingKey.Properties,
+                        $"'properties.{name}' is not a valid name. Use letters, digits, spaces, '_', '-', and '.'"));
+                else if (PdfFields.Reserved.Contains(name))
+                    errors.Add(new(PdfSettingKey.Properties, $"'properties.{name}' is a reserved field name"));
+            }
         }
 
         private static void CheckOneOf(List<DirectiveError<PdfSettingKey>> errors,
@@ -121,7 +167,7 @@ namespace Calcpad.Highlighter.HtmlComment
             if (value is null)
                 return;
 
-            if (!CssLength.IsMatch(value))
+            if (!PdfFields.IsLength(value))
                 errors.Add(new(key, $"'{name}' must be a length with a unit, e.g. 2cm, 0.5in, or 12mm"));
         }
     }

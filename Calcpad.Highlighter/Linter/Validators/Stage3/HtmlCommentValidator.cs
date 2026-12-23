@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Calcpad.Highlighter.HtmlComment;
 using Calcpad.Highlighter.Linter.Constants;
 using Calcpad.Highlighter.Linter.Helpers;
@@ -43,6 +44,8 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
             var fileInfoEndLine = LastContentLine(stage3, stage3.Lines.Count);
             var fileInfoFooter = blocks.FirstOrDefault(b => b.EndLine == fileInfoEndLine && HasKey(b, "fileInfo"));
             var uiOverridesEndLine = fileInfoFooter is null ? fileInfoEndLine : LastContentLine(stage3, fileInfoFooter.StartLine);
+            // Gathered up front: a comment may use a property that another one defines.
+            var pdfProperties = PdfPropertyNames(blocks, tokenProvider);
             foreach (var block in blocks)
             {
                 if (block.StartLine >= stage3.Lines.Count || !tokenProvider.IsCpdMode(block.StartLine))
@@ -71,7 +74,43 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
                 ValidateLintRegions(root, reporter);
                 ValidateFileInfo(block, root, stage3, reporter, fileInfoEndLine);
                 ValidateUiOverrides(block, root, stage3, reporter, uiOverridesEndLine, ref sawUiOverrides);
-                ValidatePdf(root, reporter);
+                ValidatePdf(root, reporter, pdfProperties);
+            }
+        }
+
+        private static HashSet<string> PdfPropertyNames(List<HtmlCommentBlock> blocks, TokenizedLineProvider tokenProvider)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var block in blocks)
+            {
+                if (!tokenProvider.IsCpdMode(block.StartLine)
+                    || block.Data is not { ValueKind: JsonValueKind.Object } root
+                    || !root.TryGetProperty("pdf", out var pdf) || pdf.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                foreach (var setting in pdf.EnumerateObject())
+                {
+                    if (!setting.Name.Equals("properties", StringComparison.OrdinalIgnoreCase)
+                        || setting.Value.ValueKind != JsonValueKind.Object)
+                        continue;
+
+                    foreach (var property in setting.Value.EnumerateObject())
+                        names.Add(property.Name);
+                }
+            }
+            return names;
+        }
+
+        private static void ValidatePdfFields(PdfBandDto band, HashSet<string> properties, DirectiveJsonReporter reporter)
+        {
+            foreach (var item in band?.Items ?? new())
+            {
+                foreach (Match match in PdfFields.Field.Matches(item.Text ?? string.Empty))
+                {
+                    var name = match.Groups["name"].Value;
+                    if (!PdfFields.Reserved.Contains(name) && !properties.Contains(name))
+                        reporter.Warn($"'{band.Path}.items[{item.Index}].text' uses the unknown field '{{{{{name}}}}}'");
+                }
             }
         }
 
@@ -256,7 +295,7 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
         /// Defers to <see cref="PdfSettingsDto"/> for the PDF export settings, so the
         /// linter and the export path judge the payload by the same rules.
         /// </summary>
-        private static void ValidatePdf(JsonElement root, DirectiveJsonReporter reporter)
+        private static void ValidatePdf(JsonElement root, DirectiveJsonReporter reporter, HashSet<string> properties)
         {
             if (!root.TryGetProperty("pdf", out var pdf))
                 return;
@@ -280,6 +319,9 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
 
             foreach (var error in dto.Validate())
                 pdfReporter.Warn(error.Message);
+
+            ValidatePdfFields(dto.Header, properties, pdfReporter);
+            ValidatePdfFields(dto.Footer, properties, pdfReporter);
         }
     }
 }

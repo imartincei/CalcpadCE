@@ -2293,6 +2293,7 @@ async function bootstrap(): Promise<void> {
         const names = [
             forms.has('info') && 'File Info',
             forms.has('uiOverrides') && 'UI Overrides',
+            forms.has('pdf') && 'PDF',
             forms.has('properties') && 'Properties',
         ].filter(Boolean).join(', ');
         const choice = await confirmThreeWay({

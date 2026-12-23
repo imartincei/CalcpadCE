@@ -32,6 +32,33 @@
         </div>
       </section>
 
+      <section v-show="sectionVisible('pdf')" data-anchor="pdf" class="metadata-section">
+        <h3 class="section-header" @click="toggle('pdf')">
+          <span class="expand-icon" :class="{ collapsed: isCollapsed('pdf') }">&#x25BC;</span>
+          <CalcpadSearchHighlight text="PDF" :query="query" />
+          <span v-if="pdfDirty" class="dirty-mark" :title="t('Unsaved changes - Apply or Reset')">*</span>
+        </h3>
+        <div v-show="bodyVisible('pdf')" class="section-body">
+          <p v-if="sourceUnavailable" class="note">{{ sourceUnavailableNote }}</p>
+          <CalcpadPdfSection
+            v-else
+            :comments="pdfComments"
+            :document-settings="pdfDocument"
+            :stored-settings="storedPdfSettings"
+            :has-document="hasDocument"
+            :doc-key="docKey"
+            :cursor-line="pdfCursorLine"
+            :insert-line="pdfInsertLine"
+            :result="pdfResult"
+            :query="query"
+            :row-visible="(key: string) => rowVisible('pdf', key)"
+            @update="emit('update-pdf', $event)"
+            @go-to-line="emit('go-to-line', $event)"
+            @draft-dirty="onPdfDirty"
+          />
+        </div>
+      </section>
+
       <section v-show="sectionVisible('uiOverrides')" data-anchor="uiOverrides" class="metadata-section">
         <h3 class="section-header" @click="toggle('uiOverrides')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('uiOverrides') }">&#x25BC;</span>
@@ -229,6 +256,7 @@
               </div>
             </div>
 
+            <p v-if="refused" class="warning" role="alert">{{ t('Not applied: the comment changed in the file. Reset to load the file again.') }}</p>
             <p v-if="fieldChanges" class="pending">{{ pendingText(fieldChanges) }}</p>
             <div class="actions line-actions">
               <button
@@ -252,42 +280,6 @@
           <p v-if="sourceUnavailable" class="note">{{ sourceUnavailableNote }}</p>
           <p v-else-if="!boundBlock" class="note">Place the cursor on a line to edit its settings.</p>
           <template v-else>
-            <div v-if="showPdf" v-show="rowVisible('settings', 'pdf')" data-anchor="pdf" class="field">
-              <label><CalcpadSearchHighlight text="PDF export" :query="query" /></label>
-              <p class="section-desc">
-                Applies to the whole document when it is exported to PDF, overriding the
-                defaults on the Settings tab key by key.
-              </p>
-              <div v-for="(row, i) in model.pdf" :key="'p' + i" class="setting-row">
-                <div class="list-row">
-                  <select v-model="row.key" @change="pdf.seedDefault(row)">
-                    <option value="">(select)</option>
-                    <option v-for="s in pdfKeys" :key="s.key" :value="s.key" :title="s.detail">{{ s.label }}</option>
-                  </select>
-                  <select v-if="pdf.type(row.key) === 'boolean'" v-model="row.value">
-                    <option value="true">true</option>
-                    <option value="false">false</option>
-                  </select>
-                  <select v-else-if="pdf.type(row.key) === 'enum'" v-model="row.value">
-                    <option v-for="opt in pdf.options(row.key)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                  </select>
-                  <input
-                    v-else
-                    :type="pdf.type(row.key) === 'number' ? 'number' : 'text'"
-                    :class="{ 'input-invalid': !!pdf.error(row) }"
-                    :min="pdf.min(row.key)"
-                    :max="pdf.max(row.key)"
-                    :step="pdf.step(row.key)"
-                    v-model="row.value"
-                  />
-                  <span v-if="row.key" class="setting-info" :title="pdf.detail(row.key)">ⓘ</span>
-                  <button class="icon" title="Remove" @click="model.pdf.splice(i, 1)">✕</button>
-                </div>
-                <div v-if="pdf.error(row)" class="setting-error">{{ pdf.error(row) }}</div>
-              </div>
-              <button class="tertiary" @click="model.pdf.push({ key: '', value: '' })">+ Add PDF setting</button>
-            </div>
-
             <div v-if="showSettings" v-show="rowVisible('settings', 'settingsDirective')" data-anchor="settingsDirective" class="field">
               <label><CalcpadSearchHighlight text="Settings (#settings directive)" :query="query" /></label>
               <div v-for="(row, i) in model.settings" :key="'s' + i" class="setting-row">
@@ -378,11 +370,12 @@
               </div>
             </div>
 
+            <p v-if="refused" class="warning" role="alert">{{ t('Not applied: the comment changed in the file. Reset to load the file again.') }}</p>
             <p v-if="settingChanges" class="pending">{{ pendingText(settingChanges) }}</p>
             <div class="actions line-actions">
               <button
-                :disabled="!settingChanges || hasSettingErrors || hasPdfErrors"
-                :title="hasSettingErrors || hasPdfErrors ? 'Fix the highlighted fields before applying' : `Apply the Settings to line ${boundBlock.line + 1}`"
+                :disabled="!settingChanges || hasSettingErrors"
+                :title="hasSettingErrors ? 'Fix the highlighted fields before applying' : `Apply the Settings to line ${boundBlock.line + 1}`"
                 @click="onApply('settings')"
               >{{ t('Apply') }}</button>
               <button class="secondary" :disabled="!settingChanges" @click="resetSection('settings')">{{ t('Reset') }}</button>
@@ -405,9 +398,13 @@ import {
   PARAM_TYPES,
   LINT_CODES,
 } from '../../text/metadata-comment'
-import type { MetadataCommentBlock, MetadataCommentData, MetadataDefKind, PdfCommentValues, SettingsValues } from '../../text/metadata-comment'
+import { isSameMetadataTarget, writtenMetadataBlock } from '../../services/metadata-apply'
+import type { MetadataBinding } from '../../services/metadata-apply'
+import type { MetadataCommentBlock, MetadataCommentData, MetadataDefKind, SettingsValues } from '../../text/metadata-comment'
 import { METADATA_SETTINGS_KEYS } from '../../types/settings'
-import { PDF_SETTING_KEYS } from '../../types/pdf-settings'
+import { PDF_FIELDS, PDF_SETTING_KEYS } from '../../types/pdf-settings'
+import type { PdfSettings } from '../../types/pdf-settings'
+import type { PdfComment, PdfCommentRef } from '../../services/pdf-comment'
 import { specForKey, validateCatalogValue } from '../../types/catalog'
 import type { MetadataSettingKey } from '../../types/catalog'
 import { UI_PROPERTY_KEYS } from '../../text/ui-directive'
@@ -421,6 +418,9 @@ import CollapseAllButton from './CollapseAllButton.vue'
 import CalcpadSearchField from './CalcpadSearchField.vue'
 import CalcpadSearchHighlight from './CalcpadSearchHighlight.vue'
 import CalcpadFileInfoSection from './CalcpadFileInfoSection.vue'
+import CalcpadPdfSection from './CalcpadPdfSection.vue'
+import type { PdfApplyResult } from './CalcpadPdfSection.vue'
+import type { PdfObject } from '../pdf-draft'
 import CalcpadUiOverridesSection from './CalcpadUiOverridesSection.vue'
 
 const { t } = useI18n()
@@ -439,6 +439,15 @@ interface Props {
   /** Document the file info and saved #UI values came from. */
   docKey?: string
   userName?: string
+  /** The document's `pdf` comments and their merged settings. */
+  pdfComments?: PdfComment[]
+  pdfDocument?: PdfObject
+  storedPdfSettings?: Partial<PdfSettings>
+  /** Where a new pdf comment would go, for the current cursor. */
+  pdfInsertLine?: number | null
+  pdfResult?: PdfApplyResult | null
+  /** Bumped when the host would not write a Fields or Settings Apply. */
+  applyRefused?: { docKey: string; n: number } | null
   /** Input mode: only File Info stays editable. */
   sourceUnavailable?: boolean
   sourceUnavailableNote?: string
@@ -453,12 +462,21 @@ const props = withDefaults(defineProps<Props>(), {
   hasDocument: false,
   docKey: '',
   userName: '',
+  pdfComments: () => [],
+  pdfDocument: () => ({}),
+  storedPdfSettings: () => ({}),
+  pdfInsertLine: null,
+  pdfResult: null,
+  applyRefused: null,
   sourceUnavailable: false,
   sourceUnavailableNote: '',
 })
 
 const emit = defineEmits<{
-  'apply': [payload: { data: MetadataCommentData; settings: SettingsValues; ui?: UiDirectiveData; block: MetadataCommentBlock }]
+  'apply': [payload: {
+    data: MetadataCommentData; settings: SettingsValues; ui?: UiDirectiveData
+    block: MetadataCommentBlock; bound: MetadataBinding
+  }]
   'go-to-line': [line: number]
   'refresh-ui-controls': []
   'draft-dirty': [payload: { docKey: string; dirty: boolean }]
@@ -469,15 +487,20 @@ const emit = defineEmits<{
   'update-ui-overrides': [overrides: UiOverrides]
   'override-ui-defaults': [keys: string[]]
   'ui-overrides-draft-dirty': [payload: { docKey: string; dirty: boolean }]
+  'update-pdf': [payload: { docKey: string; ref: PdfCommentRef | null; pdf: PdfObject }]
+  'pdf-draft-dirty': [payload: { docKey: string; dirty: boolean }]
 }>()
 
-const SECTIONS = ['fileInfo', 'uiOverrides', 'fields', 'settings']
+const SECTIONS = ['fileInfo', 'pdf', 'uiOverrides', 'fields', 'settings']
 
 const searchQuery = ref('')
 const query = computed(() => searchQuery.value.trim().toLowerCase())
 const searchActive = computed(() => query.value.length > 0)
 
 const keyLabels = (keys: { key: string; label: string }[]) => keys.map(k => `${k.key} ${k.label}`).join(' ')
+
+const BAND_WORDS = `custom style class padding items text position alignment wrap max width insert field ${
+  PDF_FIELDS.map(f => f.name).join(' ')}`.toLowerCase()
 
 // Section titles and per-row search keywords, as in the Settings tab.
 const SECTION_META: Record<string, { title: string; rows: Record<string, string> }> = {
@@ -488,6 +511,15 @@ const SECTION_META: Record<string, { title: string; rows: Record<string, string>
       project: 'project',
       details: 'author created last updated by program version date',
       review: 'review reviewed reviewer set as reviewed clear',
+    },
+  },
+  pdf: {
+    title: 'PDF',
+    rows: {
+      page: `page setup export ${keyLabels(PDF_SETTING_KEYS)}`.toLowerCase(),
+      properties: 'custom properties name value',
+      header: `header ${BAND_WORDS}`,
+      footer: `footer ${BAND_WORDS}`,
     },
   },
   uiOverrides: {
@@ -507,7 +539,6 @@ const SECTION_META: Record<string, { title: string; rows: Record<string, string>
   settings: {
     title: 'Settings',
     rows: {
-      pdf: `pdf export ${keyLabels(PDF_SETTING_KEYS)}`.toLowerCase(),
       settingsDirective: `#settings directive ${keyLabels(METADATA_SETTINGS_KEYS)}`.toLowerCase(),
       lint: 'lint ignore lintignore endlintignore diagnostics region codes',
       addField: 'add field',
@@ -519,14 +550,19 @@ const titleMatches = (id: string) => SECTION_META[id].title.toLowerCase().includ
 
 const rowVisible = (id: string, key: string) =>
   !searchActive.value || titleMatches(id) || (SECTION_META[id].rows[key] || '').includes(query.value)
+  || (id === 'pdf' && !Object.values(SECTION_META.pdf.rows).some(r => r.includes(query.value)))
 
 // Saved override names and values are searchable too.
 const overridesMatch = computed(() => Object.entries(props.savedUiOverrides)
   .some(([k, v]) => k.toLowerCase().includes(query.value) || v.toLowerCase().includes(query.value)))
 
+// So are the document's own property names and header and footer text.
+const pdfText = computed(() => props.pdfComments.map(c => JSON.stringify(c.pdf ?? '')).join(' ').toLowerCase())
+
 const sectionVisible = (id: string) => {
   if (!searchActive.value || titleMatches(id)) return true
   if (id === 'uiOverrides' && overridesMatch.value) return true
+  if (id === 'pdf' && pdfText.value.includes(query.value)) return true
   return Object.values(SECTION_META[id].rows).some(r => r.includes(query.value))
 }
 
@@ -571,6 +607,20 @@ function onFileInfoDirty(payload: { docKey: string; dirty: boolean }) {
   emit('file-info-draft-dirty', payload)
 }
 
+const pdfDirtyByDoc = reactive<Record<string, boolean>>({})
+const pdfDirty = computed(() => !!pdfDirtyByDoc[props.docKey])
+
+function onPdfDirty(payload: { docKey: string; dirty: boolean }) {
+  pdfDirtyByDoc[payload.docKey] = payload.dirty
+  emit('pdf-draft-dirty', payload)
+}
+
+/** Opening line of the pdf comment under this document's cursor. */
+const pdfCursorLine = computed(() => {
+  const b = props.block
+  return b && !b.isNew && b.data?.pdf !== undefined && (b.docKey ?? '') === props.docKey ? b.line : null
+})
+
 function onUiOverridesDirty(payload: { docKey: string; dirty: boolean }) {
   uiOverridesDirtyByDoc[payload.docKey] = payload.dirty
   emit('ui-overrides-draft-dirty', payload)
@@ -587,7 +637,7 @@ function revealTargetFor(b: MetadataCommentBlock | null): RevealTarget | null {
   if (FILE_INFO_KEY in data) return { section: 'fileInfo', anchor: 'fileInfo' }
   if (UI_OVERRIDES_KEY in data) return { section: 'uiOverrides', anchor: 'uiOverrides' }
   if (b.settingsLine != null) return { section: 'settings', anchor: 'settingsDirective' }
-  if (data.pdf) return { section: 'settings', anchor: 'pdf' }
+  if (data.pdf) return { section: 'pdf', anchor: 'pdf' }
   if (data.LintIgnore || data.EndLintIgnore) return { section: 'settings', anchor: 'lint' }
   if (b.uiDirective || b.context?.defName) return { section: 'fields', anchor: 'fields' }
   return null
@@ -611,12 +661,11 @@ const boundBlock = ref<MetadataCommentBlock | null>(null)
 
 const paramTypes = PARAM_TYPES
 const settingKeys = METADATA_SETTINGS_KEYS
-const pdfKeys = PDF_SETTING_KEYS
 const lintCodes = LINT_CODES
 
 type LintMode = 'off' | 'all' | 'specific'
 
-const KNOWN_KEYS = new Set(['desc', 'paramTypes', 'paramDesc', 'returnType', 'LintIgnore', 'EndLintIgnore', 'pdf'])
+const KNOWN_KEYS = new Set(['desc', 'paramTypes', 'paramDesc', 'returnType', 'LintIgnore', 'EndLintIgnore'])
 
 interface SettingRow { key: string; value: string }
 
@@ -626,7 +675,6 @@ const model = reactive({
   paramDesc: [] as string[],
   returnType: '',
   settings: [] as SettingRow[],
-  pdf: [] as SettingRow[],
   startLintMode: 'off' as LintMode,
   startLintCodes: [] as string[],
   endLintMode: 'off' as LintMode,
@@ -729,15 +777,6 @@ const showLint = computed(() =>
   || !!boundBlock.value?.context?.insideOpenLintRegion
   || added.has('lint'))
 
-// PDF settings configure the whole export, not the definition below the comment,
-// so they're offered on generic lines (where a document-level comment naturally
-// lives) and stay hidden on definition comments unless already present or added.
-const showPdf = computed(() =>
-  noContext.value
-  || !isDefinition.value
-  || model.pdf.length > 0
-  || added.has('pdf'))
-
 // On a definition line the panel already shows exactly the fields that apply, so
 // "Add field" is only offered for the null case (a comment not attached to a
 // variable/function/macro), where the definition-oriented fields are hidden.
@@ -753,7 +792,6 @@ const addableFields = computed(() => {
 const addableSettings = computed(() => {
   const out: { id: string; label: string }[] = []
   if (isDefinition.value) return out
-  if (!showPdf.value) out.push({ id: 'pdf', label: 'PDF export' })
   if (!showLint.value) out.push({ id: 'lint', label: 'Lint ignore' })
   return out
 })
@@ -816,10 +854,8 @@ function catalogHelpers(catalog: MetadataSettingKey[]) {
 }
 
 const setting = catalogHelpers(METADATA_SETTINGS_KEYS)
-const pdf = catalogHelpers(PDF_SETTING_KEYS)
 
 const hasSettingErrors = computed(() => model.settings.some(r => !!setting.error(r)))
-const hasPdfErrors = computed(() => model.pdf.some(r => !!pdf.error(r)))
 
 /** Everything the user can change; compared as text to tell edited from untouched. */
 function snapshot(): string {
@@ -832,7 +868,7 @@ type Model = typeof model
 type Section = 'fields' | 'settings'
 const SECTION_KEYS: Record<Section, (keyof Model)[]> = {
   fields: ['desc', 'paramTypes', 'paramDesc', 'returnType', 'ui'],
-  settings: ['settings', 'pdf', 'startLintMode', 'startLintCodes', 'endLintMode', 'endLintCodes'],
+  settings: ['settings', 'startLintMode', 'startLintCodes', 'endLintMode', 'endLintCodes'],
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -855,7 +891,7 @@ const fieldChanges = computed(() => {
 const settingChanges = computed(() => {
   const b = baseModel.value
   if (!b) return 0
-  return rowChanges(model.settings, b.settings) + rowChanges(model.pdf, b.pdf)
+  return rowChanges(model.settings, b.settings)
     + (same([model.startLintMode, model.startLintCodes], [b.startLintMode, b.startLintCodes]) ? 0 : 1)
     + (same([model.endLintMode, model.endLintCodes], [b.endLintMode, b.endLintCodes]) ? 0 : 1)
 })
@@ -896,12 +932,16 @@ watch(dirty, value => reportDirty(boundBlock.value?.docKey, value))
 /** Bind the form to a freshly pushed block, discarding nothing (the form is clean). */
 function bind(block: MetadataCommentBlock | null) {
   boundBlock.value = block
+  refused.value = false
+  unapplied = null
   lastSignature = blockSignature(block)
   populate()
   reportDirty(block?.docKey, false)
 }
 
 function restoreDraft(draft: MetadataDraft) {
+  refused.value = false
+  unapplied = null
   const state = JSON.parse(draft.state)
   Object.assign(model, state.model)
   added.clear()
@@ -947,9 +987,6 @@ function populate() {
   const settings = boundBlock.value?.settings
   model.settings = settings && typeof settings === 'object'
     ? Object.entries(settings).map(([key, value]) => ({ key, value: String(value) }))
-    : []
-  model.pdf = data.pdf && typeof data.pdf === 'object' && !Array.isArray(data.pdf)
-    ? Object.entries(data.pdf).map(([key, value]) => ({ key, value: String(value) }))
     : []
   ;[model.startLintMode, model.startLintCodes] = readLintField(data.LintIgnore)
   ;[model.endLintMode, model.endLintCodes] = readLintField(data.EndLintIgnore)
@@ -1001,7 +1038,7 @@ function lintFieldValue(mode: LintMode, codes: string[]): string[] | undefined {
 
 function onApply(section: Section) {
   const b = baseModel.value
-  if (!b || (section === 'fields' ? hasUiErrors.value : hasSettingErrors.value || hasPdfErrors.value)) return
+  if (!b || (section === 'fields' ? hasUiErrors.value : hasSettingErrors.value)) return
   // This section's edits over the other section's saved values.
   const src: Model = { ...b, extra: model.extra }
   for (const k of SECTION_KEYS[section]) (src as Record<string, unknown>)[k] = JSON.parse(JSON.stringify(model[k]))
@@ -1019,10 +1056,6 @@ function onApply(section: Section) {
 
   const settings: SettingsValues = setting.collect(src.settings)
 
-  const pdfValues = pdf.collect(src.pdf)
-  // cleanMetadata drops an empty object, so clearing every row removes the key.
-  if (Object.keys(pdfValues).length) data.pdf = pdfValues as PdfCommentValues
-
   const lintIgnore = lintFieldValue(src.startLintMode, src.startLintCodes)
   if (lintIgnore !== undefined) data.LintIgnore = lintIgnore
 
@@ -1030,7 +1063,7 @@ function onApply(section: Section) {
   if (endLintIgnore !== undefined) data.EndLintIgnore = endLintIgnore
 
   let ui: UiDirectiveData | undefined
-  if (showUi.value) {
+  if (showUi.value && !same(src.ui, b.ui)) {
     ui = {}
     if (src.ui.type) ui.type = src.ui.type
     if (src.ui.mode) ui.mode = src.ui.mode
@@ -1060,11 +1093,32 @@ function onApply(section: Section) {
     }
   }
 
-  emit('apply', { data, settings, ui, block: boundBlock.value! })
+  const block = boundBlock.value!
+  const bound: MetadataBinding = {
+    data: block.data, rawJson: block.rawJson, settings: block.settings, uiTail: block.uiDirective?.tail,
+    defName: block.context?.defName, lineText: block.lineText,
+  }
+  unapplied = { block, baseline: baseline.value }
+  refused.value = false
+  // The host writes what was just sent, so that is what the form is now filled from.
+  boundBlock.value = writtenMetadataBlock(block, data, settings)
   baseline.value = JSON.stringify({ model: src, added: [...added] })
+  emit('apply', { data, settings, ui, block, bound })
   const key = boundBlock.value?.docKey
   if (key && !dirty.value) clearMetadataDraft(key)
 }
+
+let unapplied: { block: MetadataCommentBlock; baseline: string } | null = null
+const refused = ref(false)
+
+watch(() => props.applyRefused?.n, () => {
+  if (!unapplied || props.applyRefused?.docKey !== (unapplied.block.docKey ?? '')) return
+  boundBlock.value = unapplied.block
+  baseline.value = unapplied.baseline
+  unapplied = null
+  refused.value = true
+  // Sync, so the form is dirty again before the context that follows can rebind it.
+}, { flush: 'sync' })
 
 /** Reverts one section; once nothing is pending the form follows the cursor again. */
 function resetSection(section: Section) {
@@ -1092,9 +1146,8 @@ let lastSignature = ''
 function reanchor(block: MetadataCommentBlock | null) {
   const bound = boundBlock.value
   if (!block || !bound) return
-  const name = block.context?.defName
-  const same = name && bound.context?.defName ? name === bound.context.defName : block.line === bound.line
-  if (same) boundBlock.value = block
+  // A refused form stays put until Reset.
+  if (!refused.value && isSameMetadataTarget(bound, block)) boundBlock.value = block
 }
 
 watch(

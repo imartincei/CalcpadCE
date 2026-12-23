@@ -59,9 +59,18 @@ On Linux, if no browser is found, the app shows you the exact package to install
 - **Paper size** — Letter, Legal, Tabloid, Ledger, or A0–A6.
 - **Orientation** — portrait or landscape.
 - **Margins** — set each edge independently. A unit is required: `2cm`, `1.5cm`, `0.5in`, `12mm`.
-- **Header and footer** — The title, the timestamp, and the page number can each be set or hidden. The separator lines can be turned off or colored as desired.
+- **Header and footer** — The title, the timestamp, and the page number can each be set or hidden. The separator lines can be turned off or colored as desired. Headers and footers, built-in or custom, line up with the left and right page margins.
 
 Every option, with its accepted values, is listed under [Settings → PDF Export](new-settings.md#pdf-export).
+
+### Custom headers and footers
+
+A document can define its own header and footer, with any number of text items.
+The items can print file info, page numbers, dates, and your own named properties, and take their looks from the document's CSS.
+Edit them in the [Properties tab](new-calcpad-panel.md#pdf-section), or write them in a `pdf` comment.
+Documents that define neither export with the built-in header and footer.
+
+See [Metadata Comments → Custom headers and footers](new-metadata-comments.md#custom-headers-and-footers) for the full reference.
 
 ### Excluding sections from the PDF
 

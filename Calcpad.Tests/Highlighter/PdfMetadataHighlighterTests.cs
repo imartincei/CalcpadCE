@@ -331,5 +331,51 @@ namespace Calcpad.Tests.Highlighter
             Assert.DoesNotContain(result.Diagnostics, d =>
                 d.Code == "CPD-3411" || d.Code == "CPD-3412");
         }
+
+        private static LinterResult LintPdf(string pdf) => Lint("'<!--{\"pdf\":" + pdf + "}-->\nx = 1");
+
+        [Fact]
+        public void PdfBands_Valid_ReportsNothing()
+        {
+            var result = LintPdf(
+                "{\"properties\":{\"client\":\"ACME\",\"job No.\":7},\"header\":{\"style\":\"a b\",\"paddingTop\":\"20pt\"," +
+                "\"items\":[{\"text\":\"{{ Client }} {{job No.}} {{date:HH:mm}}\",\"wrap\":true,\"maxWidth\":\"50%\"}," +
+                "{\"text\":\"D\",\"position\":\"absolute\",\"x\":\"50%\",\"y\":\"1in\",\"align\":\"center\"}]},\"footer\":{\"items\":[]}}");
+
+            Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3414" || d.Code == "CPD-3412");
+        }
+
+        [Theory]
+        [InlineData("{\"header\":5}", "'header' must be an object")]
+        [InlineData("{\"header\":{\"colour\":1}}", "'header.colour' is not a recognized")]
+        [InlineData("{\"footer\":{\"items\":{}}}", "'footer.items' must be an array")]
+        [InlineData("{\"header\":{\"paddingTop\":\"5%\"}}", "'header.paddingTop'")]
+        [InlineData("{\"header\":{\"marginTop\":\"5pt\"}}", "'header.marginTop' is not a recognized")]
+        [InlineData("{\"header\":{\"style\":\"1x\"}}", "'header.style'")]
+        [InlineData("{\"header\":{\"items\":[{\"x\":\"-1pt\"}]}}", "'header.items[0].x'")]
+        [InlineData("{\"header\":{\"items\":[{\"position\":\"absolute\",\"x\":\"1pt\"}]}}", "'header.items[0].y' is required")]
+        [InlineData("{\"header\":{\"items\":[{},{\"position\":\"top\"}]}}", "'header.items[1].position'")]
+        [InlineData("{\"header\":{\"items\":[{\"wrap\":\"yes\"}]}}", "'header.items[0].wrap'")]
+        [InlineData("{\"header\":{\"items\":[{\"size\":1}]}}", "'header.items[0].size' is not a recognized")]
+        [InlineData("{\"footer\":{\"items\":[{\"text\":\"{{nope}}\"}]}}", "unknown field '{{nope}}'")]
+        [InlineData("{\"properties\":{\"Title\":\"x\"}}", "'properties.Title' is a reserved")]
+        [InlineData("{\"properties\":{\"a:b\":\"x\"}}", "'properties.a:b' is not a valid name")]
+        [InlineData("{\"properties\":{\"a\":[1]}}", "'properties.a' must be")]
+        public void PdfBands_Problems_NameThePath(string pdf, string expected)
+        {
+            var result = LintPdf(pdf);
+
+            Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3414" && d.Message.Contains(expected));
+        }
+
+        [Fact]
+        public void PdfBands_PropertiesFromAnyPdfComment_AreKnownFields()
+        {
+            var result = Lint(
+                "'<!--{\"pdf\":{\"header\":{\"items\":[{\"text\":\"{{client}}\"}]}}}-->\n" +
+                "x = 1\n'<!--{\"pdf\":{\"properties\":{\"Client\":\"ACME\"}}}-->");
+
+            Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3414");
+        }
     }
 }

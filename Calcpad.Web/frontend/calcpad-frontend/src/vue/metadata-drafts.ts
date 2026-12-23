@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import type { MetadataCommentBlock } from '../text/metadata-comment';
+import type { PdfDraft } from './pdf-draft';
 
 /** A Properties form the user edited but hasn't applied yet. */
 export interface MetadataDraft {
@@ -66,6 +67,20 @@ export function clearUiOverridesDraft(docKey: string): void {
     uiOverridesDrafts.delete(docKey);
 }
 
+const pdfDrafts = new Map<string, PdfDraft>();
+
+export function getPdfDraft(docKey: string): PdfDraft | undefined {
+    return pdfDrafts.get(docKey);
+}
+
+export function setPdfDraft(docKey: string, draft: PdfDraft): void {
+    pdfDrafts.set(docKey, draft);
+}
+
+export function clearPdfDraft(docKey: string): void {
+    pdfDrafts.delete(docKey);
+}
+
 /** Bumped on a host-driven discard so a panel still bound to that document lets its form go. */
 export const metadataDraftDiscarded = ref({ docKey: '', n: 0 });
 
@@ -73,5 +88,6 @@ export function discardMetadataDraft(docKey: string): void {
     drafts.delete(docKey);
     fileInfoDrafts.delete(docKey);
     uiOverridesDrafts.delete(docKey);
+    pdfDrafts.delete(docKey);
     metadataDraftDiscarded.value = { docKey, n: metadataDraftDiscarded.value.n + 1 };
 }

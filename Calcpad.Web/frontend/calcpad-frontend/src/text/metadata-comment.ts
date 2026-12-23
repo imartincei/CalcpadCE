@@ -1,7 +1,9 @@
 import { getIndentLength } from './comment-formatting';
 import { findUiDirectiveBlock } from './ui-directive';
 import type { UiDirectiveBlock } from './ui-directive';
-import type { PdfSettings } from '../types/pdf-settings';
+import type { DocumentPdfSettings } from '../types/pdf-settings';
+import { canonicalKey, isPlainObject } from '../types/catalog';
+import { PDF_BAND_KEYS, PDF_ITEM_KEYS } from '../types/pdf-band';
 
 /**
  * Parsed shape of a Calcpad definition-metadata comment
@@ -24,7 +26,7 @@ export interface MetadataCommentData {
  * metadata comment. Every field is optional: whatever the document doesn't state
  * falls back to the host's stored defaults, key by key.
  */
-export type PdfCommentValues = Partial<PdfSettings>;
+export type PdfCommentValues = Partial<DocumentPdfSettings>;
 
 /** Recognized value shape of the `#settings` directive JSON payload. */
 export type SettingsValues = Record<string, string | number | boolean>;
@@ -73,6 +75,8 @@ export interface MetadataCommentBlock {
     /** Parsed object, or null when the JSON is malformed */
     data: MetadataCommentData | null;
     valid: boolean;
+    /** Text of line {@link line} when the cursor bound it. */
+    lineText?: string;
     /** Physical line layout, set only for multi-line comments. */
     layout?: MetadataLayout;
     /** Which properties actually apply to this line; set by the host. */
@@ -546,6 +550,7 @@ function serializeWithLayout(
     layout: MetadataLayout,
     opener: string,
     closer: string,
+    stringify: (value: unknown) => string = JSON.stringify,
 ): string | null {
     const present = new Set<string>();
     const segments = layout.segments.map(seg => ({
@@ -562,13 +567,22 @@ function serializeWithLayout(
     if (kept.length === 0) return null;
 
     const renderKeys = (keys: string[]) =>
-        keys.map(k => `${JSON.stringify(k)}:${JSON.stringify(clean[k])}`).join(',');
+        keys.map(k => `${stringify(k)}:${stringify(clean[k])}`).join(',');
 
     let out = `${opener}{` + renderKeys(kept[0].keys);
     for (let i = 1; i < kept.length; i++) {
         out += `, _\n${kept[i].indent}` + renderKeys(kept[i].keys);
     }
     return out + `}${closer}`;
+}
+
+// An apostrophe ends a CalcpadCE comment and `-->` ends an HTML one; JSON reads the escapes back.
+export function escapeCommentJson(json: string): string {
+    return json.replace(/'/g, '\\u0027').replace(/--(!?)>/g, '--$1\\u003e');
+}
+
+function commentJson(value: unknown): string {
+    return escapeCommentJson(JSON.stringify(value));
 }
 
 /**
@@ -584,9 +598,9 @@ export function serializeMetadataComment(
     layout?: MetadataLayout,
 ): string {
     const clean = cleanMetadata(data);
-    const singleLine = `${indent}'<!--${JSON.stringify(clean)}-->${trailingQuote}`;
+    const singleLine = `${indent}'<!--${commentJson(clean)}-->${trailingQuote}`;
     if (!layout || layout.segments.length === 0) return singleLine;
-    return serializeWithLayout(clean, layout, `${indent}'<!--`, `-->${trailingQuote}`) ?? singleLine;
+    return serializeWithLayout(clean, layout, `${indent}'<!--`, `-->${trailingQuote}`, commentJson) ?? singleLine;
 }
 
 const SETTINGS_OPEN_RE = /^\s*#settings\b\s*/i;
@@ -640,11 +654,62 @@ export function serializeSettingsDirective(settings: SettingsValues, layout?: Me
     return serializeWithLayout(settings, layout, '#settings ', '') ?? singleLine;
 }
 
+const PDF_BAND_STRINGS = PDF_BAND_KEYS.map(s => s.key);
+const PDF_ITEM_STRINGS = PDF_ITEM_KEYS.filter(s => s.type !== 'boolean').map(s => s.key);
+
+function exportItem(item: Record<string, unknown>): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(item)) {
+        const name = canonicalKey(PDF_ITEM_STRINGS, key);
+        if (name && typeof value === 'string') out[name] = value;
+        else if (key.toLowerCase() === 'wrap' && typeof value === 'boolean') out.wrap = value;
+    }
+    return out;
+}
+
+function exportBand(band: Record<string, unknown>): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(band)) {
+        const name = canonicalKey(PDF_BAND_STRINGS, key);
+        if (name && typeof value === 'string') out[name] = value;
+        else if (key.toLowerCase() === 'items' && Array.isArray(value))
+            out.items = value.filter(isPlainObject).map(exportItem);
+    }
+    return out;
+}
+
+function exportProperties(properties: Record<string, unknown>): Record<string, string> {
+    const byName = new Map<string, [string, string]>();
+    for (const [name, value] of Object.entries(properties)) {
+        if (name === '__proto__') continue;
+        // null reads as empty, as the backend has it.
+        if (value === null || ['string', 'boolean', 'number'].includes(typeof value))
+            byName.set(name.toLowerCase(), [name, String(value ?? '')]);
+    }
+    return Object.fromEntries(byName.values());
+}
+
 /**
- * Collect the PDF settings the document pins for itself: the `pdf` object of every metadata
- * comment, shallow-merged in document order so a later comment overrides an earlier one key by
- * key. Returns an empty object when the document pins nothing, letting the caller fall back to
- * the host's stored defaults.
+ * One comment's `pdf` object as the export reads it: `header`, `footer`, and `properties`
+ * lose whatever the backend couldn't bind, and every other key passes through.
+ */
+export function pdfCommentExportValues(pdf: unknown): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    if (!isPlainObject(pdf)) return out;
+    for (const [key, value] of Object.entries(pdf)) {
+        if (key === '__proto__') continue;
+        const nested = canonicalKey(['header', 'footer', 'properties'], key);
+        if (!nested) out[key] = value;
+        else if (isPlainObject(value))
+            out[nested] = nested === 'properties' ? exportProperties(value) : exportBand(value);
+    }
+    return out;
+}
+
+/**
+ * Collect the PDF settings the document pins for itself, merging every metadata comment's `pdf`
+ * object in document order, so a later comment wins key by key. `header`, `footer`, and
+ * `properties` merge by their own keys; `items` is replaced whole.
  */
 export function pdfSettingsFromDocument(lines: string[]): PdfCommentValues {
     const merged: Record<string, unknown> = {};
@@ -652,8 +717,14 @@ export function pdfSettingsFromDocument(lines: string[]): PdfCommentValues {
         const block = findMetadataCommentBlock(lines, i);
         // Only the opening line contributes, so a multi-line comment isn't merged once per line.
         if (!block?.valid || block.line !== i) continue;
-        const pdf = block.data?.pdf;
-        if (pdf && typeof pdf === 'object' && !Array.isArray(pdf)) Object.assign(merged, pdf);
+        for (const [key, value] of Object.entries(pdfCommentExportValues(block.data?.pdf))) {
+            if (key === 'header' || key === 'footer')
+                merged[key] = { ...(merged[key] as object), ...(value as object) };
+            else if (key === 'properties')
+                // Names differing only in case are one property.
+                merged[key] = exportProperties({ ...(merged[key] as object), ...(value as object) });
+            else merged[key] = value;
+        }
     }
     return merged as PdfCommentValues;
 }
@@ -739,6 +810,7 @@ export function computeMetadataBlock(
         // synthetic/isNew case here — a #UI line requires a pre-existing
         // variable assignment the panel can't fabricate.
         block.uiDirective = findUiDirectiveBlock(lines, cursorLine);
+        block.lineText = lines[block.line];
     }
     return block;
 }

@@ -76,3 +76,13 @@ export function validateCatalogValue<T extends CatalogKeySpec>(
         return `${spec.label} must be ${spec.patternHint}`;
     return null;
 }
+
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** The spelling in `known` that `key` matches ignoring case. */
+export function canonicalKey(known: readonly string[], key: string): string | undefined {
+    const lower = key.toLowerCase();
+    return known.find(k => k.toLowerCase() === lower);
+}

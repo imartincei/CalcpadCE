@@ -47,7 +47,7 @@ public class PdfGenerateRequest
 }
 ```
 
-`PdfSettingsDto` lives in **Calcpad.Highlighter** (`HtmlComment/PdfSettingsDto.cs`), shared with the `pdf` metadata-comment parser so a document and the settings UI validate identically: `Format`, `Orientation`, the four margins, `ShowPageNumbers?`, `ShowDate?`, `ShowTitle?`, `DocumentTitle` (sent by the host from the file's Info title, not a document key), `DateTimeFormat`, `HeaderFooterLines`, `LineColor`.
+`PdfSettingsDto` lives in **Calcpad.Highlighter** (`HtmlComment/PdfSettingsDto.cs`), shared with the `pdf` metadata-comment parser so a document and the settings UI validate identically: `Format`, `Orientation`, the four margins, `ShowPageNumbers?`, `ShowDate?`, `ShowTitle?`, `DocumentTitle` (sent by the host from the file's Info title, not a document key), `DateTimeFormat`, `HeaderFooterLines`, `LineColor`, `Header`, `Footer`, and `Properties` (custom bands, DTOs in `PdfBandDto.cs`, printed by `Services/PdfHeaderFooterHtml.cs`).
 
 The browser executable is never taken from the request — that would be an arbitrary-process-launch primitive. It resolves server-side from `BrowserPath` in `appsettings.json`, the `BROWSER_PATH` environment variable, or auto-detection.
 

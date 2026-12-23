@@ -17,11 +17,15 @@ import { buildImageCommentLine, bytesToBase64 } from '../image-utils';
 import type { ImageStorageMode, PickedImage } from '../image-utils';
 import { extractPlotsFromHtml, type ExtractedPlot } from '../plot-extract';
 import { extractUiControls, readUiOverrides, selectionLineRange } from '../ui-overrides';
+import { resolveMetadataApply } from '../metadata-apply';
+import type { MetadataApplyMessage } from '../metadata-apply';
+import { listPdfComments, planPdfCommentEdit, planPdfCommentInsert, findPdfInsertLine } from '../pdf-comment';
+import type { PdfCommentRef } from '../pdf-comment';
 import { readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, stampFileInfoText, pdfDocumentTitle } from '../file-info';
 import { planMetadataFooter, toRangeEdits, type LineEdit } from '../metadata-footer';
 import { planUiOverridesToSource } from '../ui-source-sync';
 import type { LineRange, UiControl } from '../ui-overrides';
-import { COMPILED_MIME } from '../cpdz';
+import { COMPILED_MIME, isCompiledPath } from '../cpdz';
 import { DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT } from '../preview-limits';
 import { buildZip } from '../zip-writer';
 import type { ILogger } from '../../types/interfaces';
@@ -39,7 +43,7 @@ export interface ExportRequest {
 }
 
 /** A sidebar form whose unapplied edits the host prompts about before closing a document. */
-export type DraftForm = 'properties' | 'info' | 'uiOverrides';
+export type DraftForm = 'properties' | 'info' | 'uiOverrides' | 'pdf';
 
 export interface QuickPickOption<T> {
     label: string;
@@ -313,13 +317,55 @@ export abstract class BaseMessageBridge {
     refreshDocumentMetadata(): void {
         const model = this.getActiveMonacoEditor()?.getModel();
         const text = model?.getValue();
+        const lines = text?.split(/\r?\n/);
         this.postToVue({
             type: 'documentMetadata',
-            info: text !== undefined ? readFileInfo(text.split(/\r?\n/)) : null,
+            pdfComments: lines ? listPdfComments(lines) : [],
+            pdfDocument: lines ? pdfSettingsFromDocument(lines) : {},
+            pdfInsertLine: this.pdfInsertLine(lines),
+            info: lines ? readFileInfo(lines) : null,
             uiOverrides: text !== undefined ? readUiOverrides(text) ?? {} : {},
             hasDocument: !!model,
             docKey: model ? this.getMetadataDocKey() : '',
         });
+    }
+
+    /** Where the PDF section would create a comment for the current cursor. */
+    private pdfInsertLine(lines: string[] | undefined): number | null {
+        const position = this.getActiveMonacoEditor()?.getPosition();
+        return lines && position ? findPdfInsertLine(lines, position.lineNumber - 1) : null;
+    }
+
+    /** Applies the PDF section's form to its comment, or inserts one, and reports the outcome. */
+    private handleUpdateDocumentPdf(message: { docKey?: unknown; ref?: PdfCommentRef | null; pdf?: unknown }): void {
+        const docKey = String(message.docKey ?? '');
+        const reply = (status: string, line: number | null = null) =>
+            this.postToVue({ type: 'documentPdfResult', docKey, status, line });
+        const editor = this.getActiveMonacoEditor();
+        const model = editor?.getModel();
+        const pdf = message.pdf;
+        if (!editor || !model || !pdf || typeof pdf !== 'object' || docKey !== this.getMetadataDocKey()
+            || isCompiledPath(this.activeDocumentName())) return reply('unavailable');
+
+        const lines = model.getValue().split(/\r?\n/);
+        let plan: { edits: LineEdit[]; line: number };
+        if (message.ref) {
+            const edit = planPdfCommentEdit(lines, message.ref, pdf);
+            if (edit.status !== 'ok') {
+                this.refreshDocumentMetadata();
+                return reply(edit.status);
+            }
+            plan = edit;
+        } else if (listPdfComments(lines).length) {
+            this.refreshDocumentMetadata();
+            return reply('changed');
+        } else {
+            plan = planPdfCommentInsert(lines, (editor.getPosition()?.lineNumber ?? 1) - 1, pdf);
+        }
+        this.applyFooterEdits(plan.edits);
+        this.refreshDocumentMetadata();
+        this.handleGetMetadataContext();
+        reply('ok', plan.line);
     }
 
     /** Send updated TOC headings to the Vue sidebar. */
@@ -488,7 +534,7 @@ export abstract class BaseMessageBridge {
                 break;
             case 'metadataDraftDirty':
                 this._metadataDirtySink?.(String(message.docKey ?? ''), !!message.dirty,
-                    message.form === 'info' || message.form === 'uiOverrides' ? message.form : 'properties');
+                    ['info', 'uiOverrides', 'pdf'].includes(message.form) ? message.form : 'properties');
                 break;
             case 'getUiControls':
                 this.handleGetUiControls();
@@ -498,6 +544,9 @@ export abstract class BaseMessageBridge {
                 break;
             case 'updateFileInfo':
                 this.handleUpdateFileInfo(message.patch);
+                break;
+            case 'updateDocumentPdf':
+                this.handleUpdateDocumentPdf(message);
                 break;
             case 'updateUiOverrides':
                 this.handleUpdateUiOverrides(message.overrides);
@@ -802,6 +851,7 @@ export abstract class BaseMessageBridge {
             this.getStoredPdfOptions(),
             pdfSettingsFromDocument(lines),
             pdfDocumentTitle(lines, this.getExportFallbackTitle()),
+            { info: readFileInfo(lines), fileName: this.activeDocumentName().split(/[\\/]/).pop() ?? '' },
         );
     }
 
@@ -1157,7 +1207,7 @@ export abstract class BaseMessageBridge {
             block = computeMetadataBlock(lines, pos.lineNumber - 1, buildSourceDefinitionResolver(lines));
             if (block) block.docKey = this.getMetadataDocKey();
         }
-        this.postToVue({ type: 'metadataContext', block, selection: this.selectionLines(editor) });
+        this.postMetadataContext(block, editor);
         // Sent with the block so the panel's saved-values list follows the document the
         // cursor is actually in, rather than keeping the last one it asked about.
         this.refreshUiControls();
@@ -1168,24 +1218,17 @@ export abstract class BaseMessageBridge {
      * 0-based line, its original indentation and trailing quote, and the new
      * data object; we serialize and replace the whole line.
      */
-    private handleUpdateMetadata(msg: {
-        line: number;
-        endLine?: number;
-        indent?: string;
-        trailingQuote?: string;
-        layout?: MetadataLayout;
-        data: MetadataCommentData;
-        isNew?: boolean;
-        settings?: SettingsValues;
-        settingsLine?: number | null;
-        settingsEndLine?: number | null;
-        settingsLayout?: MetadataLayout;
-        ui?: UiDirectiveData;
-        uiLine?: number | null;
-    }): void {
+    private handleUpdateMetadata(request: MetadataApplyMessage & { docKey?: string }): void {
         const editor = this.getActiveMonacoEditor();
         const model = editor?.getModel();
-        if (!editor || !model || typeof msg.line !== 'number') return;
+        if (!editor || !model || typeof request.line !== 'number') return;
+
+        const msg = resolveMetadataApply(model.getValue().split(/\r?\n/), request);
+        if (!msg) {
+            this.postToVue({ type: 'metadataApplyRefused', docKey: String(request.docKey ?? '') });
+            this.handleGetMetadataContext();
+            return;
+        }
 
         const edits: { range: MonacoRangeLike; text: string }[] = [];
 
@@ -1267,7 +1310,18 @@ export abstract class BaseMessageBridge {
         const lines = model.getValue().split(/\r?\n/);
         const block = pos ? computeMetadataBlock(lines, pos.lineNumber - 1, buildSourceDefinitionResolver(lines)) : null;
         if (block) block.docKey = this.getMetadataDocKey();
-        this.postToVue({ type: 'metadataContext', block, selection: this.selectionLines(editor) });
+        this.postMetadataContext(block, editor);
+    }
+
+    private postMetadataContext(block: MetadataCommentBlock | null, editor: MonacoEditorLike | undefined): void {
+        const model = editor?.getModel();
+        this.postToVue({
+            type: 'metadataContext',
+            block,
+            selection: this.selectionLines(editor),
+            docKey: model ? this.getMetadataDocKey() : '',
+            pdfInsertLine: this.pdfInsertLine(model?.getValue().split(/\r?\n/)),
+        });
     }
 
     private selectionLines(editor: MonacoEditorLike | undefined): LineRange | null {

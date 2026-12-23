@@ -1,0 +1,83 @@
+'<style> _
+.pdf-band {color: #1f4e79; font-family: Arial, sans-serif} _
+.pdf-title {font-size: 13pt; font-weight: bold} _
+.pdf-box {border: 1pt solid #1f4e79; padding: 2pt 6pt; font-weight: bold} _
+.pdf-stamp {font-size: 90pt; font-weight: bold; color: #c00000; opacity: 0.12; rotate: -35deg} _
+.new-page {break-before: page} _
+</style>
+'<!--{"pdf": { _
+  "format": "A4", "orientation": "portrait", _
+  "marginTop": "85pt", "marginBottom": "2.5cm", "marginLeft": "2cm", "marginRight": "2cm", _
+  "dateTimeFormat": "d MMMM yyyy", _
+  "properties": {"client": "ACME Fabrication", "jobNo": "24-017", "status": "DRAFT"}, _
+  "header": {"style": "pdf-band", "paddingTop": "24pt", "items": [ _
+    {"text": "{{title}}", "position": "left", "style": "pdf-title"}, _
+    {"text": "{{project}}\nClient\u0027s job number: {{jobNo}}", "position": "left"}, _
+    {"text": "{{status}}", "position": "middle", "style": "pdf-box"}, _
+    {"text": "Prepared by {{author}}\nCreated {{createdAt}}", "position": "right"}, _
+    {"text": "Reviewed by {{reviewedBy}}, {{reviewedAt:yyyy-MM-dd}}", "position": "right"}, _
+    {"text": "{{status}}", "position": "absolute", "x": "50%", "y": "42%", "align": "center", "style": "pdf-stamp"} _
+  ]}, _
+  "footer": {"style": "pdf-band", "items": [ _
+    {"text": "Prepared for {{client}}. Preliminary values, not for construction until the review is complete.", "position": "left", "maxWidth": "45%"}, _
+    {"text": "Page {{page}} of {{pages}}", "position": "right"} _
+  ]} _
+}}-->
+'<!--{"pdf": {"lineColor": "#1f4e79", "properties": {"status": "FOR REVIEW"}, "footer": {"paddingBottom": "24pt"}}}-->
+'<h1>Custom PDF Headers and Footers</h1>
+#markdown
+Export this file to PDF to see its header and footer. They don't appear in the preview.
+
+To change them, open the **PDF** section of the **Properties** tab, or edit the two `pdf` comments at the top of the file.
+
+**What to look for**
+
+| On the page | How it is made |
+| --- | --- |
+| Large title, top left | `{{title}}` from the file info on the last line, with the CSS class `pdf-title` |
+| Project and job number below it | A second `left` item, because items in the same position stack. `\n` starts a new line. |
+| Boxed status, top middle | `{{status}}`, a custom property, with the CSS class `pdf-box` |
+| Author, reviewer, and dates, top right | File info fields. `{{createdAt}}` uses `dateTimeFormat`, and `{{reviewedAt:yyyy-MM-dd}}` has its own format. |
+| Large pale stamp | An `absolute` item, centered at 50% of the page width and 42% of its height |
+| Note, bottom left | Wraps at a `maxWidth` of 45% |
+| Page number, bottom right | `{{page}}` and `{{pages}}` |
+
+**Two comments**
+
+The second `pdf` comment changes `status` from DRAFT to FOR REVIEW, and adds a line color and footer padding. Everything else comes from the first one.
+
+**Making room**
+
+The page margins place the header and footer, so `marginTop` and `marginBottom` must be large enough to hold them. Padding moves the text inside that space.
+#end markdown
+
+'<h2 class="new-page">Sample Calculation: Simply Supported Beam</h2>
+'<h3>Input</h3>
+'Span -'L = 6m
+'Uniform service load, self-weight included -'w = 10kN/m
+'<p>Section W12x26, ASTM A992 (AISC Steel Construction Manual, Table 1-1)</p>
+'Plastic section modulus -'Z_x = 37.2in^3
+'Moment of inertia -'I_x = 204in^4
+'Yield strength -'F_y = 50ksi
+'Modulus of elasticity -'E = 29000ksi
+'<h3>Bending</h3>
+'Required strength -'M_a = w*L^2/8|kN*m
+'Safety factor (AISC 360-16, F1) -'Ω_b = 1.67
+'Allowable strength, yielding, continuously braced (AISC 360-16, Eq. F2-1) -'M_c = F_y*Z_x/Ω_b|kN*m
+#if M_a ≤ M_c
+	'<p>Check: 'M_a' ≤ 'M_c' <b>OK</b></p>
+#else
+	'<p>Check: 'M_a' > 'M_c' <b>Not OK</b></p>
+#end if
+
+'<h2 class="new-page">Deflection</h2>
+'Midspan deflection -'δ = 5*w*L^4/(384*E*I_x)|mm
+'Limit, L/360 -'δ_lim = L/360|mm
+#if δ ≤ δ_lim
+	'<p>Check: 'δ' ≤ 'δ_lim' <b>OK</b></p>
+#else
+	'<p>Check: 'δ' > 'δ_lim' <b>Not OK</b></p>
+#end if
+
+'<!--CalcpadCE Metadata-->
+'<!--{"fileInfo":{"title":"Floor Beam Check","project":"Warehouse Extension","author":"J. Smith","createdAt":"2026-01-05T09:30:00.000Z","reviewedBy":"A. Jones","reviewedAt":"2026-01-12T14:00:00.000Z"}}-->
