@@ -245,12 +245,12 @@
       <section v-show="sectionVisible('settings')" data-anchor="settings" class="metadata-section">
         <h3 class="section-header" @click="toggle('settings')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('settings') }">&#x25BC;</span>
-          <CalcpadSearchHighlight text="Settings" :query="query" />
+          <CalcpadSearchHighlight :text="t('Settings')" :query="query" />
           <span v-if="settingChanges" class="dirty-mark" :title="t('Unsaved changes - Apply or Reset')">*</span>
         </h3>
         <div v-show="bodyVisible('settings')" class="section-body">
           <p v-if="sourceUnavailable" class="note">{{ sourceUnavailableNote }}</p>
-          <p v-else-if="!boundBlock" class="note">Place the cursor on a line to edit its settings.</p>
+          <p v-else-if="!boundBlock" class="note">{{ t('Place the cursor on a line to edit its settings.') }}</p>
           <template v-else>
             <div v-if="showPdf" v-show="rowVisible('settings', 'pdf')" data-anchor="pdf" class="field">
               <label><CalcpadSearchHighlight text="PDF export" :query="query" /></label>
@@ -289,19 +289,19 @@
             </div>
 
             <div v-if="showSettings" v-show="rowVisible('settings', 'settingsDirective')" data-anchor="settingsDirective" class="field">
-              <label><CalcpadSearchHighlight text="Settings (#settings directive)" :query="query" /></label>
+              <label><CalcpadSearchHighlight :text="t('Settings (#settings directive)')" :query="query" /></label>
               <div v-for="(row, i) in model.settings" :key="'s' + i" class="setting-row">
                 <div class="list-row">
                   <select v-model="row.key" @change="setting.seedDefault(row)">
-                    <option value="">(select)</option>
-                    <option v-for="s in settingKeys" :key="s.key" :value="s.key" :title="s.detail">{{ s.label }}</option>
+                    <option value="">{{ t('(select)') }}</option>
+                    <option v-for="s in settingKeys" :key="s.key" :value="s.key" :title="t(s.detail)">{{ t(s.label) }}</option>
                   </select>
                   <select v-if="setting.type(row.key) === 'boolean'" v-model="row.value">
                     <option value="true">true</option>
                     <option value="false">false</option>
                   </select>
                   <select v-else-if="setting.type(row.key) === 'enum'" v-model="row.value">
-                    <option v-for="opt in setting.options(row.key)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                    <option v-for="opt in setting.options(row.key)" :key="opt.value" :value="opt.value">{{ t(opt.label) }}</option>
                   </select>
                   <input
                     v-else
@@ -312,12 +312,12 @@
                     :step="setting.step(row.key)"
                     v-model="row.value"
                   />
-                  <span v-if="row.key" class="setting-info" :title="setting.detail(row.key)">ⓘ</span>
-                  <button class="icon" title="Remove" @click="model.settings.splice(i, 1)">✕</button>
+                  <span v-if="row.key" class="setting-info" :title="t(setting.detail(row.key))">ⓘ</span>
+                  <button class="icon" :title="t('Remove')" @click="model.settings.splice(i, 1)">✕</button>
                 </div>
                 <div v-if="setting.error(row)" class="setting-error">{{ setting.error(row) }}</div>
               </div>
-              <button class="tertiary" @click="model.settings.push({ key: '', value: '' })">+ Add setting</button>
+              <button class="tertiary" @click="model.settings.push({ key: '', value: '' })">{{ t('+ Add setting') }}</button>
             </div>
 
             <div v-if="showLint" v-show="rowVisible('settings', 'lint')" data-anchor="lint" class="field">
@@ -382,7 +382,7 @@
             <div class="actions line-actions">
               <button
                 :disabled="!settingChanges || hasSettingErrors || hasPdfErrors"
-                :title="hasSettingErrors || hasPdfErrors ? 'Fix the highlighted fields before applying' : `Apply the Settings to line ${boundBlock.line + 1}`"
+                :title="hasSettingErrors || hasPdfErrors ? t('Fix the highlighted fields before applying') : t('Apply the Settings to line {n}', { n: boundBlock.line + 1 })"
                 @click="onApply('settings')"
               >{{ t('Apply') }}</button>
               <button class="secondary" :disabled="!settingChanges" @click="resetSection('settings')">{{ t('Reset') }}</button>
