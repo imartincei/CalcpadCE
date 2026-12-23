@@ -2133,17 +2133,15 @@ export async function activate(context: vscode.ExtensionContext) {
                         // Not every branch below reaches monitorRemoteOnly, and a render waiting
                         // on a URL should not sit out its timeout once the answer is known.
                         settleServerUrl?.();
-                        // Keep `serverManager` around when Windows blocked the exe —
-                        // the user can unblock the file and click refresh to retry.
-                        // Discarding it here would leave refresh with nothing to call.
+                        // `serverManager` is kept so refresh can retry once the cause (blocked
+                        // exe, bad settings, network) is fixed. Only a fallback to a remote
+                        // server drops it, so Run doesn't keep respawning the local one.
                         const blocked = /Windows blocked the executable|EACCES|EPERM/i.test(message);
-                        if (!blocked) {
-                            serverManager = undefined;
-                        }
 
                         if (message.startsWith('Invalid server settings:')) {
                             vscode.window.showErrorMessage(`CalcpadCE: ${message}`);
                             if (serverMode !== 'local' && settingsManager.getRemoteServerUrl()) {
+                                serverManager = undefined;
                                 monitorRemoteOnly('bundled server failed');
                             }
                         } else if (blocked) {
@@ -2173,6 +2171,7 @@ export async function activate(context: vscode.ExtensionContext) {
                                 });
                             } else {
                                 outputChannel.appendLine(`Falling back to remote API at ${remoteUrl}`, 'information');
+                                serverManager = undefined;
                                 // The manager reported 'stopped' on its way out, which suspends
                                 // polling; the remote server is a different one to watch.
                                 monitorRemoteOnly('bundled server failed');

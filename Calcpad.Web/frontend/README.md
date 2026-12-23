@@ -115,6 +115,10 @@ bash build-desktop.sh --bundles=deb        # or rpm
 To compile the extension for development, run `npm run compile` in `vscode-calcpad`.
 Rebuild its bundled server with `npm run sync-server` in the same directory.
 
+The `.vsix` ships a portable, framework-dependent server with no apphost, run through `dotnet` on every OS.
+To keep it small, the NuGet libraries and SkiaSharp natives listed in [downloadedServerDeps.json](vscode-calcpad/src/downloadedServerDeps.json) are left out and downloaded on first start.
+`npm run package:vsix` runs [verify-bundle.mjs](vscode-calcpad/scripts/verify-bundle.mjs), which fails the build if the server's `deps.json` is RID-specific or lists a runtime asset that neither ships nor is downloaded.
+
 ### Linux packaging
 
 `build-desktop.sh` with no `--bundles` produces `deb` and `rpm`. The Arch
@@ -164,7 +168,7 @@ unsigned build). It turns on when `CALCPAD_SIGN_THUMBPRINT` is set at build time
 
 What gets signed:
 
-- **Extension** — [`signApphost()`](vscode-calcpad/scripts/sync-bundled-server.mjs) signs `vscode-calcpad/bin/Calcpad.Server.exe` during `npm run sync-server*` / `npm run package*`.
+- **Extension** — [`signApphost()`](vscode-calcpad/scripts/sync-bundled-server.mjs) signs `vscode-calcpad/bin/Calcpad.Server.exe` during `npm run sync-server`. The packaged `.vsix` has no exe to sign: its portable bundle runs through the Microsoft-signed `dotnet`.
 - **Desktop** — Tauri signs the bundled app exe and installers via the `bundle.windows.signCommand` block in [tauri.conf.json](calcpad-desktop/src-tauri/tauri.conf.json), which shells out to `signtool` when `CALCPAD_SIGN_THUMBPRINT` is set. The embedded server exe is signed by the same `signApphost()` script before it's staged into `src-tauri/binaries/`.
 
 See also [vscode-calcpad/.env.example](vscode-calcpad/.env.example).
@@ -217,7 +221,7 @@ end users install, you need a CA-issued (EV) cert or [Azure Trusted Signing](htt
    ```powershell
    setx CALCPAD_SIGN_THUMBPRINT <thumbprint-from-step-1>
    # new terminal, then e.g.:
-   cd vscode-calcpad && npm run sync-server:slim
+   cd vscode-calcpad && npm run sync-server
    ```
 
 > **Managed / corporate machines:** if `Add-MpPreference` errors or the exe stays blocked

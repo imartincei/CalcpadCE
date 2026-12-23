@@ -64,6 +64,8 @@ export default defineConfig(() => ({
     build: {
         outDir: 'dist',
         emptyOutDir: true,
+        // Monaco alone keeps the main chunk around 4 MB; splitting can't get it under the 500 kB default.
+        chunkSizeWarningLimit: 5000,
         // rolldown drops /*! @license */ banners by default. DOMPurify's is the
         // only attribution monaco ships for it, so losing it breaches Apache-2.0.
         rolldownOptions: {

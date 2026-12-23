@@ -1,3 +1,6 @@
+import { invoke } from '@tauri-apps/api/core';
+import { emit, listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { TabTransfer } from './tab-manager';
 
 export type SplitSide = 'top' | 'bottom';
@@ -28,7 +31,7 @@ type DragMessage =
 interface TabDragHooks {
     capture(groupId: string, tabId: string): Promise<TabTransfer | null>;
     move(sourceGroupId: string, tabId: string, groupId: string, beforeId: string | null, split?: SplitSide): Promise<void>;
-    receive(document: TabTransfer, groupId: string, beforeId: string | null, split?: SplitSide): Promise<boolean>;
+    receive(document: TabTransfer, groupId: string, beforeId: string | null, split: SplitSide | undefined, source: TabSource): Promise<boolean>;
     remove(groupId: string, tabId: string, document: TabTransfer): void;
     openWindow(): Promise<string | null>;
 }
@@ -38,7 +41,7 @@ const TAB_MIME = 'application/x-calcpad-tab';
 
 export async function setupTabDragging(desktop: boolean, hooks: TabDragHooks): Promise<void> {
     const windowId = desktop
-        ? (await import('@tauri-apps/api/window')).getCurrentWindow().label
+        ? getCurrentWindow().label
         : crypto.randomUUID();
     let send: (message: DragMessage) => Promise<void>;
     let locate: (event: PointerEvent) => Promise<DropTarget | null>;
@@ -175,7 +178,7 @@ export async function setupTabDragging(desktop: boolean, hooks: TabDragHooks): P
                 if (message.windowId !== windowId) return;
                 const groupId = message.groupId
                     ?? document.querySelector<HTMLElement>('[data-tab-group]')?.dataset.tabGroup;
-                if (groupId && await hooks.receive(message.document, groupId, message.beforeId, message.split)) {
+                if (groupId && await hooks.receive(message.document, groupId, message.beforeId, message.split, message.source)) {
                     await send({ kind: 'accepted', source: message.source });
                 }
                 break;
@@ -202,8 +205,6 @@ export async function setupTabDragging(desktop: boolean, hooks: TabDragHooks): P
     }
 
     if (desktop) {
-        const { emit, listen } = await import('@tauri-apps/api/event');
-        const { invoke } = await import('@tauri-apps/api/core');
         await listen<DragMessage>(DRAG_EVENT, event => { void handle(event.payload); });
         send = message => emit(DRAG_EVENT, message);
         locate = () => invoke<DropTarget | null>('tab_drag_target');

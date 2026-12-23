@@ -1,4 +1,7 @@
 import { reactive } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
+import { emit, listen } from '@tauri-apps/api/event';
+import { getAllWindows, getCurrentWindow } from '@tauri-apps/api/window';
 import { applyEdit, findDoc, materialize, prepareEdit, runEditorTool, STALE_NOTE, type AgentEditorContext, type DocRef, type PreparedEdit, type ProposedEdit, type ReadLog } from './agent-tools';
 
 export type ApprovalState = 'pending' | 'allowed' | 'denied' | 'expired';
@@ -152,6 +155,8 @@ export interface Conversation {
     owner: string | null;
     items: ChatItem[];
     changes: ChangeRecord[];
+    /** Messages typed during a turn, sent together when it ends. Kept per window, not saved. */
+    queued: string[];
 }
 
 export interface HistoryMeta {
@@ -257,6 +262,7 @@ function createConversation(harnessId: string): Conversation {
         owner: null,
         items: [],
         changes: [],
+        queued: [],
     };
 }
 
@@ -298,11 +304,6 @@ function readLog(conversationId: string): ReadLog {
     return log;
 }
 
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    const { invoke } = await import('@tauri-apps/api/core');
-    return invoke<T>(cmd, args);
-}
-
 function errorText(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
@@ -328,6 +329,7 @@ const WINDOW_CLOSED_EVENT = 'agent-window-closed';
 type SyncMessage =
     | { kind: 'conversation'; conversation: Record<string, unknown>; reopen?: boolean }
     | { kind: 'closed' | 'deleted'; id: string }
+    | TabMove
     | { kind: 'settings'; harnessId: string; settings: Record<string, AgentSettings>; models: Record<string, ModelOption[]> }
     | { kind: 'request' };
 
@@ -337,8 +339,7 @@ const closedIds = new Set<string>();
 const syncedState = new Map<string, string>();
 
 function broadcast(message: SyncMessage): void {
-    void import('@tauri-apps/api/event')
-        .then(({ emit }) => emit(SYNC_EVENT, { source: windowLabel, ...message }))
+    emit(SYNC_EVENT, { source: windowLabel, ...message })
         .catch(() => { /* other windows just won't sync */ });
 }
 
@@ -458,6 +459,7 @@ function revive(raw: Record<string, unknown>, live = false): Conversation | null
         owner: live && typeof raw.owner === 'string' ? raw.owner : null,
         items,
         changes: Array.isArray(raw.changes) ? raw.changes as ChangeRecord[] : [],
+        queued: [],
     };
 }
 
@@ -534,7 +536,7 @@ function applySync(message: SyncMessage & { source: string }): void {
             clearTimeout(saveTimers.get(local.id));
             saveTimers.delete(local.id);
             syncedState.set(local.id, syncState(incoming));
-            Object.assign(local, { ...incoming, restartPending: local.restartPending, version: local.version });
+            Object.assign(local, { ...incoming, restartPending: local.restartPending, version: local.version, queued: local.queued });
             return;
         }
         case 'closed':
@@ -556,6 +558,9 @@ function applySync(message: SyncMessage & { source: string }): void {
             if (executableChanged) void refreshHarnesses();
             return;
         }
+        case 'tabMoved':
+            applyTabMove(message, false);
+            return;
         case 'request':
             for (const conversation of agentChat.conversations) {
                 if (conversation.owner === windowLabel || saveTimers.has(conversation.id)) void flushNow(conversation);
@@ -658,13 +663,16 @@ function onEvent(conversation: Conversation, event: AgentEvent): void {
             }
             break;
         }
-        case 'turnComplete':
+        case 'turnComplete': {
             finishStreaming(conversation);
             conversation.status = 'ready';
-            if (conversation.restartPending) void restartForMode(conversation);
-            if (event.subtype === 'interrupted' && !event.error) notice(conversation, 'Stopped.');
+            const restarted = conversation.restartPending ? restartForMode(conversation) : Promise.resolve();
+            const interrupted = event.subtype === 'interrupted' && !event.error;
+            if (interrupted) notice(conversation, 'Stopped.');
             else if (event.isError) notice(conversation, event.error || `The turn ended early (${event.subtype}).`, true);
+            if (!interrupted) void restarted.then(() => sendQueued(conversation));
             break;
+        }
         case 'status':
             notice(conversation, event.text);
             break;
@@ -889,10 +897,6 @@ export async function resolveEdit(accept: boolean): Promise<void> {
 
 function ensureListening(): Promise<void> {
     listening ??= (async () => {
-        const [{ listen }, { getCurrentWindow }] = await Promise.all([
-            import('@tauri-apps/api/event'),
-            import('@tauri-apps/api/window'),
-        ]);
         const target = getCurrentWindow().label;
         windowLabel = target;
         await listen<{ conversation: string; event: AgentEvent }>('agent-event', e => {
@@ -981,10 +985,40 @@ function cwdForActiveDocument(): string | null {
     return cut > 0 ? path.slice(0, cut) : null;
 }
 
-export async function sendMessage(text: string): Promise<void> {
+function isWorking(conversation: Conversation): boolean {
+    return conversation.status === 'starting' || conversation.status === 'busy';
+}
+
+/** Sends to the active conversation, or queues the message while a turn runs. */
+export function sendMessage(text: string): Promise<void> {
     const conversation = activeConversation();
     const trimmed = text.trim();
-    if (!trimmed || !conversation.provider || conversation.status === 'starting' || conversation.status === 'busy') return;
+    if (!trimmed || runningElsewhere(conversation)) return Promise.resolve();
+    if (isWorking(conversation)) {
+        conversation.queued.push(trimmed);
+        return Promise.resolve();
+    }
+    return send(conversation, trimmed);
+}
+
+export function removeQueued(index: number): void {
+    activeConversation().queued.splice(index, 1);
+}
+
+/** Empties the active conversation's queue and returns its text. */
+export function takeQueued(): string {
+    return activeConversation().queued.splice(0).join('\n\n');
+}
+
+function sendQueued(conversation: Conversation): void {
+    if (conversation.queued.length && !isWorking(conversation)) void send(conversation, '');
+}
+
+/** Anything still queued, e.g. after the agent exited, goes ahead of `text`. */
+async function send(conversation: Conversation, text: string): Promise<void> {
+    if (!conversation.provider) return;
+    const trimmed = [...conversation.queued.splice(0), text.trim()].filter(Boolean).join('\n\n');
+    if (!trimmed) return;
     conversation.items.push({ kind: 'user', text: trimmed });
     if (!conversation.title) conversation.title = trimmed.replace(/\s+/g, ' ').slice(0, TITLE_LENGTH);
     touch(conversation);
@@ -1256,14 +1290,13 @@ const DOC_REQUEST_EVENT = 'agent-doc-request';
 const DOC_RESPONSE_EVENT = 'agent-doc-response';
 const DOC_TIMEOUT_MS = 1500;
 
-interface DocRequest { id: string; source: string; window?: string; ref: string; op: 'text' | 'revert' | 'close'; baseline?: string }
+interface DocRequest { id: string; source: string; window?: string; ref: string; op: 'text' | 'revert' | 'close' | 'save'; baseline?: string }
 interface DocResponse { id: string; found: boolean; text?: string; error?: string }
 
 const docWaiters = new Map<string, (response: DocResponse) => void>();
 
 /** Runs `op` in the other window that has the worksheet open; null when none has. */
 async function inOtherWindow(change: ChangeRecord, op: DocRequest['op'], target?: string): Promise<DocResponse | null> {
-    const [{ emit }, { getAllWindows }] = await Promise.all([import('@tauri-apps/api/event'), import('@tauri-apps/api/window')]);
     const others = (await getAllWindows()).filter(w => w.label !== windowLabel).length;
     if (!others) return null;
     const id = crypto.randomUUID();
@@ -1287,7 +1320,7 @@ async function inOtherWindow(change: ChangeRecord, op: DocRequest['op'], target?
 function onDocRequest(request: DocRequest): void {
     if (request.source === windowLabel || (request.window && request.window !== windowLabel)) return;
     const reply = (response: Omit<DocResponse, 'id'>) => {
-        void import('@tauri-apps/api/event').then(({ emit }) => emit(DOC_RESPONSE_EVENT, { id: request.id, ...response }));
+        void emit(DOC_RESPONSE_EVENT, { id: request.id, ...response });
     };
     let doc = null;
     if (editorContext) {
@@ -1299,6 +1332,12 @@ function onDocRequest(request: DocRequest): void {
     }
     if (!doc || !editorContext) {
         reply({ found: false });
+        return;
+    }
+    if (request.op === 'save') {
+        // Replies first: a save can outlast the reply timeout, and a late reply would be re-sent.
+        reply({ found: true });
+        void editorContext.saveDocument(doc.group, doc.tab.id).catch(() => false);
         return;
     }
     try {
@@ -1334,16 +1373,31 @@ function locatedText(found: Awaited<ReturnType<typeof locate>>): string | null {
 }
 
 let pollingTexts = false;
+/** Unrecoverable changes found closed on the last poll. */
+let closedLastPoll = new Set<string>();
 
-/** Refreshes the text of changed worksheets that are open only in other windows. */
+/** Closed with nothing on disk to revert to: untitled, or created and never saved. */
+async function unrecoverable(change: ChangeRecord): Promise<boolean> {
+    if (!change.path) return true;
+    return !!change.created && !!editorContext && !await editorContext.pathExists(change.path);
+}
+
+/** Refreshes the text of changed worksheets open only in other windows, and drops unrecoverable closed ones. */
 export async function pollChangeTexts(): Promise<void> {
     if (pollingTexts) return;
     pollingTexts = true;
     try {
         const texts: Record<string, string | null> = {};
+        const closed = new Set<string>();
         for (const change of pooledChanges()) {
-            if (!localDoc(change)) texts[change.key] = locatedText(await locate(change, 'text'));
+            if (localDoc(change)) continue;
+            texts[change.key] = locatedText(await locate(change, 'text'));
+            if (texts[change.key] !== null || change.locked || !await unrecoverable(change)) continue;
+            // Twice in a row, so a slow window isn't mistaken for a closed tab.
+            if (closedLastPoll.has(change.key)) forgetChange(change.key);
+            else closed.add(change.key);
         }
+        closedLastPoll = closed;
         agentChat.remoteTexts = texts;
     } finally {
         pollingTexts = false;
@@ -1392,8 +1446,46 @@ function forgetChange(key: string, message?: { text: string; error?: boolean }):
     if (!message?.error && agentChat.reviewChange?.key === key) agentChat.reviewChange = null;
 }
 
-export function keepChange(key: string): void {
-    if (pooledChange(key)?.locked === false) forgetChange(key);
+interface TabMove { kind: 'tabMoved'; from: string; fromTab: string; to: string; toTab: string; path: string | null }
+
+/** Points change records at a dragged tab's new window and id. `from` defaults to this window. */
+export function noteTabMoved(fromTab: string, toTab: string, path: string | null, from = windowLabel): void {
+    const move: TabMove = { kind: 'tabMoved', from, fromTab, to: windowLabel, toTab, path };
+    broadcast(move);
+    applyTabMove(move, true);
+}
+
+/** Each conversation is updated once: by its owner, or by the receiving window when it has none. */
+function applyTabMove(move: TabMove, receiver: boolean): void {
+    const fromKey = move.path ?? `untitled:${move.fromTab}`;
+    for (const conversation of agentChat.conversations) {
+        if (conversation.owner ? conversation.owner !== windowLabel : !receiver) continue;
+        const change = conversation.changes.find(c => c.key === fromKey && (!c.window || c.window === move.from));
+        if (!change) continue;
+        if (!move.path) change.key = `untitled:${move.toTab}`;
+        change.window = move.to;
+        touch(conversation);
+    }
+}
+
+/** Accepts a change and saves the worksheet wherever it is open. */
+export async function keepChange(key: string): Promise<void> {
+    const change = pooledChange(key);
+    if (!change || change.locked) return;
+    if (change.path && editorContext) {
+        try {
+            const found = await locate(change, 'save');
+            if (found && 'response' in found && found.response.error) throw new Error(found.response.error);
+            const saved = found && 'doc' in found
+                ? await editorContext.saveDocument(found.doc.group, found.doc.tab.id)
+                : true;
+            if (!saved) throw new Error(`${change.path} was not saved.`);
+        } catch (err) {
+            forgetChange(key, { text: errorText(err), error: true });
+            return;
+        }
+    }
+    forgetChange(key);
 }
 
 /** Restores the oldest backup as one undoable edit, in whichever window has it open; reopens it if closed. */
@@ -1433,8 +1525,8 @@ export async function revertAllChanges(): Promise<void> {
     for (const change of pooledChanges()) await revertChange(change.key);
 }
 
-export function keepAllChanges(): void {
-    for (const change of pooledChanges()) keepChange(change.key);
+export async function keepAllChanges(): Promise<void> {
+    for (const change of pooledChanges()) await keepChange(change.key);
 }
 
 export function showChanges(show: boolean): void {

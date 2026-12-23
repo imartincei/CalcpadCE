@@ -208,7 +208,9 @@ export class LinuxTestApp {
     }
 
     async closeWindow(handle) {
-        await this.evaluate(handle, invoke('plugin:window|close'));
+        // Closing the window also tears down the webview that would return a script result.
+        if (this.isWayland) this.sway(`[con_id=${await this.nativeWindow(handle)}] kill`);
+        else await this.keyChord(handle, 'alt', 'F4');
         await until(async () => !(await this.request(`/session/${this.session}/window/handles`)).includes(handle), 'GTK window closed');
     }
 

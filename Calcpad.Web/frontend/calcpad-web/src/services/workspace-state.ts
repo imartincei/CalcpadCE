@@ -21,7 +21,8 @@ export interface WorkspaceLayout {
 }
 
 export interface WorkspaceState {
-    resultMode: ResultMode;
+    /** Per open file; files missing here open in 'preview'. */
+    resultModes: Record<string, ResultMode>;
     layout: WorkspaceLayout;
     /** Paths only — unsaved and dirty buffers are the drafts mechanism's job. */
     openFiles: string[];
@@ -31,7 +32,7 @@ export interface WorkspaceState {
 const RESULT_MODES: ResultMode[] = ['preview', 'unwrapped', 'ui', 'report'];
 
 const DEFAULT_STATE: WorkspaceState = {
-    resultMode: 'preview',
+    resultModes: {},
     layout: {
         sidebarVisible: true,
         previewVisible: true,
@@ -57,7 +58,9 @@ function coerceState(raw: unknown): WorkspaceState {
     const flag = (value: unknown, fallback: boolean): boolean =>
         typeof value === 'boolean' ? value : fallback;
     return {
-        resultMode: isResultMode(stored.resultMode) ? stored.resultMode : DEFAULT_STATE.resultMode,
+        resultModes: stored.resultModes && typeof stored.resultModes === 'object'
+            ? Object.fromEntries(Object.entries(stored.resultModes).filter(([, m]) => isResultMode(m)))
+            : {},
         layout: {
             sidebarVisible: flag(layout.sidebarVisible, DEFAULT_STATE.layout.sidebarVisible),
             previewVisible: flag(layout.previewVisible, DEFAULT_STATE.layout.previewVisible),
@@ -103,11 +106,8 @@ async function tauriBackend(): Promise<WorkspaceStateBackend> {
 export class WorkspaceStateStore {
     private state: WorkspaceState;
     private saveTimer: ReturnType<typeof setTimeout> | null = null;
-    /** Nothing persisted yet, so callers may seed the state from an older store. */
-    readonly isFresh: boolean;
 
     private constructor(private readonly backend: WorkspaceStateBackend, raw: unknown) {
-        this.isFresh = raw === null || raw === undefined;
         this.state = coerceState(raw);
     }
 

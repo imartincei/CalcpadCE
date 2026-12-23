@@ -4,12 +4,14 @@ import type { Composer } from 'vue-i18n';
 import App from './App.vue';
 import { createCalcpadI18n, readLocaleSetting, menuLabelsFor } from 'calcpad-frontend/i18n';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import CalcpadAppVue from 'calcpad-frontend/vue/components/CalcpadApp.vue';
 import { initMessaging } from 'calcpad-frontend/vue/services/messaging';
 import { discardMetadataDraft } from 'calcpad-frontend/vue/metadata-drafts';
 import { MessageBridge } from './services/message-bridge';
 import type { TauriServerManager } from './services/server-manager';
-import { WorkspaceStateStore, isResultMode, type ResultMode, type WorkspaceLayout } from './services/workspace-state';
+import { WorkspaceStateStore, type ResultMode, type WorkspaceLayout } from './services/workspace-state';
 import { buildApiSettings, DEFAULT_COMPLETION_DELAY_MS } from 'calcpad-frontend/types/settings';
 import { ConnectionMonitor, setLogLevel, coerceLogLevel, stripCpdSnippetWrapper } from 'calcpad-frontend';
 import { hotkeyFromEvent, hotkeyMapFromSetting, keybindingCommand, SETTING_KEYBINDING_PREFIX, snippetDraftAt, snippetDraftFromText } from 'calcpad-frontend';
@@ -83,7 +85,7 @@ import './editor/vscode-variables.css';
 import 'calcpad-frontend/vue/styles/base.css';
 import './styles/app.css';
 import { MetadataFooterView } from './editor/metadata-footer-view';
-import { registerAgentEditor } from './services/agent-chat';
+import { noteTabMoved, registerAgentEditor } from './services/agent-chat';
 import { registerUiOverrideHints } from './editor/ui-override-hints';
 
 // Monaco worker setup — must run before editor creation
@@ -253,9 +255,7 @@ async function bootstrap(): Promise<void> {
     const pendingServerRawLogs: { line: string; stream: 'stdout' | 'stderr' }[] = [];
 
     if (isTauri) {
-        windowLabel = (await import('@tauri-apps/api/window')).getCurrentWindow().label;
-        const { invoke } = await import('@tauri-apps/api/core');
-        const { listen } = await import('@tauri-apps/api/event');
+        windowLabel = getCurrentWindow().label;
         const updatePrimaryWindow = (label: string) => {
             isPrimaryWindow = windowLabel === label;
             serverManager?.setAutoRestartEnabled(isPrimaryWindow);
@@ -672,9 +672,15 @@ async function bootstrap(): Promise<void> {
     // whole thing is that a tab switch, or a #UI line added while editing, never drags the
     // user back into a form they deliberately left.
     const autoUiSeenPaths = new Set<string>();
-    // Set while the auto-switch drives setResultMode, so the mode it picks is not persisted
-    // as the session's own — one #UI document would otherwise pin every later launch to it.
-    let autoUiSwitchInFlight = false;
+
+    // Result mode per tab id; a tab not in here shows 'preview'.
+    const tabResultModes = new Map<string, ResultMode>();
+
+    /** Shows the active tab's own result mode; true when that changed the mode. */
+    function restoreTabResultMode(group: EditorGroup): boolean {
+        const id = group.tabs.activeId;
+        return appInstance.restoreResultMode((id && tabResultModes.get(id)) || 'preview');
+    }
 
     /**
      * Whether opening this tab should go straight to the input form: a document declaring
@@ -707,10 +713,8 @@ async function bootstrap(): Promise<void> {
     }
 
     function autoEnterUiMode(): void {
-        autoUiSwitchInFlight = true;
         if (!appInstance.isPreviewVisible()) appInstance.togglePreview();
         void appInstance.setResultMode('ui');
-        autoUiSwitchInFlight = false;
     }
 
     /**
@@ -1127,8 +1131,9 @@ async function bootstrap(): Promise<void> {
         activeBridge.refreshHeadings();
         activeBridge.refreshDocumentMetadata();
         refreshUiDirtyIndicator();
+        const modeChanged = restoreTabResultMode(group);
         syncInputMode();
-        if (appInstance.isPreviewVisible()) void refreshPreviewFor(group);
+        if (!modeChanged && appInstance.isPreviewVisible()) void refreshPreviewFor(group);
         refreshWindowTitle();
         recordNavigation(group);
     }
@@ -1158,6 +1163,7 @@ async function bootstrap(): Promise<void> {
         group.tabs.onTabRemoved(tabId => {
             navigationHistory?.remove(group.id, tabId);
             uiHistory.clear(tabDocKey(tabId));
+            tabResultModes.delete(tabId);
         });
 
         // Focus tracking — the focused group becomes active.
@@ -1360,6 +1366,7 @@ async function bootstrap(): Promise<void> {
         // On tab switch within this group, re-emit markers + re-lint + repaint.
         group.tabs.onActiveModelChanged(() => {
             recordNavigation(group);
+            const modeChanged = group === activeGroup && restoreTabResultMode(group);
             applyCompiledWorksheetMode(group);
             const enteringUi = shouldAutoEnterUiMode(group);
             refreshProblemsFor(group);
@@ -1369,7 +1376,7 @@ async function bootstrap(): Promise<void> {
             if (!deferToRun) void group.diagnostics?.refresh();
             // The mode switch below renders the form itself, so rendering here first would
             // just be a preview nobody sees.
-            if (!enteringUi && appInstance.isPreviewVisible()) void refreshPreviewFor(group);
+            if (!enteringUi && !modeChanged && appInstance.isPreviewVisible()) void refreshPreviewFor(group);
             if (group === activeGroup) {
                 activeBridge.refreshHeadings();
                 activeBridge.refreshDocumentMetadata();
@@ -2127,15 +2134,7 @@ async function bootstrap(): Promise<void> {
         sidebarInstance.switchTab?.('settings');
     }
 
-    // ---- Result mode and pane layout: restore, then keep persisted ----
-    // Installs from before the workspace store kept the mode in the settings extras, under
-    // `previewMode` with `wrapped` for what is now `preview`; carry that over once.
-    const legacyMode = workspace.isFresh
-        ? editorBridge.getExtraSetting('resultMode') ?? editorBridge.getExtraSetting('previewMode')
-        : undefined;
-    const restoredMode = legacyMode === 'wrapped' ? 'preview' : legacyMode;
-    appInstance.setResultMode(isResultMode(restoredMode) ? restoredMode : workspace.get().resultMode);
-
+    // ---- Pane layout: restore, then keep persisted ----
     appInstance.setLayout(workspace.get().layout);
     // Coming up visible is not a toggle, so onPreviewToggled never fires for it and
     // nothing else would put the first render on screen.
@@ -2145,8 +2144,8 @@ async function bootstrap(): Promise<void> {
         if (isPrimaryWindow) workspace.update({ layout });
     };
 
-    // The restores above predate onResultModeChanged, and the sidebar has only just
-    // mounted, so seed it with the mode and pane state the session came up in.
+    // The restore above predates onPreviewToggled, and the sidebar has only just
+    // mounted, so seed it with the pane state the session came up in.
     syncInputMode();
 
     // The sidebar's own hide button, relayed by the bridge's 'hideSidebar'.
@@ -2187,9 +2186,8 @@ async function bootstrap(): Promise<void> {
     }
 
     appInstance.onResultModeChanged = (mode: ResultMode) => {
-        // Not persisted when a #UI document chose it rather than the user: the session would
-        // otherwise come back up in a form, whatever document is opened next.
-        if (!autoUiSwitchInFlight) workspace.update({ resultMode: mode });
+        const activeId = activeGroup.tabs.activeId;
+        if (activeId) tabResultModes.set(activeId, mode);
         refreshUiDirtyIndicator();
         syncInputMode();
         refreshAllPreviews();
@@ -2355,12 +2353,13 @@ async function bootstrap(): Promise<void> {
             target.tabs.reorder(id, beforeId);
             if (seed && seed !== id) target.tabs.close(seed);
             await persistTransferredTab(id);
+            noteTabMoved(tabId, id, snapshot.filePath);
             source.tabs.close(tabId);
             await handleEmptyGroup(source);
             setActiveGroup(target);
             target.editor.focus();
         },
-        async receive(snapshot, groupId, beforeId, split) {
+        async receive(snapshot, groupId, beforeId, split, from) {
             let target = groups.get(groupId);
             if (!target || !await confirmLeaveUiDoc()) return false;
             const documentGroup = snapshot.filePath
@@ -2389,8 +2388,9 @@ async function bootstrap(): Promise<void> {
             target.tabs.activate(id);
             target.tabs.reorder(id, beforeId);
             await persistTransferredTab(id);
+            noteTabMoved(from.tabId, id, snapshot.filePath, from.windowId);
             if (replaceScratch && scratch.id !== id) target.tabs.close(scratch.id);
-            if (isTauri) (await import('@tauri-apps/api/window')).getCurrentWindow().setFocus();
+            if (isTauri) void getCurrentWindow().setFocus();
             return true;
         },
         remove(groupId, tabId, snapshot) {
@@ -2409,7 +2409,6 @@ async function bootstrap(): Promise<void> {
         },
         async openWindow() {
             try {
-                const { invoke } = await import('@tauri-apps/api/core');
                 return await invoke<string>('new_window', { atCursor: true });
             } catch (err) {
                 appInstance.appendOutput('error', `Could not open a new window: ${err}`);
@@ -2421,24 +2420,15 @@ async function bootstrap(): Promise<void> {
 
     // Tauri-specific: native menu clicks + file operations
     if (isTauri && tauriBridge) {
-        const [
-            { listen: tauriListen },
-            { getCurrentWindow },
-            tauriClipboard,
-            { invoke: tauriInvoke },
-            { exists: fileExists },
-        ] = await Promise.all([
-            import('@tauri-apps/api/event'),
-            import('@tauri-apps/api/window'),
+        const [tauriClipboard, { exists: fileExists }] = await Promise.all([
             import('@tauri-apps/plugin-clipboard-manager'),
-            import('@tauri-apps/api/core'),
             import('@tauri-apps/plugin-fs'),
         ]);
-        invokeTauri = tauriInvoke;
+        invokeTauri = invoke;
         // An unscoped listener answers every `emit_to` whatever its target, so anything
         // addressed to one window has to name this window to stay out of the others.
         const listenHere = <T>(event: string, handler: (e: { payload: T }) => void) =>
-            tauriListen<T>(event, handler, { target: windowLabel });
+            listen<T>(event, handler, { target: windowLabel });
         navigationHistory = await createDesktopNavigationHistory(historyCallbacks);
         await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
             if (!focused) return;
@@ -2490,7 +2480,7 @@ async function bootstrap(): Promise<void> {
             const title = g.tabs.getTitle(tabId) ?? UNTITLED_TITLE;
             const filename = filePath ? title : `${title}.cpd`;
             try {
-                await tauriInvoke('draft_write', {
+                await invoke('draft_write', {
                     id: draftIdFor(tabId),
                     filename,
                     filePath,
@@ -2514,7 +2504,7 @@ async function bootstrap(): Promise<void> {
                 draftTimers.delete(tabId);
             }
             try {
-                await tauriInvoke('draft_delete', { id });
+                await invoke('draft_delete', { id });
             } catch { /* swallow — draft may not exist yet */ }
         }
 
@@ -2533,7 +2523,7 @@ async function bootstrap(): Promise<void> {
 
         async function restoreDraft(info: DraftInfo): Promise<void> {
             try {
-                const drafted = await tauriInvoke<DraftContent | null>('draft_read', { id: info.id });
+                const drafted = await invoke<DraftContent | null>('draft_read', { id: info.id });
                 if (!drafted) return;
                 const displayTitle = drafted.filePath
                     ? drafted.filename
@@ -2573,7 +2563,7 @@ async function bootstrap(): Promise<void> {
                 appInstance.appendOutput('info', `Recovered ${drafts.length} draft(s).`);
             } else if (choice === 'no') {
                 for (const d of drafts) {
-                    try { await tauriInvoke('draft_delete', { id: d.id }); }
+                    try { await invoke('draft_delete', { id: d.id }); }
                     catch { /* ignored */ }
                 }
                 appInstance.appendOutput('info', `Discarded ${drafts.length} draft(s).`);
@@ -2631,10 +2621,13 @@ async function bootstrap(): Promise<void> {
                     if (tab) group.tabs.close(tab.id);
                 }
             },
-            pathExists: async (path) => {
-                const { invoke } = await import('@tauri-apps/api/core');
-                return invoke<boolean>('agent_path_exists', { path });
+            saveDocument: async (group, tabId) => {
+                if (!group.tabs.getFilePath(tabId)) return false;
+                if (activeGroup !== group) setActiveGroup(group);
+                if (group.tabs.activeId !== tabId) group.tabs.activate(tabId);
+                return saveActive();
             },
+            pathExists: (path) => invoke<boolean>('agent_path_exists', { path }),
             lint: (content, sourceFilePath) => activeBridge.api.lint(content, sourceFilePath,
                 { isComplex: activeBridge.getSettings().math.isComplex }),
             run: async (content, sourceFilePath) => {
@@ -2653,12 +2646,16 @@ async function bootstrap(): Promise<void> {
         // ---- Session: reopen last launch's files ----
         function captureSession(): void {
             const openFiles: string[] = [];
+            const resultModes: Record<string, ResultMode> = {};
             for (const g of groups.values()) {
                 for (const t of g.tabs.all) {
-                    if (t.filePath && !openFiles.includes(t.filePath)) openFiles.push(t.filePath);
+                    if (!t.filePath || openFiles.includes(t.filePath)) continue;
+                    openFiles.push(t.filePath);
+                    const mode = tabResultModes.get(t.id);
+                    if (mode && mode !== 'preview') resultModes[t.filePath] = mode;
                 }
             }
-            workspace.update({ openFiles, activeFile: activeGroup.tabs.activeTab?.filePath ?? '' });
+            workspace.update({ openFiles, resultModes, activeFile: activeGroup.tabs.activeTab?.filePath ?? '' });
         }
 
         /**
@@ -2673,7 +2670,9 @@ async function bootstrap(): Promise<void> {
                 // Files deleted or moved since last launch drop out of the session silently.
                 try {
                     if (!await fileExists(path)) continue;
-                    tabs.openFile(path, await tauriBridge!.readFile(path));
+                    const id = tabs.openFile(path, await tauriBridge!.readFile(path));
+                    const mode = workspace.get().resultModes[path];
+                    if (mode) tabResultModes.set(id, mode);
                 } catch (err) {
                     appInstance.appendOutput('debug', `Session restore skipped ${path}: ${err}`);
                 }
@@ -2683,6 +2682,7 @@ async function bootstrap(): Promise<void> {
             if (restored) tabs.activate(restored.id);
             // The first file replaces the seeded untitled tab in place, which is not an
             // active-model change, so nothing else settles the mode for it.
+            restoreTabResultMode(activeGroup);
             applyCompiledWorksheetMode(activeGroup);
             if (shouldAutoEnterUiMode(activeGroup)) autoEnterUiMode();
         }
@@ -2696,7 +2696,7 @@ async function bootstrap(): Promise<void> {
         // steal files the launch handed to the first.
         if (isTauri && windowLabel === 'main') {
             try {
-                const pending = await tauriInvoke<string[]>('take_pending_launch_files');
+                const pending = await invoke<string[]>('take_pending_launch_files');
                 for (const path of pending) await loadFile(path);
             } catch {
                 /* older desktop builds may not expose the command; ignore */
@@ -2891,7 +2891,7 @@ async function bootstrap(): Promise<void> {
         };
 
         async function openNewWindow(): Promise<void> {
-            try { await tauriInvoke('new_window'); }
+            try { await invoke('new_window'); }
             catch (err) { appInstance.appendOutput('error', `Could not open a new window: ${err}`); }
         }
 
