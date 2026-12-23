@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { register } from '../Calcpad.Web/frontend/calcpad-frontend/node_modules/tsx/dist/esm/api/index.mjs';
+import { register as registerCjs } from '../Calcpad.Web/frontend/calcpad-frontend/node_modules/tsx/dist/cjs/api/index.mjs';
+import { register as registerEsm } from '../Calcpad.Web/frontend/calcpad-frontend/node_modules/tsx/dist/esm/api/index.mjs';
 
-register();
+// Node 22 needs both: calcpad-frontend is a CommonJS package
+registerCjs();
+registerEsm();
 const src = '../Calcpad.Web/frontend/calcpad-frontend/src';
 const { serializeMetadataComment, findMetadataCommentBlock } = await import(`${src}/text/metadata-comment.ts`);
 const { validatePdfValue } = await import(`${src}/types/pdf-settings.ts`);
