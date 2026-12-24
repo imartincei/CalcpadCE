@@ -4,7 +4,7 @@
 
 A monorepo containing all frontend projects for CalcPad: a VS Code extension, a standalone web editor, a desktop application, and a shared library that powers them all.
 
-This file covers building and packaging. What the editors *do* is documented for users in [docs/](../../docs/) — the [editor](../../docs/new-calcpadce-editor.md), the [VS Code extension](../../docs/new-vscode-extension.md), the [desktop app](../../docs/new-desktop-app.md), and [running the server](../../docs/new-web-deployment.md). The REST API is documented in [../backend/API_SCHEMA.md](../backend/API_SCHEMA.md).
+This file covers building and packaging. What the editors *do* is documented for users in [docs/](../../docs/) — the [editor](../../docs/calcpadce-editor.md), the [VS Code extension](../../docs/vscode-extension.md), the [desktop app](../../docs/desktop-app.md), and [running the server](../../docs/web-deployment.md). The REST API is documented in [../backend/API_SCHEMA.md](../backend/API_SCHEMA.md).
 
 ## Projects
 

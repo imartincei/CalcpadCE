@@ -1,109 +1,58 @@
 ﻿# Installation
 
-## Windows
+CalcpadCE comes in two editions:
 
-Installation is performed by the automated [setup program](https://github.com/imartincei/CalcpadCE/releases). Follow the instruction of the setup wizard.
-The software requires a 64-bit computer with Windows 10/11 and [Microsoft .NET Desktop Runtime 10.0](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+| Edition | Platforms | Download |
+| ------- | --------- | -------- |
+| [Desktop app](desktop-app.md) | Windows, Linux | Installer or portable build from the [Releases page](https://github.com/imartincei/CalcpadCE/releases/latest) |
+| [VS Code extension](vscode-extension.md) | Windows, Linux, macOS | `.vsix` package from the [Releases page](https://github.com/imartincei/CalcpadCE/releases/latest) |
 
-The installer also includes the command-line interface (CLI).
-After installation it can be found at:
-`%LOCALAPPDATA%\Programs\CalcpadCE\cli\Cli.exe`
+## Choosing an edition
 
-## Linux
+Both editions have the same [editor](calcpadce-editor.md), [side panel](calcpadce-panel.md), preview modes, linting, and [exports](exports.md).
+They run the same calculation engine as a local server, so both work offline and open files directly from your computer.
 
-1. CalcpadCE is a .NET application, so you need .NET 10.0 to run it on Linux.
-    Use the following commands to install .NET 10.0 runtime:
+They differ in the following:
 
-    ```bash
-    sudo apt update
+| | Desktop app | VS Code extension |
+| --- | --- | --- |
+| **Best for** | Users who are less comfortable with developer tools | Developers, and anyone who already works in VS Code |
+| **Platforms** | Windows, Linux | Windows, Linux, macOS |
+| **Interface** | Streamlined for CalcpadCE. Looks slightly different on each operating system | The same on every operating system, but more cluttered, as VS Code supports more than CalcpadCE |
+| **Size and speed** | Smaller install, lightweight and fast | Larger install if you don't have VS Code yet, slower and uses more memory |
+| **Windows** | Tabs can be moved between windows, and each window can be split in two | Any number of windows and editor columns, but managing them is more complex |
+| **Input forms** | Input mode takes over the window | The form opens as a panel beside the editor |
+| **Opening files** | Better file opening from the system file explorer | Opened like any other file in VS Code |
+| **Integrations** | Built-in [agent chat](desktop-app.md#agent-chat). No terminal, Git, or extensions | Terminal, Git, GitHub Copilot, Claude Code, and the rest of the VS Code extension library |
 
-    sudo apt-get install -y dotnet-runtime-10.0
-    ```
+## Desktop app
 
-    If you need to uninstall older dotnet versions, run this command before the above ones:
+On Windows, the easiest way to install the desktop app is with [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/).
+Open a terminal and run:
 
-    ```bash
-    sudo apt remove dotnet*
-    ```
-
-2. If you do not have Chromium installed, you will need it to download CalcpadCE and view the reports after calculation.
-    Install it with the following command:
-
-    ```bash
-    sudo snap install chromium
-    ```
-
-3. Download the CalcpadCE setup package from the following link: <https://github.com/imartincei/CalcpadCE/releases>
-    Then, install CalcpadCE, using the following command:
-
-    ```bash
-    sudo apt-get install -y <path-to-your-downloads-folder>/Calcpad.7.5.9.deb
-    ```
-
-    Instead of <path-to-your-downloads-folder\> you must put the actual path, something like this:
-
-    ```bash
-    sudo apt-get install -y /home/<user>/snap/chromium/3235/Downloads/Calcpad.7.5.9.deb
-    ```
-
-    If you get a message like the one below, please ignore it: N: Download is performed unsandboxed as root as file '.../Calcpad.7.5.9.deb' couldn't be accessed by user '\_apt'. - pkgAcquire::Run (13: Permission denied)
-
-And that's it.
-You can start the CalcpadCE command line interpreter (CLI) by simply typing:
-
-```bash
-calcpad
+```powershell
+winget install -e --id Imartincei.CalcpadCE
 ```
 
-You can use it to perform calculations in console mode:
+Alternatively, download the setup program, the `.msi` installer, or the portable `.zip` build from the Releases page.
+Linux packages are available for Debian (`.deb`), Fedora (`.rpm`), and Arch.
 
-<img src="./media/image4.png" style="width:6.69306in;height:3.49583in" alt="Cli" />
+See [Desktop App → Installing](desktop-app.md#installing) for the runtimes each package needs and how to install for one user or for everyone.
 
-The Linux version does not include any GUI yet, but you can use some advanced code editors like Notepad++ and Sublime to write CalcpadCE code and Chromium to view the results.
-Instructions on how to install Sublime Text on Linux are provided here:
+## VS Code extension
 
-<https://www.sublimetext.com/docs/linux_repositories.html>
+The extension runs in Visual Studio Code or VS Codium on any platform VS Code supports, including macOS.
+It needs the .NET 10 runtime, which VS Code offers to install if it is missing.
 
-For Ubuntu, you can use the following commands:
+See [VS Code Extension → Installing the extension](vscode-extension.md#installing-the-extension) for the steps.
 
-```bash
-wget -qO - https://download.sublimetext.com/sublimehq-pub.gpg | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/sublimehq-archive.gpg > /dev/null
+## PDF export
 
-sudo apt-get update
+Both editions render PDF exports with a **Chromium-based browser** (Chrome, Edge, or Chromium).
+If none is found, CalcpadCE offers to download one that it uses only for exports.
+See [Exports → Browser requirement](exports.md#browser-requirement).
 
-echo "deb https://download.sublimetext.com/ apt/stable/" | sudo tee /etc/apt/sources.list.d/sublime-text.list
+## Other editors
 
-sudo apt-get install sublime-text
-```
-
-Then, goto <https://github.com/imartincei/CalcpadCE/tree/main/Setup/Linux/Sublime> and download the following files:
-
-- calcpad.sublime-build
-- calcpad.sublime-completions
-- calcpad.sublime-syntax
-- Monokai.sublime-color-scheme
-
-Copy them to the Sublime Text user package folder:
-
-/home/<user\>/.config/sublime-text/Packages/User
-
-Here, <user\> must be your actual username.
-Finally, you can open Sublime Text and Chromium with the following commands:
-
-```text
-subl &
-chromium &
-```
-
-Put them side to side.
-Start a new \*.cpd file in Sublime Text or open an example from the /usr/share/CalcpadCE/Examples folder.
-Press Ctrl+B to calculate.
-If everything is OK, the results will show in Chromium:
-
-<img src="./media/image5.png" style="width:6.69306in;height:3.50556in" alt="Sublime+Chromium" />
-
-Finally, if you want to uninstall Calcpad, type the following:
-
-```bash
-sudo apt-get --purge remove calcpad
-```
+Syntax highlighting definitions for [Notepad++, Sublime Text, and CudaText](https://github.com/imartincei/CalcpadCE/tree/main/Setup/Syntax-for-external-editors) are also available.
+They only color the code, so you still need one of the editions above to calculate and preview the results.

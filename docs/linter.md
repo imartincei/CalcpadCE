@@ -266,14 +266,14 @@ prototype_var = 5
 
 Leave the list empty (`"LintIgnore": []`) to suppress *all* diagnostics inside the region.
 
-These markers are one kind of [metadata comment](new-metadata-comments.md); the **Properties** panel tab can write them for you with a code picker.
+These markers are one kind of [metadata comment](metadata-comments.md); the **Properties** panel tab can write them for you with a code picker.
 
 ## Choosing how much to show
 
-The [**Minimum Severity**](new-settings.md#linter) setting hides diagnostics below the level you choose.
+The [**Minimum Severity**](settings.md#linter) setting hides diagnostics below the level you choose.
 Set it to `warning` to see only warnings and errors, or `error` for errors alone.
 
 ## See also
 
-- [Using the VS Code Extension](new-vscode-extension.md) · [Using the Desktop App](new-desktop-app.md)
+- [Using the VS Code Extension](vscode-extension.md) · [Using the Desktop App](desktop-app.md)
 - [Programming](programming.md) · [Writing Math](writing-math.md)

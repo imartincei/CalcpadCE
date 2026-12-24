@@ -9,23 +9,23 @@ These sections also note how to migrate to supported syntax.
 ### `#input` is deprecated
 
 `#input` rendered an input form at a breakpoint and waited for the user to resume.
-[UI mode](new-ui-mode.md) replaces it.
+[UI mode](ui-mode.md) replaces it.
 
 #### What breaks
 
 `#input` still parses without errors but has no effect.
-The [linter](new-linter.md) flags it as a warning under `CPD-3420`.
+The [linter](linter.md) flags it as a warning under `CPD-3420`.
 It will be removed in a future update.
 
 #### How to update
 
 Declare the inputs with `#UI` and replace `#input` with `#pause` where needed.
 In the UI mode input form, `#pause` ends a step that the user moves past with **Next**.
-See [`#pause` in UI mode](new-ui-mode.md#pause-in-ui-mode).
+See [`#pause` in UI mode](ui-mode.md#pause-in-ui-mode).
 
 ### `?{}` Input syntax is deprecated
 
-[UI mode](new-ui-mode.md) replaces the two places a document used to keep its own input values — a `?{6}` field, and the `#{2; 3}` list that fed those fields into an `#include`:
+[UI mode](ui-mode.md) replaces the two places a document used to keep its own input values — a `?{6}` field, and the `#{2; 3}` list that fed those fields into an `#include`:
 
 ```calcpad
 L = ?{6}m
@@ -35,7 +35,7 @@ L = ?{6}m
 #### What breaks
 
 Both forms still parse without errors, but the values are ignored and no input fields get created.
-The [linter](new-linter.md) flags them as warnings — `CPD-3419` for a `?{}` field, `CPD-1103` for the `#include` list.
+The [linter](linter.md) flags them as warnings — `CPD-3419` for a `?{}` field, `CPD-1103` for the `#include` list.
 This syntax will throw an error in a future update instead of being ignored, so it is recommended to migrate to the new #UI syntax.
 
 #### How to update
@@ -71,7 +71,7 @@ This moves the unit into the input box, so the reader can change the unit along 
 Units are carried through the calculation, so the `Units` conversion factor is no longer needed.
 
 You also can set `allowExpression` to `true` instead to also accept a full expression in the box, such as `b + 2*t`.
-See [`entry`: an input box](new-ui-mode.md#entry-an-input-box).
+See [`entry`: an input box](ui-mode.md#entry-an-input-box).
 
 ### The report font changed from Georgia Pro to DejaVu Serif Condensed
 
@@ -187,7 +187,7 @@ a,1 = 4
 
 ### Inverse trig functions return angle units by default
 
-`asin`, `acos`, `atan`, `acsc`, `asec`, `acot`, `atan2` and `phase` now attach the current angle unit to their result (`°`, `rad` or `grad`).
+`asin`, `acos`, `atan`, `acsc`, `asec`, `acot`, `atan2`, and `phase` now attach the current angle unit to their result (`°`, `rad`, or `grad`).
 Previously this required `ReturnAngleUnits = 1`, and the result was a unitless number otherwise.
 The default is now the **Return Angle Units** setting, which is on.
 
@@ -217,7 +217,7 @@ Use `hp()` matrices, which share one unit across all elements, or set `#settings
 
 Remove manual conversions like `*180/π` after `phase`, and add angle units where a result is combined with unitless numbers, e.g. `atan(x) - 1rad`.
 
-To keep the old unitless results instead, turn off **Return Angle Units** in the [Settings](new-settings.md#math) tab, or add either line at the top of the document:
+To keep the old unitless results instead, turn off **Return Angle Units** in the [Settings](settings.md#math) tab, or add either line at the top of the document:
 
 ```calcpad
 ReturnAngleUnits = 0

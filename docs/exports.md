@@ -1,6 +1,6 @@
 # Exports
 
-Everything CalcpadCE writes out of a document is described here: reports as PDF, HTML or Word, the plot images a document produces, the files `#write` and `#append` write, and the two portable formats.
+Everything CalcpadCE writes out of a document is described here: reports as PDF, HTML, or Word, the plot images a document produces, the files `#write` and `#append` write, and the two portable formats.
 
 Every export runs through the same calculation engine as the preview, so the output matches what you see on screen.
 Exported files don't carry the line numbers or error boxes the on-screen views use for navigation.
@@ -17,7 +17,7 @@ A plain "export to PDF" gives you the report.
 | **Input form** | Form view for inserting `#UI` input values, `#post` hidden, UI overrides applied instead of the document's defaults | PDF, HTML |
 | **Unwrapped** | The CalcpadCE file with macros and `#include`s expanded | PDF, HTML |
 
-See [UI Mode](new-ui-mode.md) for `#pre`/`#post` and the input form, and [Settings](new-settings.md) for **Apply `#UI` Values in Preview**.
+See [UI Mode](ui-mode.md) for `#pre`/`#post` and the input form, and [Settings](settings.md) for **Apply `#UI` Values in Preview**.
 
 A compiled `.cpdz` worksheet exports the same way a `.cpd` does.
 
@@ -27,8 +27,8 @@ PDF output is print-ready and matches the on-screen preview, with configurable p
 
 Options come from two places, and the document takes priority:
 
-- **Your defaults** live in the **PDF Export** section of the [Settings tab](new-settings.md#pdf-export). They apply to every document you export.
-- **A document can override any of them for itself** with a `pdf` [metadata comment](new-metadata-comments.md#pdf-export-settings), written for you by the [Properties tab](new-calcpad-panel.md#properties). This is how a report that has to print A4 landscape is able to print that way on every machine.
+- **Your defaults** live in the **PDF Export** section of the [Settings tab](settings.md#pdf-export). They apply to every document you export.
+- **A document can override any of them for itself** with a `pdf` [metadata comment](metadata-comments.md#pdf-export-settings), written for you by the [Properties tab](calcpadce-panel.md#properties). This is how a report that has to print A4 landscape is able to print that way on every machine.
 
 The two are merged key by key: a document that sets only `marginTop` keeps your usual paper size and title.
 
@@ -61,7 +61,7 @@ On Linux, if no browser is found, the app shows you the exact package to install
 - **Margins** — set each edge independently. A unit is required: `2cm`, `1.5cm`, `0.5in`, `12mm`.
 - **Header and footer** — The title, the timestamp, and the page number can each be set or hidden. The separator lines can be turned off or colored as desired.
 
-Every option, with its accepted values, is listed under [Settings → PDF Export](new-settings.md#pdf-export).
+Every option, with its accepted values, is listed under [Settings → PDF Export](settings.md#pdf-export).
 
 ### Excluding sections from the PDF
 
@@ -76,7 +76,7 @@ y = x + 1
 'This prints!'
 ```
 
-This is part of CalcpadCE's [visibility directive system](new-visibility-directives.md).
+See [Output Control](programming.md#output-control) for the other keywords that show and hide content.
 
 ## Plots
 
@@ -146,7 +146,7 @@ Unzip it anywhere and open the `.cpd`, and it renders as it did in its original 
 - Images given as a web address or as inline data are left alone: they already resolve anywhere.
 - `#write` and `#append` will write next to the `.cpd` file when it runs instead of the original write path.
 - Duplicate filenames get -1, -2 appended to the filename to keep them separate.
-- A `{project}`, `{library}` or `{user}` reference (see [Path root tokens](new-includes.md#path-root-tokens-project-and-library)) is resolved against your own declared roots and packed like any other reference.
+- A `{project}`, `{library}`, or `{user}` reference (see [Path roots](working-with-files.md#path-roots-project-library-and-user)) is resolved against your own declared roots and packed like any other reference.
 
 If a referenced file cannot be read, i.e. from a missing `.csv` or `#include`, the export is stopped and an error is given.
 
@@ -160,8 +160,8 @@ If a referenced file cannot be read, i.e. from a missing `.csv` or `#include`, t
 
 ## See also
 
-- [The CalcpadCE Panel](new-calcpad-panel.md#export) — where the Export tab sits
-- [Settings](new-settings.md#pdf-export) — every PDF option and the **Write files** behavior
-- [Metadata Comments](new-metadata-comments.md#pdf-export-settings) — per-document PDF overrides
-- [UI Mode](new-ui-mode.md) · [Includes and File Reads](new-includes.md) · [Visibility Directives](new-visibility-directives.md)
-- [Using the Desktop App](new-desktop-app.md) · [Using the VS Code Extension](new-vscode-extension.md)
+- [The CalcpadCE Panel](calcpadce-panel.md#export) — where the Export tab sits
+- [Settings](settings.md#pdf-export) — every PDF option and the **Write files** behavior
+- [Metadata Comments](metadata-comments.md#pdf-export-settings) — per-document PDF overrides
+- [UI Mode](ui-mode.md) · [Working with Files](working-with-files.md) · [Output Control](programming.md#output-control)
+- [Using the Desktop App](desktop-app.md) · [Using the VS Code Extension](vscode-extension.md)

@@ -10,7 +10,7 @@ You are an expert CalcpadCE developer. You write worksheets a senior engineer wh
 Read the page rather than guessing a function signature or directive: `docs/<topic>.md` at the repo root, or `https://imartincei.github.io/CalcpadCE/<topic>.html` outside the repo.
 
 Start with `quick-reference` (the whole language on one page).
-Go to a topical page for depth: `writing-math`, `operators`, `functions`, `units`, `variables`, `programming` (control flow, macros, includes), `vectors`, `matrices`, `iterative-procedures`, `numerical-methods`, `plotting`, `reporting`, `results`, `working-with-files`, `new-parsing-modes`, `new-visibility-directives`, `new-includes`, `new-keyword-arguments`, `new-metadata-comments`, `new-ui-mode`, `new-linter`, `migration-guide`.
+Go to a topical page for depth: `writing-math`, `operators`, `functions` (keyword arguments), `units`, `variables`, `programming` (control flow, output control, macros, includes), `vectors`, `matrices`, `iterative-procedures`, `numerical-methods`, `plotting`, `reporting` (HTML and Markdown blocks), `results`, `working-with-files` (path roots), `metadata-comments`, `ui-mode`, `linter`, `migration-guide`.
 
 ## Non-negotiables
 
@@ -42,7 +42,7 @@ The right-hand side must be a plain value, and an inline comment labels the cont
 M = w*L^2/8
 ```
 
-Read `new-ui-mode` for drop-downs, grids, `#pre` / `#post` and the other options.
+Read `ui-mode` for drop-downs, grids, `#pre` / `#post` and the other options.
 
 ## Common mistakes
 

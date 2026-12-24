@@ -2,8 +2,8 @@
 
 ## Internal Implementation and Types of Matrices
 
-CalcpadCE includes different types of matrices: general (rectangular) and special (column, symmetric, diagonal.
-upper/lower triangular). Internally, each type is implemented in a different way that benefits from the specific structure for better efficiency.
+CalcpadCE includes different types of matrices: general (rectangular) and special (column, symmetric, diagonal, upper/lower triangular).
+Internally, each type is implemented in a different way that benefits from the specific structure for better efficiency.
 Externally, all of them behave in a similar way, except for a few cases.
 
 Each matrix type is implemented as an array of vectors, as displayed on the figure below.
@@ -1180,7 +1180,7 @@ $j_2$
     `c = vlookup(A; 1; 3; 2)` $= [4\ 8]$  
     `d = vlookup(A; 2; 3; 1)` $= []$
 
-The **mfind**, **hlookup** and **vlookup** functions have variations with suffixes.
+The **mfind**, **hlookup**, and **vlookup** functions have variations with suffixes.
 Different suffixes refer to different comparison operators.
 They replace the equality in the original functions while the rest of the behavior remains unchanged.
 The possible suffixes are given in the table below:
@@ -2242,7 +2242,7 @@ $\vec{b}$
 ## Aggregate and Interpolation Functions
 
 All aggregate functions can work with matrices.
-Since they are multivariate, each of them can accept a single matrix, but also a list of scalars, vectors and matrices, mixed in arbitrary order.
+Since they are multivariate, each of them can accept a single matrix, but also a list of scalars, vectors, and matrices, mixed in arbitrary order.
 For example:
 
 `A = [0; 2| 4; 8]`  
@@ -2359,7 +2359,8 @@ For example:
 \end{bmatrix}`$
 
 The only exception is multiplication operator "\*" which represents the standard matrix multiplication.
-The elementwise (Hadamard or Schur) product is implemented in CalcpadCE as a function: **hprod**. Matrix multiplication *C*m×p = *A*m×n *B*n×p is defined so that each element *c*i j is obtained as the dot product of the *i*-th row of *A* and the *j*-th column of *B*:
+The elementwise (Hadamard or Schur) product is implemented in CalcpadCE as a function: **hprod**.
+Matrix multiplication *C*m×p = *A*m×n *B*n×p is defined so that each element *c*i j is obtained as the dot product of the *i*-th row of *A* and the *j*-th column of *B*:
 
 ``` math
 c_{ij} = \sum_{k = 1}^{n}{a_{ik}b_{kj}}
