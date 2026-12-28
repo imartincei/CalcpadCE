@@ -118,7 +118,7 @@ Items marked with 🫵, require an action by you.
   - refactorings, which are not relevant from the user's perspective
   - fixes which addressed only unreleased code
 - 🫵 Click on "Publish Release".
-- 🫵 Run the `Publish to WinGet` workflow manually, passing the release tag.
+- The `Publish to WinGet` workflow is triggered to create a PR in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+calcpadce) with the Windows setup installer. If it fails, rerun it manually with the release tag.
 - 🫵 Write an announcement on GitHub Discussions.
 - 🫵 Bump the version in `Directory.Build.props`
 
