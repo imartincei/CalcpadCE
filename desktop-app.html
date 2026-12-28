@@ -3479,7 +3479,7 @@ On Linux, the app will tell you which package to install if none is found — se
 <h2 id="opening-files">Opening files<a class="headerlink" href="#opening-files" title="Permanent link">&para;</a></h2>
 <p>There are several ways to open documents:</p>
 <ul>
-<li><strong>File → Open…</strong> — native file picker.</li>
+<li><strong>File → Open…</strong> — native file dialog.</li>
 <li><strong><a href="#the-files-tab">Files tab</a></strong> in the sidebar — open a folder and browse its tree.</li>
 <li><strong>Recent files</strong> — tracked automatically and available from the File menu.</li>
 </ul>
@@ -3551,7 +3551,8 @@ If you turn <strong>Settings → Auto-Run Preview</strong> off, the preview only
 <p>The <strong>Split ⬓</strong> button beside the result modes opens a second editor group stacked below the first.
 Each group has its own tabs, tab strip, preview, and Problems markers.
 Click <strong>Unsplit</strong> (same button) to close the bottom group; any unsaved tabs in it are walked through the save prompt first.
-The active group drives the sidebar.</p>
+The active group drives the sidebar.
+The button is hidden in <strong>Input</strong> mode, which shows one document at a time.</p>
 <p>You can also split by dragging a tab onto the top or bottom third of an editor.</p>
 <h2 id="agent-chat">Agent chat<a class="headerlink" href="#agent-chat" title="Permanent link">&para;</a></h2>
 <p>The agent chat panel lets an AI coding agent read, check, and edit your CalcpadCE files.
@@ -3609,8 +3610,8 @@ See <strong><a href="calcpadce-editor.html#linting">The CalcpadCE Editor → Lin
 <p>Desktop specifics:</p>
 <ul>
 <li>The title bar has Save, Open, PDF, and Word buttons.</li>
-<li>PDF and Word exports open immediately in your default application from a temporary folder.</li>
-<li>All export formats are available in the sidebar’s <strong>Export</strong> tab.</li>
+<li>The title bar's PDF and Word buttons export the report to a temporary folder and open it in your default application.</li>
+<li>All export formats are available in the sidebar’s <strong>Export</strong> tab, which opens a file dialog to choose where to save. <strong>Ctrl+E</strong> (PDF) also gives a file dialog.</li>
 <li>The <strong>Export</strong> tab includes compiled worksheets and portable packages — see <a href="exports.html#portable-exports">Exports → Portable exports</a>.</li>
 </ul>
 <h2 id="the-file-menu">The File menu<a class="headerlink" href="#the-file-menu" title="Permanent link">&para;</a></h2>
