@@ -89,10 +89,6 @@ select option {
     min-width: min(120px, 30%);
 }
 
-.document-tabs .tab-strip.active-group {
-    box-shadow: inset 0 2px 0 var(--vscode-focusBorder);
-}
-
 .results-toolbar {
     display: flex;
     align-items: center;
@@ -399,10 +395,6 @@ select option {
     overflow: hidden;
 }
 
-.editor-group.active-group .tab-strip {
-    box-shadow: inset 0 2px 0 var(--vscode-focusBorder, #007acc);
-}
-
 /* Draggable horizontal divider between the two stacked groups (editor + preview). */
 .group-divider {
     height: 4px;
@@ -591,6 +583,16 @@ select option {
     border-top-color: var(--vscode-tab-activeBorderTop, #007acc);
 }
 
+/* When split, only the focused group's active tab is highlighted. */
+.work-area:has(.tab-strip.active-group) .tab.active {
+    border-top-color: transparent;
+}
+
+.work-area .tab-strip.active-group .tab.active {
+    border-top-color: var(--vscode-focusBorder, #007acc);
+    box-shadow: inset 0 1px 0 var(--vscode-focusBorder, #007acc);
+}
+
 .tab-title {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -629,7 +631,6 @@ button.tab-close:disabled {
 }
 
 button.tab-new {
-    --tab-new-hover-inset: 0px;
     border-top: 1px solid transparent;
     font-size: var(--calcpad-font-size-icon-large);
     line-height: 1;
@@ -640,16 +641,8 @@ button.tab-new svg {
     height: 1em;
 }
 
-.tab-strip.active-group button.tab-new {
-    --tab-new-hover-inset: 2px;
-}
-
 button.tab-new:hover {
-    background: linear-gradient(
-        to bottom,
-        transparent var(--tab-new-hover-inset),
-        var(--vscode-tab-hoverBackground, #2a2d2e) var(--tab-new-hover-inset)
-    ) border-box no-repeat;
+    background: var(--vscode-tab-hoverBackground, #2a2d2e);
     color: var(--vscode-tab-hoverForeground, #ffffff);
 }
 
