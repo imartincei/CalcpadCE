@@ -437,7 +437,14 @@ Results will appear in the "**Output**" box on the right as a professionally for
 
     - **String variables**
       - Declare or assign: `name$ = 'text'` or `name$ = "text"`, joined with `+`
-      - Comparison: `≡`, `≠`, `==`, `!=` with a string on either side
+      - In math a string is an error: use eval$ or val$
+      - Comparison: `≡`, `≠`, `==`, `!=` between two strings
+      - Text inserted in the report is HTML-encoded
+      - raw$(*s*) - inserts *s* without HTML encoding
+      - js$(*x*) - a text, table, number, vector, or matrix as a JavaScript literal, for use in `<script>`
+      - js$(*x*; 'true') - the same, with each number as text with its unit
+      - eval$(*s*) - calculates the text *s* as CalcpadCE math
+      - As a condition, as in `#if s$`: false for `''` and `'false'` in any case, true for any other string
       - len$(*s*) - length of *s*
       - trim$(*s*), ltrim$(*s*), rtrim$(*s*) - removes spaces from both ends, the start or the end
       - ucase$(*s*), lcase$(*s*) - upper or lower case
@@ -467,6 +474,7 @@ Results will appear in the "**Output**" box on the right as a professionally for
       - transposeT$(*t*) - swaps rows and columns
       - augmentT$(*t1*; *t2*; …), stackT$(*t1*; *t2*; …) - tables side by side or one below the other
       - rowToStringArray$(*t*; *row*), colToStringArray$(*t*; *col*), tableToStringArray$(*t*) - JSON arrays of strings
+      - htmltable$(*t*; *headerRows*; *class*) - the table as an HTML table, to show it in the report, with an optional CSS class that replaces `bordered`
 
     - **Breakpoints for step-by-step execution**
       - `#pause` - calculates down to the current line and waits for the user to resume manually

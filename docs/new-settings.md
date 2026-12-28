@@ -178,6 +178,8 @@ y = 6.12345
 | `"on"` | Always. An undefined `name$` is an error, even before any `#def`. |
 | `"off"` | Never. `$` stays as text, so `'name$` is safe after a `#def`, and JavaScript with `$` works. |
 
+See [Using a JavaScript library](new-parsing-modes.md#using-a-javascript-library) for an example.
+
 ```calcpad
 #def area$ = b*h
 #settings {"macroCalls": "off"}

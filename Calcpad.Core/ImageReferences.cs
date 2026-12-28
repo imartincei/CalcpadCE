@@ -44,6 +44,10 @@ namespace Calcpad.Core
             return html;
         }
 
+        /// <summary>A source that a string gave, whose %NAME% stays as written.</summary>
+        internal static string ExpandFromString(string src, PathRoots roots, string documentDirectory, Action<string> reportError) =>
+            Expand(src, roots, documentDirectory, reportError, false);
+
         // Markdig percent-encodes a link destination, so an image written as Markdown
         // (![alt]({library}/logo.png)) reaches us with its leading token escaped.
         private static string DecodeLeadingToken(string src)
@@ -61,7 +65,8 @@ namespace Calcpad.Core
             string src,
             PathRoots roots,
             string documentDirectory,
-            Action<string> reportError)
+            Action<string> reportError,
+            bool expandEnvironment = true)
         {
             if (IsExternal(src))
                 return null;
@@ -75,7 +80,9 @@ namespace Calcpad.Core
             }
             try
             {
-                expanded = Environment.ExpandEnvironmentVariables(expanded);
+                if (expandEnvironment)
+                    expanded = Environment.ExpandEnvironmentVariables(expanded);
+
                 if (!hasToken && !Path.IsPathRooted(expanded))
                     return expanded == src ? null : expanded;
 

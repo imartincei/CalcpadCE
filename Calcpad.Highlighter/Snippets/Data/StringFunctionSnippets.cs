@@ -18,6 +18,52 @@ namespace Calcpad.Highlighter.Snippets.Data
             },
             new SnippetItem
             {
+                Insert = "eval$(§)",
+                Description = "Calculates a text as an expression",
+                Documentation = "Pastes the text of `s` into the expression, as written. The text cannot be empty or contain quotes, line breaks, `#`, `$Plot`, `$Map`, or names ending with `$`. Take care with text from `#UI` inputs and files.",
+                Example = "x = eval$('2' + '*3')  ' 6",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.Unknown,
+                ReturnTypeDescription = "Result of the expression",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "s", Type = ParameterType.Any, Description = "Text" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "js$(§)",
+                Description = "Value as a JavaScript literal",
+                Documentation = "Gives a JavaScript string for a text, an array of rows for a table, and a number or array at full precision for a number, vector, or matrix. With `'true'` as the second argument each number is a text with its unit, as in `js$(x; 'true')`. It is safe inside `<script>`.",
+                Example = "'var name = js$(s$);",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "Text",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "x", Type = ParameterType.Any, Description = "Text, table, number, vector, or matrix" },
+                    new SnippetParameter { Name = "keepUnits", Type = ParameterType.Any, Description = "Pass 'true' to keep the units", IsOptional = true }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "raw$(§)",
+                Description = "Inserts text without HTML encoding",
+                Documentation = "Strings in text are HTML-encoded, and `raw$` inserts them as they are. Use it only on its own, in text or on its own line. Take care with text from `#UI` inputs and files.",
+                Example = "'raw$(s$)",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "Text",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "s", Type = ParameterType.Any, Description = "Text" }
+                ]
+            },
+            new SnippetItem
+            {
                 Insert = "len$(§)",
                 Description = "Length of a string",
                 Documentation = "Returns the number of characters in `s`.",
@@ -565,6 +611,23 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Parameters =
                 [
                     new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" }
+                ]
+            },
+            new SnippetItem
+            {
+                Insert = "htmltable$(§)",
+                Description = "A table as an HTML table",
+                Documentation = "Returns `t` as an HTML table. The first `headerRows` rows are header cells, none by default. `class` replaces the default CSS class `bordered`. On its own line, the table is shown in the report.",
+                Example = "htmltable$(t$; 1; 'bordered wide')",
+                Category = "Functions/String",
+                KeywordType = "Function",
+                ReturnType = CalcpadType.String,
+                ReturnTypeDescription = "HTML text",
+                Parameters =
+                [
+                    new SnippetParameter { Name = "t", Type = ParameterType.Any, Description = "Table" },
+                    new SnippetParameter { Name = "headerRows", Type = ParameterType.Integer, Description = "Number of header rows", IsOptional = true },
+                    new SnippetParameter { Name = "class", Type = ParameterType.Any, Description = "CSS classes, as text", IsOptional = true }
                 ]
             },
         ];

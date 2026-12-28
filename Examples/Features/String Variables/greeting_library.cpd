@@ -1,0 +1,21 @@
+#settings {"macroCalls": "off"}
+#html
+<script>
+// Names that end with $ are safe here, because macroCalls is off
+function greet(id, name, count) {
+    const el$ = document.getElementById(id);
+    el$.textContent = 'Hello ' + name + ', you have ' + count + ' beams to check.';
+}
+function barChart(id, labels, values) {
+    const box$ = document.getElementById(id);
+    const max = Math.max(...values);
+    labels.forEach((label, i) => {
+        const bar = document.createElement('div');
+        bar.textContent = label + ': ' + values[i];
+        bar.style.cssText = 'margin: 2pt 0; padding: 2pt 4pt; background: #cfe0fc; white-space: nowrap; width: ' + 60 * values[i] / max + '%';
+        box$.appendChild(bar);
+    });
+}
+</script>
+#end html
+#end settings

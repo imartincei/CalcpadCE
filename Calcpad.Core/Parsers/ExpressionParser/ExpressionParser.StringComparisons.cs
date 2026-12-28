@@ -6,159 +6,296 @@ namespace Calcpad.Core
 {
     public partial class ExpressionParser
     {
-        // operand ('+' operand)*
-        private bool TryReadChain(string t, int start, out List<Operand> chain)
+        private static int SkipLiteral(string t, int i)
         {
-            chain = [];
-            var pos = start;
-            while (pos < t.Length && TryReadOperand(t, pos, out var operand))
-            {
-                chain.Add(operand);
-                var p = SkipSpaces(t, operand.End);
-                if (p >= t.Length || t[p] != '+')
-                    break;
-
-                pos = SkipSpaces(t, p + 1);
-            }
-            return chain.Count > 0;
+            var end = StringSyntax.LiteralEnd(t, i);
+            return end < 0 ? t.Length : end;
         }
 
-        private static bool ReadComparison(string t, int pos, out int length, out bool isEqual)
+        // Splits at the operators that bind looser than a comparison
+        private string Rewrite(string t)
         {
-            length = 0;
-            isEqual = true;
-            if (pos >= t.Length)
-                return false;
-
-            var c = t[pos];
-            if (c == '≡' || c == '≠')
+            var sb = new StringBuilder(t.Length + 16);
+            var depth = 0;
+            var start = 0;
+            for (var i = 0; i < t.Length; ++i)
             {
-                length = 1;
-                isEqual = c == '≡';
+                var c = t[i];
+                if (c is '\'' or '"')
+                    i = SkipLiteral(t, i) - 1;
+                else if (c is '(' or '[' or '{')
+                    ++depth;
+                else if (c is ')' or ']' or '}')
+                    --depth;
+                else if (depth == 0 && (c is ';' or '|' or '&' or '@' or ':' or '∧' or '∨' or '⊕' or '←' ||
+                    c == '=' && (i == 0 || t[i - 1] is not ('=' or '!' or '<' or '>')) && (i + 1 >= t.Length || t[i + 1] != '=')))
+                {
+                    sb.Append(RewriteComparisons(t[start..i])).Append(c);
+                    start = i + 1;
+                }
             }
-            else if ((c == '=' || c == '!') && pos + 1 < t.Length && t[pos + 1] == '=')
-            {
-                length = 2;
-                isEqual = c == '=';
-            }
-            return length > 0;
-        }
-
-        private static bool HasString(List<Operand> chain) => chain.Exists(o => o.IsString);
-
-        private static string Join(List<Operand> chain)
-        {
-            if (chain.Count == 1)
-                return chain[0].Value;
-
-            var sb = new StringBuilder();
-            foreach (var o in chain)
-                sb.Append(o.Value);
-
+            sb.Append(RewriteComparisons(t[start..]));
             return sb.ToString();
         }
 
-        private static void AppendSplice(StringBuilder sb, string t, List<Operand> chain)
+        private static List<(int Start, int Length, bool IsEquality)> FindComparisons(string t)
         {
-            var at = chain[0].Start;
-            foreach (var o in chain)
+            var found = new List<(int, int, bool)>();
+            var depth = 0;
+            for (var i = 0; i < t.Length; ++i)
             {
-                sb.Append(t, at, o.Start - at);
-                if (t[o.Start] == '\'' || t[o.Start] == '"')
-                    sb.Append(t, o.Start, o.End - o.Start);
-                else
-                    sb.Append(o.Value);
-
-                at = o.End;
+                var c = t[i];
+                var next = i + 1 < t.Length ? t[i + 1] : ' ';
+                if (c is '\'' or '"')
+                    i = SkipLiteral(t, i) - 1;
+                else if (c is '(' or '[' or '{')
+                    ++depth;
+                else if (c is ')' or ']' or '}')
+                    --depth;
+                else if (depth != 0)
+                    continue;
+                else if (c is '≡' or '≠')
+                    found.Add((i, 1, true));
+                else if (c is '=' or '!' && next == '=')
+                    found.Add((i++, 2, true));
+                else if (c is '<' or '>' or '≤' or '≥')
+                {
+                    var length = next == '=' ? 2 : 1;
+                    found.Add((i, length, false));
+                    i += length - 1;
+                }
             }
+            return found;
         }
 
-        // The chain, or the comparison it starts, appended to sb; returns where the text continues
-        private int AppendChain(StringBuilder sb, string text, List<Operand> chain)
+        // Left to right, as the math parser does
+        private string RewriteComparisons(string t)
         {
-            var end = chain[^1].End;
-            var p = SkipSpaces(text, end);
-            if (ReadComparison(text, p, out var opLength, out var isEqual))
+            var operators = FindComparisons(t);
+            if (operators.Count == 0)
+                return RewriteOperands(t);
+
+            var left = t[..operators[0].Start];
+            var isRewritten = false;
+            for (var i = 0; i < operators.Count; ++i)
             {
-                var q = SkipSpaces(text, p + opLength);
-                if (q < text.Length && TryReadChain(text, q, out var other))
+                var (start, length, isEquality) = operators[i];
+                var from = start + length;
+                var right = t[from..(i + 1 < operators.Count ? operators[i + 1].Start : t.Length)];
+                var isLeftText = !isRewritten && IsText(left);
+                var isRightText = IsText(right);
+                if (!isLeftText && !isRightText)
+                    left = (isRewritten ? left : RewriteOperands(left)) + t.Substring(start, length) + RewriteOperands(right);
+                else
                 {
-                    if (HasString(chain) || HasString(other))
+                    // Errors inside the other side come first
+                    if (!isLeftText && !isRewritten)
+                        RewriteOperands(left);
+                    if (!isRightText)
+                        RewriteOperands(right);
+
+                    ThrowIfBareTable(left);
+                    ThrowIfBareTable(right);
+                    if (!isEquality || !isLeftText || !isRightText)
+                        throw Exceptions.InvalidTypeComparison();
+
+                    if (_isCheck)
                     {
-                        var equal = string.Equals(Join(chain), Join(other), StringComparison.Ordinal);
-                        sb.Append(equal == isEqual ? '1' : '0');
+                        CheckText(left);
+                        CheckText(right);
+                        left = "1";
                     }
                     else
                     {
-                        AppendSplice(sb, text, chain);
-                        sb.Append(text, end, other[0].Start - end);
-                        AppendSplice(sb, text, other);
+                        var equal = string.Equals(EvalText(left), EvalText(right), StringComparison.Ordinal);
+                        left = equal == (t[start] is '≡' or '=') ? "1" : "0";
                     }
-                    return other[^1].End;
                 }
+                isRewritten = true;
             }
-            if (HasString(chain) && TryCompareWithLeft(sb, Join(chain), out var left))
-            {
-                sb.Length = left.Length;
-                sb.Append(left.Result);
-                return end;
-            }
-            AppendSplice(sb, text, chain);
-            return end;
+            return left;
         }
 
-        // 5 ≡ s$: the numeric text already written to sb before the operator is the left side
-        private bool TryCompareWithLeft(StringBuilder sb, string right, out (int Length, char Result) left)
+        private void ThrowIfBareTable(string side)
         {
-            left = default;
-            var s = sb.ToString();
-            var p = s.Length;
-            while (p > 0 && s[p - 1] == ' ')
-                --p;
+            var name = Unwrap(side);
+            if (_tableNames.Contains(name) && !IsMixedKind(name))
+                throw Exceptions.TableUsedAsString(name, true);
+        }
 
-            int opLength;
-            bool isEqual;
-            if (p >= 1 && (s[p - 1] == '≡' || s[p - 1] == '≠'))
+        private bool IsMixedKind(string name) => _isCheck && _mixedKinds.Contains(name);
+
+        // Trimmed, without parentheses around the whole
+        private static string Unwrap(string t)
+        {
+            t = t.Trim();
+            while (t.Length > 1 && t[0] == '(' && StringSyntax.FindClose(t, 0) == t.Length - 1)
+                t = t[1..^1].Trim();
+
+            return t;
+        }
+
+        /// <summary>A literal, string, cell or text function, or a join with one.</summary>
+        private bool IsText(string expression)
+        {
+            foreach (var part in StringSyntax.SplitTopLevel(Unwrap(expression), '+'))
             {
-                opLength = 1;
-                isEqual = s[p - 1] == '≡';
+                var t = part.Trim();
+                if (t.Length == 0)
+                    continue;
+
+                // An open literal counts, so that it is reported as one
+                if (t[0] is '\'' or '"' && StringSyntax.LiteralEnd(t, 0) < 0 ||
+                    (t[0] == '(' ? StringSyntax.FindClose(t, 0) == t.Length - 1 && IsText(t) :
+                        StringSyntax.IsTextOperand(t, IsDeclaredString, _tableNames.Contains)))
+                    return true;
             }
-            else if (p >= 2 && s[p - 1] == '=' && (s[p - 2] == '=' || s[p - 2] == '!'))
-            {
-                opLength = 2;
-                isEqual = s[p - 2] == '=';
-            }
-            else
+            return false;
+        }
+
+        // name$ or name$(args) and nothing else
+        private static bool TryReadCall(string t, out string name, out string args)
+        {
+            name = args = null;
+            if (t.Length == 0 || !StringSyntax.TryReadName(t, 0, out var start, out var k) || start != 0)
                 return false;
 
-            var opStart = p - opLength;
-            var depth = 0;
-            var start = opStart;
-            while (start > 0)
-            {
-                var c = s[start - 1];
-                if (c is ')' or ']' or '}')
-                    ++depth;
-                else if (c is '(' or '[' or '{')
-                {
-                    if (depth == 0)
-                        break;
+            name = t[..k];
+            if (k == t.Length)
+                return true;
 
-                    --depth;
-                }
-                else if (depth == 0 && (c is ';' or '|' or '&' or '@' or ':' || c == '=' && start > 1 && s[start - 2] is not ('=' or '!' or '<' or '>')))
-                    break;
-
-                --start;
-            }
-            var lhs = s[start..opStart].Trim();
-            if (lhs.Length == 0)
+            if (t[k] != '(' || StringSyntax.FindClose(t, k) != t.Length - 1)
                 return false;
 
-            EvalNumeric(lhs);
-            var equal = string.Equals(_parser.ResultAsVal, right, StringComparison.Ordinal);
-            left = (start, equal == isEqual ? '1' : '0');
+            args = t[(k + 1)..^1];
             return true;
+        }
+
+        private static List<string> SplitArguments(string args) =>
+            args.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(args, ';');
+
+        private string RewriteOperands(string t)
+        {
+            var sb = new StringBuilder(t.Length);
+            for (var i = 0; i < t.Length;)
+            {
+                var c = t[i];
+                if (c is '\'' or '"')
+                {
+                    var end = StringSyntax.LiteralEnd(t, i);
+                    if (end < 0)
+                        throw Exceptions.UnterminatedStringLiteral();
+
+                    throw Exceptions.TextInMath(t[i..end]);
+                }
+                if (c is '(' or '[' or '{' &&
+                    StringSyntax.FindClose(t, i, c, c == '(' ? ')' : c == '[' ? ']' : '}') is var close && close > i)
+                {
+                    sb.Append(c).Append(Rewrite(t[(i + 1)..close])).Append(t[close]);
+                    i = close + 1;
+                    continue;
+                }
+                if (!StringSyntax.IsNameChar(c))
+                {
+                    sb.Append(c);
+                    ++i;
+                    continue;
+                }
+                if (!StringSyntax.TryReadName(t, i, out var start, out var k))
+                {
+                    sb.Append(t, i, k - i);
+                    i = k;
+                    continue;
+                }
+                sb.Append(t, i, start - i);
+                var name = t[start..k];
+                var end2 = k < t.Length && t[k] == '(' ? StringSyntax.FindClose(t, k) : -1;
+                var args = end2 < 0 ? null : t[(k + 1)..end2];
+                i = end2 < 0 ? k : end2 + 1;
+                if (name == StringCalculator.Eval && args is not null)
+                {
+                    var isJoined = i < t.Length && StringSyntax.IsNameChar(t[i]);
+                    var pasted = EvalPaste(args);
+                    if (pasted is not null && (JoinsNumber(sb.ToString(), pasted[0]) ||
+                        i < t.Length && JoinsNumber(sb + pasted, t[i])))
+                        throw Exceptions.EvalJoinsNumber(pasted);
+
+                    sb.Append(pasted ?? "1");
+                    // Nothing can be checked next to an unknown text
+                    _isUncheckable |= isJoined && _isDynamicEval;
+                }
+                else if (StringCalculator.IsFunction(name))
+                    sb.Append(NumericCall(name, args));
+                else if (!_declaredStrings.Contains(name))
+                    throw Exceptions.UndefinedMacro(name);
+                else if (IsMixedKind(name))
+                    sb.Append('1');
+                else
+                    throw TextOperandError(name, args, t[start..i]);
+            }
+            return sb.ToString();
+        }
+
+        // A '.' is part of a number only after one; after a name or a bracket it indexes an element
+        private static bool JoinsNumber(string left, char right)
+        {
+            if (left.Length == 0 || !char.IsAsciiDigit(right) && right != '.')
+                return false;
+
+            var last = left[^1];
+            if (last == '.')
+                return IsNumberTail(left.AsSpan(0, left.Length - 1));
+
+            return char.IsAsciiDigit(last) && (right != '.' || IsNumberTail(left));
+        }
+
+        private static bool IsNumberTail(ReadOnlySpan<char> s)
+        {
+            if (s.Length > 0 && s[^1] is ')' or ']')
+                return false;
+
+            var i = s.Length;
+            while (i > 0 && (StringSyntax.IsNameChar(s[i - 1]) || s[i - 1] == '.'))
+                --i;
+
+            return i == s.Length || char.IsAsciiDigit(s[i]) || s[i] == '.';
+        }
+
+        private MathParserException TextOperandError(string name, string args, string operand)
+        {
+            if (!_isCheck && !_strings.ContainsKey(name) && !_tables.ContainsKey(name))
+                return Exceptions.UndefinedMacro(name);
+
+            if (_tableNames.Contains(name))
+                return args is null ? Exceptions.TableUsedAsString(name, true) : Exceptions.TextInMath(operand);
+
+            return args is not null && SplitArguments(args).Count == 2
+                ? Exceptions.NotATable(name, true)
+                : Exceptions.TextInMath(args is null ? name : operand);
+        }
+
+        // A built-in call in math: only one that returns a number is allowed
+        private string NumericCall(string name, string args)
+        {
+            if (args is null)
+                throw Exceptions.UndefinedMacro(name);
+
+            if (name == StringCalculator.Raw)
+                throw Exceptions.RawNotAllowed();
+
+            if (StringCalculator.ReturnsNumeric(name))
+            {
+                if (!_isCheck)
+                    return EvalCall(name, args);
+
+                CheckCall(name, args);
+                return "1";
+            }
+            CheckArity(name, SplitArguments(args).Count);
+            if (StringCalculator.ReturnsTable(name))
+                throw Exceptions.TableUsedAsString($"{name}({args})");
+
+            throw Exceptions.TextInMath($"{name}({args})");
         }
     }
 }

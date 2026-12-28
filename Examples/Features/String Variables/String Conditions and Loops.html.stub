@@ -1,0 +1,123 @@
+<div class="calcpad-output">
+ <!-- Comparing strings, strings as conditions, and strings in loops. -->
+ <h1>String Conditions and Loops</h1>
+ <p>
+ </p>
+ <h1>Comparing two texts</h1>
+ <p>The comparison is case-sensitive and gives 1 or 0.</p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   <sub>1</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   <sub>2</sub>
+   = 0
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   <sub>3</sub>
+   = 0
+  </span>
+ </p>
+ <p>All checks passed.</p>
+ <p>== and != do the same as ≡ and ≠:</p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   <sub>4</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   <sub>5</sub>
+   = 0
+  </span>
+ </p>
+ <p>To ignore case, compare in lower case:</p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   <sub>6</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Comparing with a number</h1>
+ <p>Read the text as a number first.</p>
+ <p>The depth of 450 mm is over the 400 mm limit.</p>
+ <p>
+ </p>
+ <h1>A string as a condition</h1>
+ <p>Only an empty text and the word false, in any case, are false. Every other text is true, also 0.</p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Text</th>
+    <th>Condition</th>
+   </tr>
+   <tr>
+    <td>[true]</td>
+    <td>true</td>
+   </tr>
+   <tr>
+    <td>[false]</td>
+    <td>false</td>
+   </tr>
+   <tr>
+    <td>[FaLsE]</td>
+    <td>false</td>
+   </tr>
+   <tr>
+    <td>[]</td>
+    <td>false</td>
+   </tr>
+   <tr>
+    <td>[0]</td>
+    <td>true</td>
+   </tr>
+   <tr>
+    <td>[any text]</td>
+    <td>true</td>
+   </tr>
+  </table>
+ </div>
+ <p>To calculate the text instead, use eval$:</p>
+ <p>
+  <span class="eq">
+   <var>load</var>
+   = 12
+  </span>
+ </p>
+ <p>
+  The rule
+  <q>load &gt; 10</q>
+  is met.
+ </p>
+ <p>
+ </p>
+ <h1>Hiding part of a report with a string</h1>
+ <p>
+  The details above are hidden when the string is
+  <q>false</q>
+  .
+ </p>
+ <p>
+ </p>
+ <h1>Strings in loops</h1>
+ <p>A while condition is read again on every pass:</p>
+ <p>=-=-=-=-=-</p>
+ <p>The limits of a for loop are calculated once, when it starts:</p>
+ <p>B E A M</p>
+ <p>A repeat loop can take its count from a text:</p>
+ <p>***</p>
+</div>

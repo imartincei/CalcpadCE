@@ -1,0 +1,21 @@
+'<!-- Including a JavaScript library that has names ending with a dollar sign, and passing it values. -->
+"JavaScript Library
+'The included file turns macroCalls off around its script, so the library runs as written.
+#include greeting_library.cpd
+
+"Passing a text and a number
+name$ = 'O''Brien'
+count$ = '3'
+#html
+<p id="greeting"></p>
+<script>greet('greeting', js$(name$), val$(count$));</script>
+#end html
+
+"Passing a table column and a vector
+beams$ = ['B1'; 'B2'; 'B3']
+M_Ed = [85kN*m; 132kN*m; 64kN*m]
+#html
+<div id="chart"></div>
+<script>barChart('chart', js$(beams$)[0], js$(M_Ed));</script>
+#end html
+'A table is always an array of rows, so [0] takes its only row.

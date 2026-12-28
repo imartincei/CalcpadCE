@@ -1,0 +1,74 @@
+<div class="calcpad-output">
+ <!-- Including a JavaScript library that has names ending with a dollar sign, and passing it values. -->
+ <h1>JavaScript Library</h1>
+ <p>The included file turns macroCalls off around its script, so the library runs as written.</p>
+ <script>
+  // Names that end with $ are safe here, because macroCalls is off
+function greet(id, name, count) {
+    const el$ = document.getElementById(id);
+    el$.textContent = 'Hello ' + name + ', you have ' + count + ' beams to check.';
+}
+function barChart(id, labels, values) {
+    const box$ = document.getElementById(id);
+    const max = Math.max(...values);
+    labels.forEach((label, i) => {
+        const bar = document.createElement('div');
+        bar.textContent = label + ': ' + values[i];
+        bar.style.cssText = 'margin: 2pt 0; padding: 2pt 4pt; background: #cfe0fc; white-space: nowrap; width: ' + 60 * values[i] / max + '%';
+        box$.appendChild(bar);
+    });
+}
+ </script>
+ <p>
+ </p>
+ <h1>Passing a text and a number</h1>
+ <p id="greeting">
+ </p>
+ <script>greet('greeting', "O\u0027Brien", 3);</script>
+ <p>
+ </p>
+ <h1>Passing a table column and a vector</h1>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    M
+   </var>
+   <sub>Ed</sub>
+   =
+   <span class="b0">[</span>
+   85
+   <i>kN</i>
+   <i>·</i>
+   <i>m</i>
+   ; 132
+   <i>kN</i>
+   <i>·</i>
+   <i>m</i>
+   ; 64
+   <i>kN</i>
+   <i>·</i>
+   <i>m</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   85
+   <i>kN</i>
+   <i>·</i>
+   <i>m</i>
+   132
+   <i>kN</i>
+   <i>·</i>
+   <i>m</i>
+   64
+   <i>kN</i>
+   <i>·</i>
+   <i>m</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <div id="chart">
+ </div>
+ <script>barChart('chart', [["B1","B2","B3"]][0], [85,132,64]);</script>
+ <p>A table is always an array of rows, so [0] takes its only row.</p>
+</div>

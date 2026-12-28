@@ -1,0 +1,124 @@
+<div class="calcpad-output">
+ <!-- The errors that strings can give, what causes them, and what to write instead. -->
+ <h1>String Errors</h1>
+ <p>Each row is a line that gives an error, with the line to write instead.</p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Code</th>
+    <th>Line with the error</th>
+    <th>Reason</th>
+    <th>Write instead</th>
+   </tr>
+   <tr>
+    <td>CPD-2214</td>
+    <td>#def len$ = 5</td>
+    <td>A macro named like a string function</td>
+    <td>#def length$ = 5</td>
+   </tr>
+   <tr>
+    <td>CPD-3201</td>
+    <td>s$ = 1</td>
+    <td>A string name can only hold text or a table</td>
+    <td>s$ = string$(1)</td>
+   </tr>
+   <tr>
+    <td>CPD-3208</td>
+    <td>chr$('tab key')</td>
+    <td>Unknown character name</td>
+    <td>chr$('newline')</td>
+   </tr>
+   <tr>
+    <td>CPD-3209</td>
+    <td>parsejson$('{'; 'a')</td>
+    <td>JSON text or path that cannot be read</td>
+    <td>parsejson$('{"a": 1}'; 'a')</td>
+   </tr>
+   <tr>
+    <td>CPD-3211</td>
+    <td>s$ = 'abc</td>
+    <td>The quote is not closed</td>
+    <td>s$ = 'abc'</td>
+   </tr>
+   <tr>
+    <td>CPD-3212</td>
+    <td>len$ = 'x'</td>
+    <td>A string named like a string function</td>
+    <td>length$ = 'x'</td>
+   </tr>
+   <tr>
+    <td>CPD-3214</td>
+    <td>t$(9; 1)</td>
+    <td>A cell outside the table</td>
+    <td>t$(1; 1)</td>
+   </tr>
+   <tr>
+    <td>CPD-3215</td>
+    <td>val$(['1'; 'x'])</td>
+    <td>A cell that is not a number</td>
+    <td>val$(['1'; '2'])</td>
+   </tr>
+   <tr>
+    <td>CPD-3216</td>
+    <td>len$(t$)</td>
+    <td>A table where a string is expected</td>
+    <td>len$(t$(1; 1))</td>
+   </tr>
+   <tr>
+    <td>CPD-3217</td>
+    <td>title = 'Beam'</td>
+    <td>The name has no dollar sign</td>
+    <td>title$ = 'Beam'</td>
+   </tr>
+   <tr>
+    <td>CPD-3218</td>
+    <td>s$ + 1</td>
+    <td>Text used in math</td>
+    <td>val$(s$) + 1</td>
+   </tr>
+   <tr>
+    <td>CPD-3219</td>
+    <td>#if s$ &gt; 0</td>
+    <td>Text compared with a number</td>
+    <td>#if val$(s$) &gt; 0</td>
+   </tr>
+   <tr>
+    <td>CPD-3220</td>
+    <td>eval$('')</td>
+    <td>A text that cannot be calculated</td>
+    <td>eval$('2 + 3')</td>
+   </tr>
+   <tr>
+    <td>CPD-3221</td>
+    <td>h$ = raw$(s$)</td>
+    <td>raw$ works only where text is inserted</td>
+    <td>'raw$(s$)</td>
+   </tr>
+   <tr>
+    <td>CPD-3222</td>
+    <td>js$([1m; 2cm])</td>
+    <td>Different units, infinity, or a complex number</td>
+    <td>js$([1m; 2cm]; 'true')</td>
+   </tr>
+   <tr>
+    <td>CPD-3223</td>
+    <td>'&lt;s$&gt;text&lt;/s$&gt;</td>
+    <td>A string cannot name a tag</td>
+    <td>'&lt;b&gt;text&lt;/b&gt;</td>
+   </tr>
+   <tr>
+    <td>CPD-3302</td>
+    <td>left$('abc')</td>
+    <td>Wrong number of arguments</td>
+    <td>left$('abc'; 2)</td>
+   </tr>
+   <tr>
+    <td>CPD-3303</td>
+    <td>missing$</td>
+    <td>The string has no value yet</td>
+    <td>missing$ = 'text'</td>
+   </tr>
+  </table>
+ </div>
+ <p>CPD-3213 is a warning: a string name ends with the name of a macro, such as thing with ng. The string is kept whole, and renaming one of them removes the warning.</p>
+</div>

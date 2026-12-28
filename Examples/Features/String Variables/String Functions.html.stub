@@ -1,0 +1,236 @@
+<div class="calcpad-output">
+ <!-- Every built-in string function, with its result. -->
+ <h1>String Functions</h1>
+ <p>Arguments are separated by semicolons, and positions start at 1.</p>
+ <p>
+ </p>
+ <h1>Functions that return text</h1>
+ <p>In the rows for trim$, ltrim$, rtrim$ and space$, dots stand for spaces.</p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Function</th>
+    <th>Result</th>
+   </tr>
+   <tr>
+    <td>trim$('··steel··')</td>
+    <td>steel</td>
+   </tr>
+   <tr>
+    <td>ltrim$('··steel··')</td>
+    <td>steel··</td>
+   </tr>
+   <tr>
+    <td>rtrim$('··steel··')</td>
+    <td>··steel</td>
+   </tr>
+   <tr>
+    <td>ucase$('hello world')</td>
+    <td>HELLO WORLD</td>
+   </tr>
+   <tr>
+    <td>lcase$('HELLO')</td>
+    <td>hello</td>
+   </tr>
+   <tr>
+    <td>left$('hello world'; 5)</td>
+    <td>hello</td>
+   </tr>
+   <tr>
+    <td>right$('hello world'; 5)</td>
+    <td>world</td>
+   </tr>
+   <tr>
+    <td>mid$('hello world'; 7; 3)</td>
+    <td>wor</td>
+   </tr>
+   <tr>
+    <td>replace$('hello world'; 'world'; 'there')</td>
+    <td>hello there</td>
+   </tr>
+   <tr>
+    <td>concat$('W'; 12; 'x'; 26)</td>
+    <td>W12x26</td>
+   </tr>
+   <tr>
+    <td>'a' + space$(3) + 'b'</td>
+    <td>a···b</td>
+   </tr>
+   <tr>
+    <td>'line 1' + chr$('newline') + 'line 2'</td>
+    <td>
+     line 1
+     <br/>
+     line 2
+    </td>
+   </tr>
+  </table>
+ </div>
+ <p>
+ </p>
+ <h1>Functions that return a number</h1>
+ <p>These work directly in math.</p>
+ <p>
+  <span class="eq">
+   <var>n</var>
+   = 11
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>p</var>
+   = 7
+  </span>
+ </p>
+ <p>Several matches give a vector, and no match gives 0:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    q
+   </var>
+   =
+   <span class="b0">[</span>
+   5; 8
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   5 8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>z</var>
+   = 0
+  </span>
+ </p>
+ <p>instr$ searches from a start position:</p>
+ <p>
+  <span class="eq">
+   <var>i</var>
+   = 8
+  </span>
+ </p>
+ <p>compare$ gives -1, 0 or 1:</p>
+ <p>
+  <span class="eq">
+   <var>c</var>
+   <sub>1</sub>
+   = -1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>c</var>
+   <sub>2</sub>
+   = 0
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>c</var>
+   <sub>3</sub>
+   = 1
+  </span>
+ </p>
+ <p>They can be combined with other math:</p>
+ <p>
+  <span class="eq">
+   <var>y</var>
+   = 10 · 11 + 1 = 111
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Numbers and strings</h1>
+ <p>string$ writes a number as text, rounded to the Decimals setting, and val$ reads it back.</p>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   = 2.25
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>y</var>
+   = 2.25 · 2 = 4.5
+  </span>
+ </p>
+ <p>
+  With a second argument of
+  <q>true</q>
+  , both keep the units:
+ </p>
+ <p>
+  <span class="eq">
+   <var>L</var>
+   = 5
+   <i>m</i>
+  </span>
+ </p>
+ <p>As text: 5m</p>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   = 5
+   <i>m</i>
+   + 2
+   <i>m</i>
+   = 7
+   <i>m</i>
+  </span>
+ </p>
+ <p>Each value of a vector or matrix keeps its own unit: 1m, 2cm</p>
+ <p>
+ </p>
+ <h1>Reading JSON</h1>
+ <p>parsejson$ takes a path with dots and brackets. Array indexes start at 0, as in JSON.</p>
+ <p>Beam B1</p>
+ <p>
+  <span class="eq">
+   <var>span</var>
+   = 8
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>The type of a value</h1>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Value</th>
+    <th>Type</th>
+   </tr>
+   <tr>
+    <td>'text'</td>
+    <td>string</td>
+   </tr>
+   <tr>
+    <td>['a'; 'b']</td>
+    <td>table</td>
+   </tr>
+   <tr>
+    <td>5</td>
+    <td>value</td>
+   </tr>
+   <tr>
+    <td>[1; 2]</td>
+    <td>vector</td>
+   </tr>
+   <tr>
+    <td>[1; 2|3; 4]</td>
+    <td>matrix</td>
+   </tr>
+   <tr>
+    <td>1/0</td>
+    <td>value</td>
+   </tr>
+   <tr>
+    <td>notDefined</td>
+    <td>undefined</td>
+   </tr>
+  </table>
+ </div>
+</div>

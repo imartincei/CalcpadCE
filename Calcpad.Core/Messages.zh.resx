@@ -323,7 +323,7 @@
     <value>第 {1}：{2} 行"{0}"出错</value>
   </data>
   <data name="Number_of_iterations_exceeds_the_maximum_0" xml:space="preserve">
-    <value>迭代次数超过最大值 {0} !&lt;/p&gt;</value>
+    <value>迭代次数超过最大值 {0} !</value>
   </data>
   <data name="loop_without_a_corresponding_repeat" xml:space="preserve">
     <value>"#loop" 没有对应的 #repeat", "#for" 或 "#while".</value>
@@ -682,11 +682,50 @@
   <data name="Name_0_ends_with_dollar_and_needs_a_string_or_table" xml:space="preserve">
     <value>{0} 以 $ 结尾，必须赋予字符串或表。</value>
   </data>
-  <data name="The_UI_0_is_not_supported_for_strings" xml:space="preserve">
-    <value>字符串不支持 UI 类型 {0}。请使用 entry、dropdown 或 radio。</value>
-  </data>
   <data name="The_UI_value_of_0_must_be_a_string" xml:space="preserve">
     <value>{0} 的 UI 值必须是字符串。</value>
+  </data>
+  <data name="The_UI_value_of_0_must_be_a_table" xml:space="preserve">
+    <value>{0} 的 UI 值必须是表。</value>
+  </data>
+  <data name="String_name_0_must_end_with_dollar" xml:space="preserve">
+    <value>字符串变量的名称必须以 $ 结尾。请使用 {0}$ 代替 {0}。</value>
+  </data>
+  <data name="Text_0_cannot_be_used_in_math" xml:space="preserve">
+    <value>{0} 是文本，不能用于数学运算。请使用 eval$ 计算其内容，或使用 val$ 将其转换为数字。</value>
+  </data>
+  <data name="Invalid_type_comparison" xml:space="preserve">
+    <value>无效的类型比较。文本只能使用 ≡、≠、== 或 != 与另一段文本比较。</value>
+  </data>
+  <data name="Eval_cannot_run_the_text_0" xml:space="preserve">
+    <value>eval$ 无法执行文本 "{0}"。文本不能为空，也不能包含引号、换行符、#、$Plot、$Map 或以 $ 结尾的名称。</value>
+  </data>
+  <data name="Eval_needs_a_text_not_0" xml:space="preserve">
+    <value>eval$ 需要文本，而不是 "{0}"。</value>
+  </data>
+  <data name="Eval_cannot_be_used_in_text_0" xml:space="preserve">
+    <value>eval$ 不能用于文本、标题、#html 或 #markdown 中："{0}"。</value>
+  </data>
+  <data name="Raw_can_only_insert_text" xml:space="preserve">
+    <value>raw$ 只能单独用于插入文本处或单独成行。</value>
+  </data>
+  <data name="Js_complex_needs_units" xml:space="preserve">
+    <value>js$ 只能将复数写为文本。请使用 js$(x; 'true')。</value>
+  </data>
+  <data name="Js_different_units_0_and_1" xml:space="preserve">
+    <value>js$ 发现了不同的单位：{0} 和 {1}。请为所有值使用同一单位，或使用 js$(x; 'true')。</value>
+  </data>
+  <data name="Js_infinity" xml:space="preserve">
+    <value>js$ 无法写入无穷大的值。</value>
+  </data>
+  <data name="A_string_cannot_give_a_tag_name" xml:space="preserve">
+    <value>字符串不能用作 HTML 标签名称，因此按文本显示。</value>
+  </data>
+  <data name="Eval_joins_number_0" xml:space="preserve">
+    <value>eval$ 不能将文本 "{0}" 紧接数字放置，否则会改变该数字。</value>
+  </data>
+  <data name="Class_needs_text" xml:space="preserve">
+    <value>htmltable$ 的类参数必须是文本。</value>
   </data>
   <data name="The_UI_mode_0_does_not_match_the_name_1" xml:space="preserve">
     <value>UI 模式 {0} 与 {1} 不匹配。字符串名称以 $ 结尾，数字名称则不是。</value>

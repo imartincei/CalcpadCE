@@ -344,7 +344,7 @@
         <value>Error in "{0}": {1}</value>
     </data>
   <data name="Number_of_iterations_exceeds_the_maximum_0" xml:space="preserve">
-        <value>Number of iterations exceeds the maximum {0}.&lt;/p&gt;</value>
+        <value>Number of iterations exceeds the maximum {0}.</value>
     </data>
   <data name="loop_without_a_corresponding_repeat" xml:space="preserve">
         <value>"#loop" without a corresponding "#repeat", "#for" or "#while".</value>
@@ -763,11 +763,50 @@
   <data name="Name_0_ends_with_dollar_and_needs_a_string_or_table" xml:space="preserve">
     <value>{0} ends with $ and needs a string or table value.</value>
   </data>
-  <data name="The_UI_0_is_not_supported_for_strings" xml:space="preserve">
-    <value>The UI type {0} is not supported for strings. Use entry, dropdown or radio.</value>
-  </data>
   <data name="The_UI_value_of_0_must_be_a_string" xml:space="preserve">
     <value>The UI value of {0} must be a string.</value>
+  </data>
+  <data name="The_UI_value_of_0_must_be_a_table" xml:space="preserve">
+    <value>The UI value of {0} must be a table.</value>
+  </data>
+  <data name="String_name_0_must_end_with_dollar" xml:space="preserve">
+    <value>The name of a string variable must end with $. Use {0}$ instead of {0}.</value>
+  </data>
+  <data name="Text_0_cannot_be_used_in_math" xml:space="preserve">
+    <value>{0} is text and cannot be used in math. Use eval$ to calculate its content, or val$ to convert it to a number.</value>
+  </data>
+  <data name="Invalid_type_comparison" xml:space="preserve">
+    <value>Invalid type comparison. A text can only be compared with another text, using ≡, ≠, == or !=.</value>
+  </data>
+  <data name="Eval_cannot_run_the_text_0" xml:space="preserve">
+    <value>eval$ cannot run the text "{0}". The text cannot be empty or contain quotes, line breaks, #, $Plot, $Map, or names ending with $.</value>
+  </data>
+  <data name="Eval_needs_a_text_not_0" xml:space="preserve">
+    <value>eval$ needs a text, not "{0}".</value>
+  </data>
+  <data name="Eval_cannot_be_used_in_text_0" xml:space="preserve">
+    <value>eval$ cannot be used in text, headings, #html or #markdown: "{0}".</value>
+  </data>
+  <data name="Raw_can_only_insert_text" xml:space="preserve">
+    <value>raw$ can only be used on its own, where text is inserted or on its own line.</value>
+  </data>
+  <data name="Js_complex_needs_units" xml:space="preserve">
+    <value>js$ can write a complex number only as text. Use js$(x; 'true').</value>
+  </data>
+  <data name="Js_different_units_0_and_1" xml:space="preserve">
+    <value>js$ found different units: {0} and {1}. Use one unit for every value, or js$(x; 'true').</value>
+  </data>
+  <data name="Js_infinity" xml:space="preserve">
+    <value>js$ cannot write an infinite value.</value>
+  </data>
+  <data name="A_string_cannot_give_a_tag_name" xml:space="preserve">
+    <value>A string cannot give the name of an HTML tag, so it was shown as text.</value>
+  </data>
+  <data name="Eval_joins_number_0" xml:space="preserve">
+    <value>eval$ cannot put the text "{0}" next to a number, as it would change the number.</value>
+  </data>
+  <data name="Class_needs_text" xml:space="preserve">
+    <value>The class argument of htmltable$ must be a text.</value>
   </data>
   <data name="The_UI_mode_0_does_not_match_the_name_1" xml:space="preserve">
     <value>The UI mode {0} does not match {1}. String names end with $ and number names do not.</value>

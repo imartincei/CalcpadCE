@@ -1,0 +1,18 @@
+' CPD-3219: a text compared with a number, or ordered
+s$ = 'abc'
+
+' A text against a number
+'expect: CPD-3219
+#if s$ ≡ 1
+#end if
+
+' A literal ordered
+'expect: CPD-3219
+#if 'false' > 0
+#end if
+
+' Two texts ordered
+'expect: CPD-3219
+a = s$ < 'b'
+
+a

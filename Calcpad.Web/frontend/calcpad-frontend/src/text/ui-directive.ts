@@ -167,7 +167,7 @@ export const UI_PROPERTY_KEYS: UiPropertyKey[] = [
         ],
     },
     {
-        key: 'mode', label: 'Mode', detail: 'Normally detected from the name: a name ending with $ is a string. Strings support entry, dropdown and radio.',
+        key: 'mode', label: 'Mode', detail: 'Normally detected from the name: a name ending with $ is a string, or a table of text, which is a datagrid.',
         type: 'enum',
         options: [
             { value: '', label: '(default)' },

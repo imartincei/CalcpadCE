@@ -1,0 +1,51 @@
+'<!-- A steel beam schedule that looks up sections by name, checks each beam, and builds the report table with strings. -->
+"Beam Schedule
+'<p>Simply supported beams with uniform load, checked for bending. Change a section name, a load or a span, and the report table and the summary follow.</p>
+f_y = 355MPa
+γ_M0 = 1
+
+"Section properties
+sections$ = split$('IPE 200,220.6;IPE 240,366.6;IPE 300,628.4'; ';'; ',')
+htmltable$(stackT$(['Section'; 'Plastic modulus, cm³']; sections$); 1)
+
+"Beams
+beams$ = ['Beam'; 'Section'; 'Load, kN/m'; 'Span, m' | 'B1'; 'IPE 200'; '10'; '6' | 'B2'; 'IPE 240'; '14'; '6.5' | 'B3'; 'IPE 300'; '30'; '8']
+htmltable$(beams$; 1)
+
+#hide
+report$ = ['Beam'; 'Section'; 'Moment, kN·m'; 'Resistance, kN·m'; 'Ratio'; 'Status']
+names$ = colT$(sections$; 1)
+failed$ = ''
+#for i = 2 : 4
+	W = 0cm^3
+	#for j = 1 : 3
+		#if names$(j; 1) ≡ beams$(i; 2)
+			W = val$(sections$(j; 2))*cm^3
+		#end if
+	#loop
+	q = val$(beams$(i; 3))*kN/m
+	L = val$(beams$(i; 4))*m
+	M_Ed = q*L^2/8|kN*m
+	M_Rd = W*f_y/γ_M0|kN*m
+	ratio = M_Ed/M_Rd
+	#if ratio ≤ 1
+		status$ = 'OK'
+	#else
+		status$ = 'Fails'
+		#if failed$ ≠ ''
+			failed$ = failed$ + ', '
+		#end if
+		failed$ = failed$ + beams$(i; 1)
+	#end if
+	report$ = stackT$(report$; [beams$(i; 1); beams$(i; 2); string$(M_Ed); string$(M_Rd); string$(ratio); status$])
+#loop
+#show
+
+"Results
+'<p><i>M</i><sub>Ed</sub> = <i>q</i>·<i>L</i>²/8 and <i>M</i><sub>Rd</sub> = <i>W</i><sub>pl</sub>·<i>f</i><sub>y</sub>/<i>γ</i><sub>M0</sub></p>
+htmltable$(report$; 1)
+#if failed$ ≡ ''
+	'<p class="ok">All beams pass.</p>
+#else
+	'<p class="err">These beams fail: failed$. Choose a larger section.</p>
+#end if

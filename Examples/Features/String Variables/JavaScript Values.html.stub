@@ -1,0 +1,213 @@
+<div class="calcpad-output">
+ <!-- Passing text, tables, numbers, vectors and matrices to a script with js$. -->
+ <h1>JavaScript Values</h1>
+ <p>js$ writes a value as JavaScript. Each script below shows what it received.</p>
+ <style>.js-out {font-family: monospace; background: #f3f5f8; padding: 4pt 8pt; white-space: pre-wrap;}</style>
+ <script>
+  function show(id, value) {
+    document.getElementById(id).textContent = JSON.stringify(value);
+}
+ </script>
+ <p>
+ </p>
+ <h1>Text and tables</h1>
+ <p>js$ supplies its own quotes, and no text can end the string or the script.</p>
+ <div class="js-out" id="out-text">
+ </div>
+ <div class="js-out" id="out-table">
+ </div>
+ <script>
+  show('out-text', "O\u0027Brien \u003C/script\u003E");
+show('out-table', [["a","b"],["c","d"]]);
+ </script>
+ <p>
+ </p>
+ <h1>Numbers, vectors and matrices</h1>
+ <p>The values are in the units shown in the report, without the units.</p>
+ <p>
+  <span class="eq">
+   <var>F</var>
+   = 12.5
+   <i>kN</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <span class="b0">[</span>
+   1; 2.5; 3
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1 2.5 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>M</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1; 2
+   <span class="b0">|</span>
+   3; 4
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <div class="js-out" id="out-number">
+ </div>
+ <div class="js-out" id="out-vector">
+ </div>
+ <div class="js-out" id="out-matrix">
+ </div>
+ <script>
+  show('out-number', 25);
+show('out-vector', [1,2.5,3]);
+show('out-matrix', [[1,2],[3,4]]);
+ </script>
+ <p>
+ </p>
+ <h1>Keeping the units</h1>
+ <p>
+  With a second argument of
+  <q>true</q>
+  , each value is a text with its own unit. Without it, different units in one vector or matrix are an error.
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>cm</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1
+   <i>m</i>
+   2
+   <i>cm</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <div class="js-out" id="out-force">
+ </div>
+ <div class="js-out" id="out-lengths">
+ </div>
+ <script>
+  show('out-force', "12.5kN");
+show('out-lengths', ["1m","2cm"]);
+ </script>
+ <p>
+ </p>
+ <h1>Precision</h1>
+ <p>js$ gives full precision. Use string$ first to round to the Decimals setting.</p>
+ <p>
+  <span class="eq">
+   <var>third</var>
+   =
+   <span class="dvc">
+    1
+    <span class="dvl">
+    </span>
+    3
+   </span>
+   = 0.333
+  </span>
+ </p>
+ <div class="js-out" id="out-full">
+ </div>
+ <div class="js-out" id="out-rounded">
+ </div>
+ <script>
+  show('out-full', 0.3333333333333333);
+show('out-rounded', "0.33");
+ </script>
+ <p>
+ </p>
+ <h1>Undefined and complex values</h1>
+ <p>An undefined value arrives as null. A complex number needs the units argument and arrives as text.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    gap
+   </var>
+   =
+   <span class="b1">[</span>
+   1;
+   <span class="dvc">
+    0
+    <span class="dvl">
+    </span>
+    0
+   </span>
+   ; 3
+   <span class="b1">]</span>
+   =
+   <b class="b0">[</b>
+   1
+   <span class="err">Undefined</span>
+   3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>Z</var>
+   = 3 − 4i = 3 – 4i
+  </span>
+ </p>
+ <div class="js-out" id="out-gap">
+ </div>
+ <div class="js-out" id="out-complex">
+ </div>
+ <script>
+  show('out-gap', [1,null,3]);
+show('out-complex', "3 - 4i");
+ </script>
+ <p>
+ </p>
+ <h1>A number held in a string</h1>
+ <p>val$ puts the number itself into the script.</p>
+ <div class="js-out" id="out-count">
+ </div>
+ <script>show('out-count', 3 + 1);</script>
+ <p>
+ </p>
+ <h1>In an event handler</h1>
+ <p>Inside a tag, the result of js$ is encoded, so it cannot end the attribute.</p>
+ <button onclick="document.getElementById('out-click').textContent = &quot;It\u0027s \u0022done\u0022&quot;">Click me</button>
+ <span id="out-click">
+ </span>
+</div>

@@ -74,6 +74,24 @@ namespace Calcpad.Tests.Highlighter
         }
 
         [Theory]
+        [InlineData("'x rowT$(t$; 1)")]
+        [InlineData("'x join$(t$; t$)")]
+        [InlineData("'x table$(1; 1)")]
+        [InlineData("'x len$(t$)")]
+        [InlineData("'x (split$('a'; ';'))")]
+        public void TableInText_IsReportedAsAtRun(string line) =>
+            Assert.Contains(Lint("t$ = ['a'; 'b']\n" + line), d => d.Code == "CPD-3216");
+
+        [Theory]
+        [InlineData("'Table: htmltable$(t$)")]
+        [InlineData("'x join$(t$; ', ')")]
+        [InlineData("'x join$(rowT$(t$; 1); ', ')")]
+        [InlineData("'x htmltable$(augmentT$(t$; t$))")]
+        [InlineData("'x typeOf$(t$) val$(t$)")]
+        public void TableArgumentInText_IsClean(string line) =>
+            Assert.DoesNotContain(Lint("t$ = ['a'; 'b']\n" + line), d => d.Code == "CPD-3216");
+
+        [Theory]
         [InlineData("t$ = ['a'; 'b']")]
         [InlineData("t$ = table$(2; 2)")]
         [InlineData("t$ = split$('a;b'; ';')")]
@@ -111,7 +129,7 @@ namespace Calcpad.Tests.Highlighter
             foreach (var name in tables)
                 Assert.Equal(CalcpadType.Table, Calcpad.Highlighter.Linter.Constants.FunctionSignatures.GetSignature(name)?.ReturnType);
 
-            foreach (var name in new[] { "join$", "rowToStringArray$", "colToStringArray$", "tableToStringArray$" })
+            foreach (var name in new[] { "join$", "rowToStringArray$", "colToStringArray$", "tableToStringArray$", "htmltable$" })
                 Assert.Equal(CalcpadType.String, Calcpad.Highlighter.Linter.Constants.FunctionSignatures.GetSignature(name)?.ReturnType);
         }
 
@@ -120,7 +138,7 @@ namespace Calcpad.Tests.Highlighter
         {
             var names = SnippetRegistry.GetFunctionNames();
             foreach (var name in new[] { "table$", "split$", "join$", "rowT$", "colT$", "extractRowsT$", "extractColsT$", "subTable$",
-                "transposeT$", "augmentT$", "stackT$", "rowToStringArray$", "colToStringArray$", "tableToStringArray$" })
+                "transposeT$", "augmentT$", "stackT$", "rowToStringArray$", "colToStringArray$", "tableToStringArray$", "htmltable$" })
             {
                 Assert.Contains(name, (IEnumerable<string>)names);
                 Assert.True(StringCalculator.IsFunction(name));
@@ -212,6 +230,8 @@ namespace Calcpad.Tests.Highlighter
         [InlineData("u$ = transposeT$(t$)")]
         [InlineData("x$ = join$(t$; ','; ';')")]
         [InlineData("x$ = tableToStringArray$(t$)")]
+        [InlineData("htmltable$(t$; 1)")]
+        [InlineData("'Table: htmltable$(t$; 1)")]
         [InlineData("x$ = typeOf$(t$)")]
         [InlineData("M = val$(t$)")]
         [InlineData("t$(1; 1) = 'x'")]
@@ -225,13 +245,14 @@ namespace Calcpad.Tests.Highlighter
         [InlineData("s$(1; 2)")]
         [InlineData("x$ = s$(1; 1)")]
         [InlineData("s$(1; 1) = 'x'")]
+        [InlineData("x = s$(2; 3)")]
         [InlineData("#write s$ to a.csv TYPE=T")]
         public void ScalarUsedAsATable_IsReported(string line) =>
             Assert.Contains(Lint("s$ = 'some text'\n" + line), d => d.Code == "CPD-3216" && d.Line == 1);
 
         [Theory]
         [InlineData("x = f$(4)")]
-        [InlineData("x = f$(2; 3)")]
+        [InlineData("x = eval$(f$)(2; 3)")]
         [InlineData("x$ = len$(s$)")]
         [InlineData("#write s$ to a.txt")]
         [InlineData("#write s$ to a.txt TYPE=X")]

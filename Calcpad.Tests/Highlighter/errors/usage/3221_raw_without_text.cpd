@@ -1,0 +1,14 @@
+' CPD-3221: raw$ where no text is inserted
+s$ = 'a'
+
+' In an assignment
+'expect: CPD-3221
+x$ = raw$(s$)
+
+' Inside another call
+'expect: CPD-3221
+'ucase$(raw$(s$))
+
+' In a number
+'expect: CPD-3221
+a = len$(raw$(s$))

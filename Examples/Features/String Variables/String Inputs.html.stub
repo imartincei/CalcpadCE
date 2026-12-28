@@ -1,0 +1,109 @@
+<div class="calcpad-output">
+ <!-- Text inputs, choices, checkboxes and text tables with #UI. Open it in input mode to edit the values. -->
+ <h1>String Inputs</h1>
+ <p>Open this worksheet in input mode to change the values.</p>
+ <p>
+ </p>
+ <h1>Text input</h1>
+ <p>
+  Project:
+  <b>Warehouse</b>
+ </p>
+ <p>Entered text stays text, so markup typed here is shown as written.</p>
+ <p>
+ </p>
+ <h1>Drop-down and radio buttons</h1>
+ <p>
+  <span class="eq">
+   <var>f</var>
+   <sub>y</sub>
+   = 355
+   <i>MPa</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>k</var>
+   =
+   <span class="dvc">
+    1
+    <span class="dvl">
+    </span>
+    8
+   </span>
+   = 0.125
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Checkboxes</h1>
+ <p>
+  On a plain name a checkbox gives 1 or 0. On a string name it gives
+  <q>true</q>
+  or
+  <q>false</q>
+  .
+ </p>
+ <p>
+  <span class="eq">
+   <var>includeWeight</var>
+   = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>g</var>
+   =
+   <var>includeWeight</var>
+   · 0.5
+   <span class="dvc">
+    <i>kN</i>
+    <span class="dvl">
+    </span>
+    <i>m</i>
+   </span>
+   = 1 · 0.5
+   <span class="dvc">
+    <i>kN</i>
+    <span class="dvl">
+    </span>
+    <i>m</i>
+   </span>
+   = 0.5
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+  </span>
+ </p>
+ <p>Note: the self-weight is included when the first box is ticked.</p>
+ <p>
+ </p>
+ <h1>Table of text</h1>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Member</th>
+    <th>Moment, kN·m</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>47.25</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>101.95</td>
+   </tr>
+  </table>
+ </div>
+ <p>
+ </p>
+ <h1>An empty table to fill in</h1>
+ <p>No remarks were entered.</p>
+ <p>
+ </p>
+ <h1>Passing inputs to a script</h1>
+ <p>Use js$ for entered text, so it cannot run as code.</p>
+ <p id="project-out">
+ </p>
+ <script>document.getElementById('project-out').textContent = 'The script received: ' + "Warehouse";</script>
+</div>

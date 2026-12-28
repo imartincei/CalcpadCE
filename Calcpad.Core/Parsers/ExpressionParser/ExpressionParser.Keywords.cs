@@ -399,16 +399,29 @@ namespace Calcpad.Core
 
             try
             {
-                if (StringsActive && HasStringMarker(expr) && (!_isCheck || UsesStrings(expr.ToString())))
+                // A leading quote stays a math condition here, so a note is an error
+                var length = expr[0] is '\'' or '"' ? -1 : TextConditionLength(expr);
+                if (length >= 0)
+                {
+                    var condition = expr[..length].ToString();
+                    if (!_isCheck)
+                        return EvalTextCondition(condition);
+
+                    CheckTextCondition(condition);
+                    return false;
+                }
+                _checkToken = null;
+                if (StringsActive && HasStringMarker(expr))
                 {
                     var text = expr.ToString();
                     if (_isCheck)
                     {
-                        CheckStringCalls(text);
+                        CheckMath(text);
                         return false;
                     }
-                    SubstituteStrings(text, out text);
+                    SubstituteStrings(text, out text, false);
                     _parser.Parse(text);
+                    ThrowIfNoValue(expr);
                 }
                 else
                     _parser.Parse(expr);
@@ -453,9 +466,16 @@ namespace Calcpad.Core
                 {
                     try
                     {
-                        _parser.Parse(expr);
+                        _checkToken = null;
+                        if (StringsActive && HasStringMarker(expr) && _isCheck)
+                        {
+                            CheckMath(expr.ToString());
+                            return;
+                        }
+                        _parser.Parse(SubstituteHeader(expr));
                         if (_calculate)
                         {
+                            ThrowIfNoValue(expr);
                             _parser.Calculate();
                             Settings.Math.Decimals = (int)Math.Round(_parser.Real, MidpointRounding.AwayFromZero);
                         }
@@ -484,8 +504,13 @@ namespace Calcpad.Core
 
         private void AppendHeaderComment(ReadOnlySpan<char> comment)
         {
-            if (!comment.IsEmpty)
-                ParseTokens(GetTokens(comment), true, false);
+            if (comment.IsEmpty)
+                return;
+
+            if (_sb[^1] != ' ')
+                _sb.Append(' ');
+
+            ParseTokens(GetTokens(comment), true, false);
         }
 
         private void AppendHeaderError(ReadOnlySpan<char> s, MathParserException ex, string name = null)
@@ -520,6 +545,7 @@ namespace Calcpad.Core
                         try
                         {
                             _parser.Parse(SubstituteHeader(expression));
+                            ThrowIfNoValue(expression);
                             _parser.Calculate();
                             if (_parser.Real > Loop.MaxCount)
                                 AppendError(s.ToString(), string.Format(Messages.Number_of_iterations_exceeds_the_maximum_0, Loop.MaxCount), _currentLine, "CPD-5905", CalcpadErrorKind.Values);
@@ -599,10 +625,12 @@ namespace Calcpad.Core
                     try
                     {
                         _parser.Parse(SubstituteHeader(startExpr));
+                        ThrowIfNoValue(startExpr);
                         _parser.Calculate();
                         var r1 = _parser.Result;
                         var u1 = _parser.Units;
                         _parser.Parse(SubstituteHeader(endExpr));
+                        ThrowIfNoValue(endExpr);
                         _parser.Calculate();
                         var r2 = _parser.Result;
                         var u2 = _parser.Units;
@@ -642,7 +670,7 @@ namespace Calcpad.Core
                     var varHtml = new HtmlWriter(null, _parser.Phasor).FormatVariable(varName, string.Empty, false);
                     var startHtml = HeaderHtml(startExpr);
                     var endHtml = HeaderHtml(endExpr);
-                    _sb.Append($"<p{HtmlId}><span class=\"cond\">#for</span> <span class=\"eq\">{varHtml} = {startHtml} : {endHtml}</span> ");
+                    _sb.Append($"<p{HtmlId}><span class=\"cond\">#for</span> <span class=\"eq\">{varHtml} = {startHtml} : {endHtml}</span>");
                     AppendHeaderComment(comment);
                     _sb.Append("</p><div class=\"indent\">");
                 }
@@ -676,12 +704,9 @@ namespace Calcpad.Core
                 {
                     try
                     {
-                        var commentStart = FindCommentStart(expression, true);
-                        var condition = commentStart < 0 ? expression : expression[..commentStart];
-                        _parser.Parse(SubstituteHeader(condition));
-                        _parser.Calculate();
+                        var value = EvalWhileCondition(expression, out var commentStart);
                         _condition.SetCondition(Keyword.While - Keyword.If, _currentLine, _parser.Line);
-                        _condition.Check(_parser.Result);
+                        _condition.Check(value);
                         if (_condition.IsSatisfied)
                         {
                             _loops.Push(new WhileLoop(_currentLine, expression.ToString(), _condition.Id) { SourceLine = _parser.Line });
@@ -703,7 +728,7 @@ namespace Calcpad.Core
                     if (_keywordOffset >= 0)
                         _lineOffset = _keywordOffset + kwdLength + (s.Length - kwdLength - s[kwdLength..].TrimStart().Length);
 
-                    ParseTokens(GetTokens(expression), true, false);
+                    ParseTokens(GetTokens(expression, true, true), true, false);
                     _sb.Append("</p><div class=\"indent\">");
                 }
                 catch (MathParserException ex)
@@ -711,6 +736,22 @@ namespace Calcpad.Core
                     AppendHeaderError(s, ex);
                 }
             }
+        }
+
+        private Complex EvalWhileCondition(ReadOnlySpan<char> expression, out int commentStart)
+        {
+            var length = TextConditionLength(expression);
+            if (length >= 0)
+            {
+                commentStart = length < expression.Length ? length : -1;
+                return EvalTextCondition(expression[..length].ToString()) ? 1d : 0d;
+            }
+            commentStart = FindCommentStart(expression, true);
+            var condition = commentStart < 0 ? expression : expression[..commentStart];
+            _parser.Parse(SubstituteHeader(condition));
+            ThrowIfNoValue(condition);
+            _parser.Calculate();
+            return _parser.Result;
         }
 
         private void ParseKeywordLoop(ReadOnlySpan<char> s)
@@ -757,17 +798,10 @@ namespace Calcpad.Core
             else if (loop is WhileLoop whileLoop)
             {
                 var expression = whileLoop.Condition;
-                var commentStart = FindCommentStart(expression, true);
-                if (commentStart < 0)
-                    commentStart = expression.Length;
-
-                var condition = expression.AsSpan(0, commentStart);
-                _parser.Parse(SubstituteHeader(condition));
-                _parser.Calculate();
-                _condition.Check(_parser.Result);
+                _condition.Check(EvalWhileCondition(expression, out var commentStart));
                 if (_condition.IsSatisfied)
                 {
-                    if (commentStart < expression.Length - 1)
+                    if (commentStart >= 0 && commentStart < expression.Length - 1)
                         ParseTokens(GetTokens(expression.AsSpan(commentStart)), false, false);
                 }
                 else

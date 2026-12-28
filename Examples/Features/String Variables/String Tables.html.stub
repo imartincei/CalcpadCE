@@ -1,0 +1,590 @@
+<div class="calcpad-output">
+ <!-- Tables of text: cells, table functions, HTML tables, and conversion to and from numbers. -->
+ <h1>String Tables</h1>
+ <p>
+ </p>
+ <h1>Declaring a table</h1>
+ <p>Semicolons separate the cells of a row, and vertical bars separate the rows, as in a matrix.</p>
+ <p>On a line of its own, a table is shown as a matrix:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">a</span>
+    <span class="td">b</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">c</span>
+    <span class="td">d</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>A short row is filled with empty cells, and a cell can be any string expression:</p>
+ <p>
+  <span class="eq">
+   <var>n</var>
+   = 7
+  </span>
+ </p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">Member 7</span>
+    <span class="td">W14X30</span>
+    <span class="td">ok</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">short row</span>
+    <span class="td">
+    </span>
+    <span class="td">
+    </span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Cells</h1>
+ <p>
+  The cell in row 2, column 1 is
+  <b>c</b>
+  .
+ </p>
+ <p>After a cell is assigned:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">a</span>
+    <span class="td">z</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">c</span>
+    <span class="td">d</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>The cell compares like any other string.</p>
+ <p>
+ </p>
+ <h1>Copies</h1>
+ <p>Changing a copy leaves the original as it was:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">changed</span>
+    <span class="td">z</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">c</span>
+    <span class="td">d</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">a</span>
+    <span class="td">z</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">c</span>
+    <span class="td">d</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Table functions</h1>
+ <p>split$:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">beam</span>
+    <span class="td">5</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">column</span>
+    <span class="td">3</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">brace</span>
+    <span class="td">8</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>join$:</p>
+ <p>beam=5; column=3; brace=8</p>
+ <p>rowT$ and colT$:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">column</span>
+    <span class="td">3</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">beam</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">column</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">brace</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>extractRowsT$ and extractColsT$, in the order given:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">brace</span>
+    <span class="td">8</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">beam</span>
+    <span class="td">5</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">5</span>
+    <span class="td">beam</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">3</span>
+    <span class="td">column</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">8</span>
+    <span class="td">brace</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>subTable$, from row 2 to row 3:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">column</span>
+    <span class="td">3</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">brace</span>
+    <span class="td">8</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>transposeT$:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">beam</span>
+    <span class="td">column</span>
+    <span class="td">brace</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">5</span>
+    <span class="td">3</span>
+    <span class="td">8</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>augmentT$ and stackT$:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">beam</span>
+    <span class="td">5</span>
+    <span class="td">new</span>
+    <span class="td">column</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">column</span>
+    <span class="td">3</span>
+    <span class="td">
+    </span>
+    <span class="td">
+    </span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">brace</span>
+    <span class="td">8</span>
+    <span class="td">
+    </span>
+    <span class="td">
+    </span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">beam</span>
+    <span class="td">5</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">column</span>
+    <span class="td">3</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">brace</span>
+    <span class="td">8</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">new</span>
+    <span class="td">row</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>table$ makes an empty table to fill in:</p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">r1c1</span>
+    <span class="td">r1c2</span>
+    <span class="td">r1c3</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">r2c1</span>
+    <span class="td">r2c2</span>
+    <span class="td">r2c3</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Tables as JSON</h1>
+ <p>rowToStringArray$: ["beam", "5"]</p>
+ <p>colToStringArray$: ["beam", "column", "brace"]</p>
+ <p>tableToStringArray$: [["beam", "5"], ["column", "3"], ["brace", "8"]]</p>
+ <p>
+ </p>
+ <h1>HTML tables</h1>
+ <p>htmltable$ shows a table with borders. The second argument is the number of header rows.</p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Member</th>
+    <th>Section</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>W12x26</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>W14x30</td>
+   </tr>
+  </table>
+ </div>
+ <p>
+  The third argument replaces the default class,
+  <i>bordered</i>
+  , with your own:
+ </p>
+ <style>.striped tr:nth-child(even) {background: #dde8f5;} .striped td, .striped th {padding: 2pt 8pt;}</style>
+ <div>
+  <table class="striped">
+   <tr>
+    <th>Member</th>
+    <th>Section</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>W12x26</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>W14x30</td>
+   </tr>
+  </table>
+ </div>
+ <p>Give both to keep the borders:</p>
+ <div>
+  <table class="bordered striped">
+   <tr>
+    <th>Member</th>
+    <th>Section</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>W12x26</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>W14x30</td>
+   </tr>
+  </table>
+ </div>
+ <p>An HTML table held in a string needs raw$ to be shown as a table:</p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Member</th>
+    <th>Section</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>W12x26</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>W14x30</td>
+   </tr>
+  </table>
+ </div>
+ <p>
+ </p>
+ <h1>Tables and numbers</h1>
+ <p>string$ makes a table from a vector or matrix, and val$ makes a matrix from a table.</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>M</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1; 2.5
+   <span class="b0">|</span>
+   3; 4
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2.5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="matrix">
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">1</span>
+    <span class="td">2.5</span>
+    <span class="td">
+    </span>
+   </span>
+   <span class="tr">
+    <span class="td">
+    </span>
+    <span class="td">3</span>
+    <span class="td">4</span>
+    <span class="td">
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>K</var>
+   </b>
+   = 2 ·
+   <span class="b0">[</span>
+   1; 2.5
+   <span class="b0">|</span>
+   3; 4
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">8</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>With units:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    L
+   </var>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 20
+   <i>cm</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1
+   <i>m</i>
+   20
+   <i>cm</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+</div>

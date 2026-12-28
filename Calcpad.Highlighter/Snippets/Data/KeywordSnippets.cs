@@ -429,6 +429,13 @@ namespace Calcpad.Highlighter.Snippets.Data
             },
             new SnippetItem
             {
+                Insert = "#UI t$ = ['a'; 'b' | 'c'; 'd']",
+                Description = "Editable grid for a table of text.",
+                Category = "UI Inputs",
+                KeywordType = "Keyword"
+            },
+            new SnippetItem
+            {
                 Insert = "#UI {\"forceUnits\": false} q = 3kN/m",
                 Description = "Put the unit in the input box, so the whole value - number and unit - is editable.",
                 Category = "UI Inputs",
@@ -459,6 +466,13 @@ namespace Calcpad.Highlighter.Snippets.Data
             {
                 Insert = "#UI {\"type\": \"checkbox\"} b = 1",
                 Description = "Checkbox toggling the value between 1 and 0.",
+                Category = "UI Inputs",
+                KeywordType = "Keyword"
+            },
+            new SnippetItem
+            {
+                Insert = "#UI {\"type\": \"checkbox\"} f$ = 'true'",
+                Description = "Checkbox toggling a string between 'true' and 'false'.",
                 Category = "UI Inputs",
                 KeywordType = "Keyword"
             },

@@ -16,8 +16,8 @@ namespace Calcpad.Core
         // Check pass: names assigned both a string and a table, whose kind then depends on the branch
         private readonly HashSet<string> _mixedKinds = new(StringComparer.Ordinal);
         private readonly MacroCallsTracker _macroCalls = new();
-        // Check pass: a declared string is assigned a number, so the run reads other names
-        private bool _stringTargetIsNumeric;
+
+        private const char CommentMark = '\u0001';
 
         private bool StringsActive => _macroCalls.Mode != MacroCallMode.Off;
 
@@ -69,7 +69,8 @@ namespace Calcpad.Core
             _tableNames.Clear();
             _mixedKinds.Clear();
             _macroCalls.Reset(Settings.MacroCalls);
-            _stringTargetIsNumeric = false;
+            _evalNames.Clear();
+            _isAnyNameCreated = _isTypeQuery = false;
         }
 
         // Mirrors MacroParser, which reads every #settings line, taken or not
@@ -148,27 +149,113 @@ namespace Calcpad.Core
         private string SubstituteHeader(ReadOnlySpan<char> header)
         {
             var text = header.ToString();
-            return HeaderUsesStrings(text) && SubstituteStrings(text, out var result) ? result : text;
+            return StringsActive && HasStringMarker(text) && SubstituteStrings(text, out var result, false) ? result : text;
+        }
+
+        // A function definition has no value, so the last result would be taken
+        private void ThrowIfNoValue(ReadOnlySpan<char> source)
+        {
+            if (StringsActive && HasStringMarker(source) && _parser.IsFunctionDefinition)
+                throw Exceptions.InvalidFunctionDefinition();
+        }
+
+        private void CheckMath(string text)
+        {
+            _isDynamicEval = _isUncheckable = false;
+            _checkToken = null;
+            NoteEvalNames(text);
+            SubstituteStrings(text, out var result, false);
+            ParseChecked(result);
         }
 
         // Check pass and display: a header that uses strings is shown as written
         private string HeaderHtml(ReadOnlySpan<char> header)
         {
             var text = header.ToString();
-            if (HeaderUsesStrings(text) && (!_isCheck || UsesStrings(text) || FindUndeclaredString(text) is not null))
+            if (StringsActive && HasStringMarker(text) && _isCheck)
             {
-                if (_isCheck)
-                {
-                    if (FindUndeclaredString(text) is string undeclared)
-                        throw Exceptions.UndefinedMacro(undeclared);
-
-                    CheckStringCalls(text);
-                }
-
-                return HttpUtility.HtmlEncode(text);
+                CheckMath(text);
+                return string.Empty;
             }
+            if (HeaderUsesStrings(text))
+                return HttpUtility.HtmlEncode(text);
+
             _parser.Parse(text);
             return _parser.ToHtml();
+        }
+
+        private int TextConditionLength(ReadOnlySpan<char> s) =>
+            StringsActive ? StringSyntax.ReadTextCondition(s, IsDeclaredString, _tableNames.Contains) : -1;
+
+        // False for '' and 'false' in any case
+        private bool EvalTextCondition(string condition)
+        {
+            var text = EvalText(condition);
+            return text.Length > 0 && !text.Equals("false", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void CheckTextCondition(string condition)
+        {
+            CheckStringCalls(condition);
+            CheckText(condition);
+        }
+
+        /// <summary>Turns strings in an expression into math. Text pasted by eval$ is not read again.</summary>
+        /// <param name="allLiterals">False for a whole line, where some quotes start comments.</param>
+        /// <returns>False when the text has nothing to replace.</returns>
+        private bool SubstituteStrings(string text, out string result, bool allLiterals = true, bool isCondition = true)
+        {
+            result = text;
+            // An undefined name is reported before what is done with the others
+            if (FindUndeclaredString(text) is string undeclared)
+                throw Exceptions.UndefinedMacro(undeclared);
+
+            if (StringSyntax.TryReadAssignmentTarget(text, out var target, out _))
+                throw Exceptions.StringNameNeedsStringValue(target);
+
+            var comments = new List<string>();
+            var rewritten = Rewrite(allLiterals ? text : MaskComments(text, comments, isCondition));
+            for (var i = 0; i < comments.Count; ++i)
+                rewritten = rewritten.Replace($"{CommentMark}{i}{CommentMark}", comments[i]);
+
+            if (string.Equals(rewritten, text, StringComparison.Ordinal))
+                return false;
+
+            result = rewritten;
+            return true;
+        }
+
+        // Quotes that are not literals are left to the math parser as written
+        private static string MaskComments(string text, List<string> comments, bool isCondition)
+        {
+            if (text.AsSpan().IndexOfAny('\'', '"') < 0)
+                return text;
+
+            var literals = StringSyntax.FindLiterals(text, isCondition: isCondition);
+            var sb = new StringBuilder(text.Length);
+            var l = 0;
+            for (var i = 0; i < text.Length; ++i)
+            {
+                if (l < literals.Count && literals[l].Start == i)
+                {
+                    var end = literals[l++].End;
+                    sb.Append(text, i, end - i);
+                    i = end - 1;
+                }
+                else if (text[i] is '\'' or '"')
+                {
+                    var end = StringSyntax.LiteralEnd(text, i);
+                    if (end < 0)
+                        end = text.Length;
+
+                    sb.Append(CommentMark).Append(comments.Count).Append(CommentMark);
+                    comments.Add(text[i..end]);
+                    i = end - 1;
+                }
+                else
+                    sb.Append(text[i]);
+            }
+            return sb.ToString();
         }
 
         // The first quote that is not a string literal, or -1
@@ -177,7 +264,7 @@ namespace Calcpad.Core
             if (!StringsActive)
                 return anyQuote ? s.IndexOfAny('\'', '"') : s.IndexOf('\'');
 
-            var literals = StringSyntax.FindLiterals(s);
+            var literals = StringSyntax.FindLiterals(s, isCondition: true);
             var l = 0;
             for (var i = 0; i < s.Length; ++i)
             {
@@ -194,6 +281,7 @@ namespace Calcpad.Core
 
         private bool ParseStringAssignment(ReadOnlySpan<char> s, int lineOffset)
         {
+            _checkToken = null;
             string name, indexArgs = null;
             int rhsStart;
             if (StringSyntax.TryReadAssignmentTarget(s, out name, out rhsStart))
@@ -202,6 +290,9 @@ namespace Calcpad.Core
                     return ParseNumericToStringName(s, lineOffset, name);
             }
             else if (!StringSyntax.TryReadElementTarget(s, out name, out indexArgs, out rhsStart) || !_declaredStrings.Contains(name))
+                return ParseMissingDollar(s, lineOffset);
+            // s$(x) = on a string is math, so it is left to the math path
+            else if (!_tableNames.Contains(name) && !_mixedKinds.Contains(name) && SplitArguments(indexArgs).Count != 2)
                 return false;
 
             _condition.SetCondition(-1);
@@ -228,9 +319,19 @@ namespace Calcpad.Core
                     if (unterminated)
                         throw Exceptions.UnterminatedStringLiteral();
 
+                    _lineOffset = lineOffset;
+                    _checkToken = new Token(s.ToString(), TokenTypes.Expression) { Start = 0 };
                     CheckStringCalls(rhs);
                     if (isElement)
+                    {
                         CheckStringCalls(indexArgs);
+                        if (!_tableNames.Contains(name) && !_mixedKinds.Contains(name))
+                            throw Exceptions.NotATable(name, true);
+
+                        foreach (var index in SplitArguments(indexArgs))
+                            CheckNumber(index);
+                    }
+                    CheckText(rhs);
                 }
                 else if (!IsEnabled())
                     return true;
@@ -253,16 +354,35 @@ namespace Calcpad.Core
             catch (MathParserException ex)
             {
                 _parser.ResetStack();
-                var (start, stop) = lineOffset < 0 ? (-1, -1) : ErrorColumns(lineOffset, s, -1, -1);
+                // Points at the name, as the linter's own check does
+                var (from, to) = ex.Code == "CPD-3216" && ex.Name is not null ? FindName(s.ToString(), ex.Name) : (-1, -1);
+                var (start, stop) = lineOffset < 0 ? (-1, -1) : ErrorColumns(lineOffset, s, from, to);
                 AppendError(s.ToString(), ex, _currentLine, start, stop);
             }
+            return true;
+        }
+
+        // x = 'text' is an error that points at the name
+        private bool ParseMissingDollar(ReadOnlySpan<char> s, int lineOffset)
+        {
+            if (!_isCheck && !IsEnabled() || !StringSyntax.TryReadMissingDollar(s, out var from, out var to))
+                return false;
+
+            _condition.SetCondition(-1);
+            _parser.ResetStack();
+            var name = s[from..to].ToString();
+            if (_isCheck)
+                _checkDefined.Add(name);
+
+            var (start, stop) = lineOffset < 0 ? (-1, -1) : (lineOffset + from, lineOffset + to);
+            AppendError(s.ToString(), Exceptions.StringNameNeedsDollar(name), _currentLine, start, stop);
             return true;
         }
 
         // A $ name given a value that is not a string: the error, or false when nothing runs
         private bool ParseNumericToStringName(ReadOnlySpan<char> s, int lineOffset, string name)
         {
-            if (_declaredStrings.Contains(name) || !_isCheck && !(_calculate && IsEnabled()))
+            if (!_isCheck && !(_calculate && IsEnabled()))
                 return false;
 
             _condition.SetCondition(-1);
@@ -289,18 +409,12 @@ namespace Calcpad.Core
                 Trace.PendingTarget = name;
                 Trace.Assign(name, isTable ? TraceValueKind.Table : TraceValueKind.String, _parser.Line);
             }
-            if (isTable && _isVisible && _isVal != -1 && _htmlLines < MaxHtmlLines)
-            {
-                ++_htmlLines;
-                var id = _isVal != 1 ? HtmlId : string.Empty;
-                _sb.AppendLine($"<p{id}>{HttpUtility.HtmlEncode(name)} = {table.ToHtml()}</p>");
-            }
         }
 
         private void AssignElement(string name, string indexArgs, string rhs)
         {
             if (!_tables.TryGetValue(name, out var table))
-                throw Exceptions.NotATable(name);
+                throw Exceptions.NotATable(name, true);
 
             var (row, col) = ReadIndexes(indexArgs);
             table.SetCell(name, row, col, EvalText(rhs));
@@ -346,7 +460,7 @@ namespace Calcpad.Core
             var name = t.Substring(i, k - i);
             if (StringCalculator.IsFunction(name))
             {
-                if (k >= t.Length || t[k] != '(')
+                if (name == StringCalculator.Eval || k >= t.Length || t[k] != '(')
                     return false;
 
                 var close = StringSyntax.FindClose(t, k);
@@ -372,48 +486,30 @@ namespace Calcpad.Core
             return true;
         }
 
-        /// <summary>
-        /// Replaces string function calls, string comparisons and declared names in an expression.
-        /// </summary>
-        /// <returns>False when the text has nothing to replace.</returns>
-        private bool SubstituteStrings(string text, out string result)
+        // operand ('+' operand)*
+        private bool TryReadChain(string t, int start, out List<Operand> chain)
         {
-            result = text;
-            var sb = new StringBuilder(text.Length + 16);
-            var changed = false;
-            for (var i = 0; i < text.Length;)
+            chain = [];
+            var pos = start;
+            while (pos < t.Length && TryReadOperand(t, pos, out var operand))
             {
-                var c = text[i];
-                var start = i;
-                var next = i;
-                if (c == '\'' || c == '"')
-                {
-                }
-                else if (!StringSyntax.IsNameChar(c))
-                {
-                    sb.Append(c);
-                    ++i;
-                    continue;
-                }
-                else if (!StringSyntax.TryReadName(text, i, out start, out next))
-                {
-                    sb.Append(text, i, next - i);
-                    i = next;
-                    continue;
-                }
-                else
-                    sb.Append(text, i, start - i);
+                chain.Add(operand);
+                var p = SkipSpaces(t, operand.End);
+                if (p >= t.Length || t[p] != '+')
+                    break;
 
-                if (!TryReadChain(text, start, out var chain))
-                    throw Exceptions.UndefinedMacro(text.Substring(start, next - start));
-
-                changed = true;
-                i = AppendChain(sb, text, chain);
+                pos = SkipSpaces(t, p + 1);
             }
-            if (changed)
-                result = sb.ToString();
+            return chain.Count > 0;
+        }
 
-            return changed;
+        private static string Join(List<Operand> chain)
+        {
+            var sb = new StringBuilder();
+            foreach (var o in chain)
+                sb.Append(o.Value);
+
+            return sb.ToString();
         }
 
         /// <summary>The text of a token that is only declared names, string function calls and literals joined by +.</summary>
@@ -421,94 +517,63 @@ namespace Calcpad.Core
         {
             text = null;
             var t = token.Trim();
-            if (t.Length == 0 || !StringSyntax.IsNameChar(t[0]) ||
-                !TryReadChain(t, 0, out var chain) || chain[^1].End != t.Length || !HasString(chain))
+            if (!IsWholeString(t) || !TryReadChain(t, 0, out var chain) || chain[^1].End != t.Length)
                 return false;
 
             text = Join(chain);
             return true;
         }
 
-        /// <summary>Declared names and string function calls in text, inserted as written. Anything else stays.</summary>
-        private string ExpandStringsInText(string text)
+        // The shape TryGetWholeString reads, without its values
+        private bool IsWholeString(string token)
         {
-            if (text.IndexOf('$') < 0)
-                return text;
-
-            var sb = new StringBuilder(text.Length + 16);
-            var changed = false;
-            for (var i = 0; i < text.Length;)
+            var hasText = false;
+            foreach (var part in StringSyntax.SplitTopLevel(token, '+'))
             {
-                if (!StringSyntax.IsNameChar(text[i]))
-                {
-                    sb.Append(text[i++]);
-                    continue;
-                }
-                if (!StringSyntax.TryReadName(text, i, out var start, out var k))
-                {
-                    sb.Append(text, i, k - i);
-                    i = k;
-                    continue;
-                }
-                sb.Append(text, i, start - i);
-                var name = text.Substring(start, k - start);
-                int close;
-                if (StringCalculator.IsFunction(name) && k < text.Length && text[k] == '(' && (close = StringSyntax.FindClose(text, k)) >= 0)
-                {
-                    sb.Append(EvalCall(name, text.Substring(k + 1, close - k - 1)));
-                    changed = true;
-                    i = close + 1;
-                }
-                else if (_tableNames.Contains(name))
-                {
-                    if (k >= text.Length || text[k] != '(' || (close = StringSyntax.FindClose(text, k)) < 0)
-                        throw Exceptions.TableUsedAsString(name);
+                var t = part.Trim();
+                if (t.Length == 0)
+                    return false;
 
-                    sb.Append(ReadElement(name, text.Substring(k + 1, close - k - 1)));
-                    changed = true;
-                    i = close + 1;
-                }
-                else if (_strings.TryGetValue(name, out var value))
+                if (t[0] is '\'' or '"')
                 {
-                    sb.Append(value);
-                    changed = true;
-                    i = k;
+                    if (StringSyntax.LiteralEnd(t, 0) != t.Length)
+                        return false;
+
+                    hasText = true;
                 }
+                else if (!TryReadCall(t, out var name, out var args) || name == StringCalculator.Eval ||
+                    (StringCalculator.IsFunction(name) ? args is null : !_declaredStrings.Contains(name)))
+                    return false;
                 else
-                {
-                    sb.Append(name);
-                    i = k;
-                }
+                    hasText |= !StringCalculator.ReturnsNumeric(name);
             }
-            return changed ? sb.ToString() : text;
-        }
-
-        private string ExpandText(string text)
-        {
-            if (!StringsActive || !_calculate || _isCheck || text.IndexOf('$') < 0)
-                return text;
-
-            try
-            {
-                return ExpandStringsInText(text);
-            }
-            catch (MathParserException ex)
-            {
-                _parser.ResetStack();
-                RecordError(_currentLine, ex.Message, Debug, ex.Code, ex.Kind);
-                return $"<span class=\"err\"{Id(_currentLine)}>{FormatError(HttpUtility.HtmlEncode(text.Trim()), ex.Message, _currentLine)}</span>";
-            }
+            // As in a run, the first part must be a name
+            return hasText && StringSyntax.IsNameChar(token.Trim()[0]);
         }
 
         private string EvalCall(string name, string argsText)
         {
             var args = argsText.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(argsText, ';');
+            ThrowIfRaw(name, argsText);
+
             CheckArity(name, args.Count);
             if (StringCalculator.ReturnsTable(name))
                 throw Exceptions.TableUsedAsString($"{name}({argsText})");
 
             switch (name)
             {
+                case StringCalculator.Js:
+                {
+                    var withUnits = args.Count == 2 && IsTrue(EvalText(args[1]));
+                    if (TryEvalTable(args[0], out var jsTable))
+                        return ToJs(jsTable);
+
+                    if (IsText(args[0]))
+                        return ToJs(EvalText(args[0]));
+
+                    EvalNumeric(args[0]);
+                    return EscapeDollar(_parser.ResultAsJson(withUnits));
+                }
                 case "join$":
                     return EvalTable(args[0]).Join(args.Count > 1 ? EvalText(args[1]) : string.Empty, args.Count > 2 ? EvalText(args[2]) : string.Empty);
                 case "rowToStringArray$":
@@ -517,12 +582,21 @@ namespace Calcpad.Core
                     return EvalTable(args[0]).ColToJson(name, EvalIndex(args[1]));
                 case "tableToStringArray$":
                     return EvalTable(args[0]).ToJson();
+                case "htmltable$":
+                    {
+                    var headerRows = args.Count > 1 ? EvalIndex(args[1]) : 0;
+                    if (args.Count < 3)
+                        return EvalTable(args[0]).ToHtmlTable(headerRows);
+
+                    ThrowIfNotAClass(args[2]);
+                    return EvalTable(args[0]).ToHtmlTable(headerRows, EvalText(args[2]));
+                }
                 case "val$" when TryEvalTable(args[0], out var valTable):
                     return valTable.ToMatrixLiteral(args.Count == 2 && IsTrue(EvalText(args[1])));
                 case "string$":
                 {
                     var withUnits = args.Count == 2 && IsTrue(EvalText(args[1]));
-                    if (IsStringTyped(args[0]))
+                    if (IsText(args[0]))
                         return EvalText(args[0]);
 
                     EvalNumeric(args[0]);
@@ -550,6 +624,13 @@ namespace Calcpad.Core
             }
         }
 
+        private void ThrowIfNotAClass(string arg)
+        {
+            var t = arg.Trim();
+            if (!IsText(t) || IsTableShape(t) && !IsMixedKind(Unwrap(t)))
+                throw Exceptions.ClassNeedsText();
+        }
+
         private static void CheckArity(string name, int count)
         {
             if (StringCalculator.TryGetArity(name, out var min, out var max) && (count < min || count > max))
@@ -564,7 +645,7 @@ namespace Calcpad.Core
             if (TryEvalTable(t, out _))
                 return "table";
 
-            if (IsStringTyped(t))
+            if (IsText(t))
                 return "string";
 
             try
@@ -649,7 +730,7 @@ namespace Calcpad.Core
                 return false;
 
             var args = inner.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(inner, ';');
-            if (args.Count is < 1 or > 2 || IsStringTyped(args[0]))
+            if (args.Count is < 1 or > 2 || IsText(args[0]))
                 return false;
 
             EvalNumeric(args[0]);
@@ -711,28 +792,16 @@ namespace Calcpad.Core
             }
         }
 
-        // A literal, declared name or string-returning call as any part of a concatenation
-        private bool IsStringTyped(string arg)
-        {
-            foreach (var part in StringSyntax.SplitTopLevel(arg, '+'))
-            {
-                var t = part.Trim();
-                if (t.Length > 0 && (t[0] == '\'' || t[0] == '"' || TryReadOperand(t, 0, out var o) && o.End == t.Length && o.IsString))
-                    return true;
-            }
-            return false;
-        }
-
         // A string operand gives its text; anything else is calculated
         private string EvalText(string arg)
         {
-            if (!StringSyntax.IsStringExpression(arg, 0, IsDeclaredString))
+            if (!IsText(arg))
             {
                 EvalNumeric(arg);
                 return _parser.ResultAsVal;
             }
             var sb = new StringBuilder();
-            foreach (var part in StringSyntax.SplitTopLevel(arg, '+'))
+            foreach (var part in StringSyntax.SplitTopLevel(Unwrap(arg), '+'))
             {
                 var t = part.Trim();
                 if (t.Length == 0)
@@ -740,6 +809,8 @@ namespace Calcpad.Core
 
                 if (TryReadOperand(t, 0, out var operand) && operand.End == t.Length)
                     sb.Append(operand.Value);
+                else if (t[0] == '(' && StringSyntax.FindClose(t, 0) == t.Length - 1 && IsText(t))
+                    sb.Append(EvalText(t));
                 else
                 {
                     EvalNumeric(t);
@@ -766,107 +837,5 @@ namespace Calcpad.Core
             return i;
         }
 
-        // Check pass: argument counts of built-in calls and unterminated literals
-        private static void CheckStringCalls(string t)
-        {
-            for (var i = 0; i < t.Length;)
-            {
-                var c = t[i];
-                if (c == '\'' || c == '"')
-                {
-                    var end = StringSyntax.LiteralEnd(t, i);
-                    if (end < 0)
-                        throw Exceptions.UnterminatedStringLiteral();
-
-                    i = end;
-                }
-                else if (StringSyntax.IsNameChar(c))
-                {
-                    var isName = StringSyntax.TryReadName(t, i, out var start, out var next);
-                    var name = isName ? t.Substring(start, next - start) : null;
-                    var close = -1;
-                    if (isName && StringCalculator.IsFunction(name) && next < t.Length && t[next] == '(')
-                        close = StringSyntax.FindClose(t, next);
-
-                    if (close < 0)
-                    {
-                        i = next;
-                        continue;
-                    }
-                    var inner = t.Substring(next + 1, close - next - 1);
-                    CheckArity(name, inner.AsSpan().IsWhiteSpace() ? 0 : StringSyntax.SplitTopLevel(inner, ';').Count);
-                    CheckStringCalls(inner);
-                    i = close + 1;
-                }
-                else
-                    ++i;
-            }
-        }
-
-        // Check pass: an expression token that uses strings cannot be parsed without values
-        // Returns a stub definition for the math parser when the token defines a function, otherwise null
-        private string CheckStringToken(string text)
-        {
-            CheckStringCalls(text);
-            if (StringSyntax.TryReadAssignmentTarget(text, out var target, out _))
-            {
-                if (_declaredStrings.Contains(target))
-                    _stringTargetIsNumeric = true;
-
-                return null;
-            }
-            var eq = IndexOfTopLevelAssignment(text);
-            if (eq < 1)
-                return null;
-
-            var lhs = text.AsSpan(0, eq).Trim();
-            if (IsPlainName(lhs))
-                _checkDefined.Add(lhs.ToString());
-            else if (lhs.EndsWith(")") && lhs.IndexOf('(') > 0 && IsPlainName(lhs[..lhs.IndexOf('(')]) && !HasStringMarker(lhs))
-                return lhs.ToString() + " = 0";
-
-            return null;
-        }
-
-        private static bool IsPlainName(ReadOnlySpan<char> s)
-        {
-            if (s.IsEmpty || !StringSyntax.IsNameStart(s[0]))
-                return false;
-
-            foreach (var c in s)
-                if (!StringSyntax.IsNameChar(c))
-                    return false;
-
-            return true;
-        }
-
-        private static int IndexOfTopLevelAssignment(string t)
-        {
-            var depth = 0;
-            for (var i = 0; i < t.Length; ++i)
-            {
-                var c = t[i];
-                if (c == '\'' || c == '"')
-                {
-                    var end = StringSyntax.LiteralEnd(t, i);
-                    if (end < 0)
-                        return -1;
-
-                    i = end - 1;
-                }
-                else if (c is '(' or '[' or '{')
-                    ++depth;
-                else if (c is ')' or ']' or '}')
-                    --depth;
-                else if (c == '=' && depth == 0)
-                {
-                    if (i + 1 < t.Length && t[i + 1] == '=')
-                        ++i;
-                    else if (i == 0 || t[i - 1] is not ('!' or '<' or '>'))
-                        return i;
-                }
-            }
-            return -1;
-        }
     }
 }

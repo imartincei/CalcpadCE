@@ -108,7 +108,9 @@ namespace Calcpad.Highlighter.Tokenizer
                     return;
             }
 
-            var found = StringSyntax.FindLiterals(span[skip..], _definedMacros.Contains);
+            var found = StringSyntax.FindLiterals(span[skip..], _definedMacros.Contains, skip > 0);
+            if (skip > 0)
+                AddTextCondition(span[skip..], found);
             for (var i = 0; i < found.Count; ++i)
                 found[i] = (found[i].Start + skip, found[i].End + skip);
 
@@ -122,6 +124,26 @@ namespace Calcpad.Highlighter.Tokenizer
                 var e = Math.Min(end - prefix.Length, limit);
                 if (e > s)
                     _literals.Add((s, e));
+            }
+        }
+
+        // A wholly text condition has literals that would otherwise read as comments
+        private void AddTextCondition(ReadOnlySpan<char> s, List<(int Start, int End)> found)
+        {
+            var length = StringSyntax.ReadTextCondition(s, IsDeclaredString, _ => true);
+            if (length < 0)
+                return;
+
+            found.RemoveAll(f => f.Start < length);
+            var at = 0;
+            for (var i = 0; i < length; ++i)
+            {
+                if (s[i] is not ('\'' or '"'))
+                    continue;
+
+                var end = StringSyntax.LiteralEnd(s, i);
+                found.Insert(at++, (i, end));
+                i = end - 1;
             }
         }
 

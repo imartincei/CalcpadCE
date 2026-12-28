@@ -1,0 +1,18 @@
+' CPD-3220: a text eval$ cannot run, or eval$ in text
+q$ = 'x'
+
+' An empty text
+'expect: CPD-3220
+a = eval$('')
+
+' A # keyword
+'expect: CPD-3220
+b = eval$('#val')
+
+' Not a text
+'expect: CPD-3220
+c = eval$(5)
+
+' In a text line
+'expect: CPD-3220
+'Value: eval$(q$)

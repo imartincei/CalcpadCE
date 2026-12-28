@@ -66,7 +66,6 @@ namespace Calcpad.Core
             _loopErrors.Clear();
             _recursiveFunctions.Clear();
             _functionBodies.Clear();
-            _stringTargetIsNumeric = false;
             if (_isCheck)
             {
                 _parser.ReadNames = [];
@@ -112,7 +111,8 @@ namespace Calcpad.Core
         // Function bodies resolve names when first called, and loop bodies see later lines on the next pass,
         // so those reads are judged then, or at the end of the outermost loop or of the document.
         /// <param name="nameColumn">Column of the parsed expression's start, to point at each name, or -1.</param>
-        private void TakeReadNames(int line, int sourceLine, int start = -1, int end = -1, bool isFunction = false, int nameColumn = -1)
+        private void TakeReadNames(int line, int sourceLine, int start = -1, int end = -1, bool isFunction = false, int nameColumn = -1,
+            Token source = null)
         {
             var calls = _parser?.FunctionCalls;
             var function = isFunction ? _parser.DefinedFunctionName : null;
@@ -121,9 +121,17 @@ namespace Calcpad.Core
             {
                 foreach (var (name, at) in names)
                 {
-                    var read = nameColumn >= 0 && at >= 0
-                        ? new ReadName(name, line, sourceLine, nameColumn + at, nameColumn + at + name.Length)
-                        : new ReadName(name, line, sourceLine, start, end);
+                    ReadName read;
+                    if (nameColumn >= 0 && at >= 0)
+                        read = new(name, line, sourceLine, nameColumn + at, nameColumn + at + name.Length);
+                    // The parsed text was rewritten, so the name is found in the written one
+                    else if (source is not null && FindName(source.Value, name) is var (from, to) && from >= 0)
+                    {
+                        var (a, b) = ErrorColumns(source, from, to);
+                        read = new(name, line, sourceLine, a, b);
+                    }
+                    else
+                        read = new(name, line, sourceLine, start, end);
                     if (bodyReads is not null)
                     {
                         read.IsFunctionBody = true;
@@ -181,7 +189,7 @@ namespace Calcpad.Core
             // A later line of the loop may define it for the next pass
             foreach (var (read, ex) in _loopErrors)
             {
-                var defined = ex.Code == "CPD-3305" ? IsFunctionKnown(read.Name) : IsCheckDefined(read.Name);
+                var defined = ex.Code == "CPD-3305" ? IsFunctionKnown(read.Name) || IsEvalName(read.Name) : IsCheckDefined(read.Name);
                 if (!defined)
                     RecordError(read.Line, ex.Message, true, ex.Code, ex.Kind, read.SourceLine, read.Start, read.End);
             }
@@ -206,7 +214,7 @@ namespace Calcpad.Core
                 _recursiveFunctions.Remove(name);
         }
 
-        private bool IsCheckDefined(string name) => _checkDefined.Contains(name) || _parser.IsDefinedName(name);
+        private bool IsCheckDefined(string name) => _checkDefined.Contains(name) || _parser.IsDefinedName(name) || IsEvalName(name);
 
         // Names read before anything defines them, or that nothing defines at all
         private void ReportUndefinedNames()
@@ -214,9 +222,6 @@ namespace Calcpad.Core
             ResolveLoopReads();
             foreach (var read in _readNames)
             {
-                if (_stringTargetIsNumeric)
-                    break;
-
                 if (read.Defined ?? IsCheckDefined(read.Name))
                     continue;
 

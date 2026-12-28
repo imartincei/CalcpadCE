@@ -310,7 +310,6 @@ namespace Calcpad.Highlighter.ContentResolution
                 var rhs = line.AsSpan(body + uiRhs);
                 var end = StringSyntax.ReadStringExpression(rhs, 0, names.ContainsKey, out _, out _);
                 definition = rhs[..end].Trim().ToString();
-                type = CalcpadType.String;
                 return true;
             }
             return false;
@@ -506,7 +505,39 @@ namespace Calcpad.Highlighter.ContentResolution
                 usages.Add((token.Text, token.Line, token.Column));
             }
 
+            for (var i = 0; i < lines.Count; i++)
+                AddStringArgumentUsages(lines[i], i, usages);
+
             return (assignments, usages);
+        }
+
+        // HTML and Markdown lines give no tokens, but a string function there reads variables
+        private static void AddStringArgumentUsages(string line, int row, List<(string, int, int)> usages)
+        {
+            for (var open = line.IndexOf("$(", StringComparison.Ordinal); open >= 0;
+                open = line.IndexOf("$(", open + 1, StringComparison.Ordinal))
+            {
+                var start = StringSyntax.NameStart(line, open);
+                var close = start < 0 || !StringCalculator.IsFunction(line[start..(open + 1)]) ? -1 : StringSyntax.FindClose(line, open + 1);
+                for (var i = open + 2; i < close;)
+                {
+                    if (line[i] is '\'' or '"' && StringSyntax.LiteralEnd(line, i) is var end && end > i)
+                    {
+                        i = end;
+                        continue;
+                    }
+                    if (!StringSyntax.IsNameChar(line[i]))
+                    {
+                        ++i;
+                        continue;
+                    }
+                    var from = i;
+                    while (i < close && StringSyntax.IsNameChar(line[i]))
+                        ++i;
+
+                    usages.Add((line[from..i], row, from));
+                }
+            }
         }
 
         /// <summary>

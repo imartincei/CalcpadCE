@@ -150,6 +150,44 @@ A macro can also switch mode itself: a multi-line macro containing `#html` switc
 This works in the output, but is not recommended unless the entire HTML/Markdown block is contained in the macro.
 The editor colours HTML and Markdown from the directives written in the file before macros are expanded, so declaring `#html` in a macro and `#end html` in code after the macro is called breaks syntax highlighting.
 
+## Using a JavaScript library
+
+A library that you include runs as written.
+[`js$`, `raw$`, and encoding](new-string-variables.md#html-javascript-and-encoding) apply only to text that comes from strings.
+
+A library can have names or regular expressions that end with `$`, such as `foo$` or `/abc$/`, and minified libraries often do.
+Once the worksheet has a macro or a string, these are read as macro calls or string names, which fails with `CPD-3303` or replaces a name that matches.
+Turn [`macroCalls`](new-settings.md) off around the library, in the included file, here `lib.cpd`:
+
+```text
+#settings {"macroCalls": "off"}
+#html
+<script>
+function greet(name, count) {
+    const el$ = document.getElementById('greeting');
+    el$.textContent = 'Hello ' + name + ', ' + count;
+}
+</script>
+#end html
+#end settings
+```
+
+The worksheet then needs only the `#include`.
+`off` also stops `js$`, `val$`, and every other string call until `#end settings`, so pass values to the library in a separate block after it:
+
+```text
+#include lib.cpd
+name$ = 'O''Brien'
+count$ = '3'
+#html
+<p id="greeting"></p>
+<script>greet(js$(name$), val$(count$));</script>
+#end html
+```
+
+A `#def` that holds the library does not suit one with `$` names.
+Its body is read where it is called, and with `off` there the call is not expanded either.
+
 ## Editor support
 
 - HTML and Markdown content is coloured with the editor's HTML and Markdown grammars, and the linter ignores it.

@@ -22,6 +22,8 @@ namespace Calcpad.Tests.Highlighter
             "CPD-2200", // Fallback for an uncoded MacroParser exception
             "CPD-3208", "CPD-3209", // chr$ and parsejson$ arguments are only evaluated in a run
             "CPD-3214", "CPD-3215", // table indexes and cells are only known in a run
+            "CPD-3222", // js$ needs the computed values
+            "CPD-3223", // a tag name needs the string values of a run
             "CPD-5101", "CPD-5103", "CPD-5104", "CPD-5105", "CPD-5106", "CPD-5107",
             "CPD-5111", "CPD-5117", "CPD-5118",
             "CPD-5301", "CPD-5302", "CPD-5303", "CPD-5304",

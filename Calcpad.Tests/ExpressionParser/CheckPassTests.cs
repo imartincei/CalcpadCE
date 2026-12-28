@@ -65,9 +65,8 @@ namespace Calcpad.Tests
         [InlineData("s$ = 'abc'\nn = len$(s$)\nm = n + 1")]
         [InlineData("s$ = 'abc'\nt$ = s$ + 'd' + string$(1)\n'Name: t$")]
         [InlineData("s$ = 'abc'\na = s$ ≡ 'abc'\n#if s$ ≡ 'abc'\nb = a\n#end if")]
-        [InlineData("s$ = 'abc'\nx = len$(s$) +* 2 + val$('1')")]
         [InlineData("s$ = 'a'\nb = left$(s$; 1) ≡ 'a'")]
-        public void StringLines_AreNotChecked(string code)
+        public void StringLines_WithoutMistakes_ReportNothing(string code)
         {
             var errors = Check(code);
             Assert.DoesNotContain(errors, e => e.Code == "CPD-3301");
@@ -81,15 +80,16 @@ namespace Calcpad.Tests
         }
 
         [Fact]
-        public void StringLine_SkipsSyntaxChecks()
+        public void StringLine_HasSyntaxChecks()
         {
-            Assert.Empty(Check("s$ = 'abc'\nx = len$(s$) + \n"));
+            Assert.Equal([(2, "CPD-3407")], Check("s$ = 'abc'\nx = len$(s$) + \n"));
+            Assert.Equal([(2, "CPD-3401")], Check("s$ = 'abc'\nx = len$(s$) +* 2 + val$('1')"));
         }
 
         [Fact]
-        public void StringTarget_WithNumber_SuppressesUndefinedNames()
+        public void StringTarget_WithNumber_IsAnError()
         {
-            Assert.Empty(Check("var$ = 'zz'\nvar$ = 5\nb = zz + 1"));
+            Assert.Equal([(2, "CPD-3201"), (3, "CPD-3301")], Check("var$ = 'zz'\nvar$ = 5\nb = zz + 1"));
         }
 
         [Fact]

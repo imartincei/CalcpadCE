@@ -85,7 +85,8 @@ Without it, the input properties are derived from the right-hand side.
 | Vector or matrix literal | ✔ | `#UI v = [1; 2; 3]`, `#UI M = [1; 2 \| 3; 4]` |
 | `vector()` / `matrix()` constructor | ✔ | `#UI Z = vector(5)`, `#UI G = matrix(r; c)` |
 | An expression (unless allowExpression is true) | ✘ | `#UI k = 2*E`, `#UI k = max(v)`, `#UI v = [1; sqrt(4)]` |
-| Text | ✘ | `#UI text = 'text'` |
+| Text or a table of text, for a name ending with `$` | ✔ | `#UI text$ = 'text'`, `#UI t$ = ['a'; 'b']` |
+| Text, for any other name | ✘ | `#UI text = 'text'` |
 
 Some considerations:
 
@@ -184,23 +185,44 @@ Same `keys`/`values` pairing as a drop-down, laid out as radio buttons.
 
 ### `checkbox`: a toggle
 
-Checked is `1`, unchecked is `0`.
+The name decides what a checkbox gives.
+On a plain name it is the number `1` or `0`:
 
 ```text
 #UI {"type": "checkbox"} useSteel = 1
+#if useSteel
+    'The member is steel.
+#end if
 ```
+
+On a name ending with `$` it is the text `'true'` or `'false'`:
+
+```text
+#UI {"type": "checkbox"} pinned$ = 'true'
+#if pinned$
+    'The support is pinned.
+#end if
+```
+
+For the text form, a default or entered value of `'1'` or `'true'` in any case ticks the box and gives `'true'`.
+Anything else gives `'false'`.
 
 ### Strings
 
 A name that ends with `$` is a [string variable](new-string-variables.md#strings-as-ui-inputs), and `#UI` makes it a text input.
-`entry`, `dropdown` and `radio` work for strings, and the `values` of a drop-down are the texts the string takes.
+`entry`, `dropdown`, `radio`, and [`checkbox`](#checkbox-a-toggle) work for strings.
+The `values` of a drop-down are the texts the string takes.
+A [table of text](new-string-variables.md#tables-as-inputs) is a `datagrid`.
 
 ```text
 #UI name$ = 'Beam'
 #UI {"type": "dropdown", "keys": ["Steel", "Concrete"], "values": ["S355", "C30"]} grade$ = 'S355'
+#UI t$ = ['B1'; 'W12x26' | 'B2'; 'W14x30']
 ```
 
 The text is stored in the saved values under the control key, such as `name$:1`.
+Entered text stays text: in math it takes `val$(name$)`, or [`eval$(name$)`](new-string-variables.md#calculating-a-text-with-eval), which runs it as an expression.
+It is not recommended to use `eval$` on entered text, as it could produce unexpected results.
 
 ### `datagrid`: an editable grid
 

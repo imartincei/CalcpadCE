@@ -1,0 +1,69 @@
+'<!-- Every built-in string function, with its result. -->
+"String Functions
+'Arguments are separated by semicolons, and positions start at 1.
+s$ = 'hello world'
+padded$ = '  steel  '
+
+"Functions that return text
+'In the rows for trim$, ltrim$, rtrim$ and space$, dots stand for spaces.
+r$ = ["Function"; "Result"]
+r$ = stackT$(r$; ["trim$('··steel··')"; replace$(trim$(padded$); ' '; '·')])
+r$ = stackT$(r$; ["ltrim$('··steel··')"; replace$(ltrim$(padded$); ' '; '·')])
+r$ = stackT$(r$; ["rtrim$('··steel··')"; replace$(rtrim$(padded$); ' '; '·')])
+r$ = stackT$(r$; ["ucase$('hello world')"; ucase$(s$)])
+r$ = stackT$(r$; ["lcase$('HELLO')"; lcase$('HELLO')])
+r$ = stackT$(r$; ["left$('hello world'; 5)"; left$(s$; 5)])
+r$ = stackT$(r$; ["right$('hello world'; 5)"; right$(s$; 5)])
+r$ = stackT$(r$; ["mid$('hello world'; 7; 3)"; mid$(s$; 7; 3)])
+r$ = stackT$(r$; ["replace$('hello world'; 'world'; 'there')"; replace$(s$; 'world'; 'there')])
+r$ = stackT$(r$; ["concat$('W'; 12; 'x'; 26)"; concat$('W'; 12; 'x'; 26)])
+r$ = stackT$(r$; ["'a' + space$(3) + 'b'"; replace$('a' + space$(3) + 'b'; ' '; '·')])
+r$ = stackT$(r$; ["'line 1' + chr$('newline') + 'line 2'"; 'line 1' + chr$('newline') + 'line 2'])
+htmltable$(r$; 1)
+
+"Functions that return a number
+'These work directly in math.
+n = len$(s$)
+p = find$('world'; s$)
+'Several matches give a vector, and no match gives 0:
+q = find$('o'; s$)
+z = find$('x'; s$)
+'instr$ searches from a start position:
+i = instr$(6; s$; 'o')
+'compare$ gives -1, 0 or 1:
+c_1 = compare$('a'; 'b')
+c_2 = compare$('b'; 'b')
+c_3 = compare$('c'; 'b')
+'They can be combined with other math:
+y = 10*len$(s$) + 1
+
+"Numbers and strings
+'string$ writes a number as text, rounded to the Decimals setting, and val$ reads it back.
+x = 2.25
+x$ = string$(x)
+y = val$(x$)*2
+'With a second argument of <q>true</q>, both keep the units:
+L = 5m
+L$ = string$(L; 'true')
+'As text: L$
+x = val$(L$; 'true') + 2m
+lengths$ = string$([1m; 2cm]; 'true')
+'Each value of a vector or matrix keeps its own unit: join$(lengths$; ", ")
+
+"Reading JSON
+'parsejson$ takes a path with dots and brackets. Array indexes start at 0, as in JSON.
+j$ = '{"beam": {"name": "B1", "spans": [6.5, 8.0]}}'
+name$ = parsejson$(j$; 'beam.name')
+'Beam name$
+span = val$(parsejson$(j$; 'beam.spans[1]'))*m
+
+"The type of a value
+types$ = ['Value'; 'Type']
+types$ = stackT$(types$; ["'text'"; typeOf$('text')])
+types$ = stackT$(types$; ["['a'; 'b']"; typeOf$(['a'; 'b'])])
+types$ = stackT$(types$; ["5"; typeOf$(5)])
+types$ = stackT$(types$; ["[1; 2]"; typeOf$([1; 2])])
+types$ = stackT$(types$; ["[1; 2|3; 4]"; typeOf$([1; 2|3; 4])])
+types$ = stackT$(types$; ["1/0"; typeOf$(1/0)])
+types$ = stackT$(types$; ["notDefined"; typeOf$(notDefined)])
+htmltable$(types$; 1)

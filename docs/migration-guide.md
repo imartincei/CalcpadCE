@@ -230,14 +230,16 @@ Write `1∠(45rad)` to keep a radian phasor angle under `#deg`.
 
 ### String variables
 
-[String variables](new-string-variables.md) give `name$ = 'text'` functionality and adds built-in functions that end with `$`.
-Two existing patterns change.
+[String variables](new-string-variables.md) add `name$ = 'text'` and built-in functions that end with `$`.
+Three existing patterns change.
 
 #### What breaks
 
 - `#def` with the name of a built-in string function, such as `#def left$ = …`, is an error (`CPD-2214`).
 - A `$` macro call that has the same name as a built-in string function now uses the function. `#def t$ = …`, `left$` used to be `lef` followed by the macro `t$`. It now calls the function `left$` instead.
+- `#if`, `#else if`, or `#while` followed only by quoted text, such as `#if 'note'`, is now a [string condition](new-string-variables.md#strings-as-conditions): it is false for `''` and `'false'`, and true for any other text, such as `'note'`. It used to test the last calculated result.
 
 #### How to update
 
 Rename the macro or the macro call that ends with it.
+Put a note after a real condition, as in `#if x > 0 'note`, or on its own line.

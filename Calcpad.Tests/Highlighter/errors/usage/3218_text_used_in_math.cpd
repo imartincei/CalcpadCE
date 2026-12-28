@@ -1,0 +1,15 @@
+' CPD-3218: a text used in math
+s$ = 'abc'
+t$ = ['a'; 'b']
+
+' A string variable
+'expect: CPD-3218
+x = s$ + 1
+
+' A table cell
+'expect: CPD-3218
+y = 2*t$(1; 1)
+
+' A text function
+'expect: CPD-3218
+z = ucase$(s$)

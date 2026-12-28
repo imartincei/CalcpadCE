@@ -1,0 +1,12 @@
+' CPD-3217: a string or a table assigned to a name without $
+'expect: CPD-3217[x]
+x = 'test'
+
+'expect: CPD-3217[y]
+y = "test"
+
+'expect: CPD-3217[z]
+z = ['a'; 'b' | 'c'; 'd']
+
+'expect: CPD-3217[w]
+#UI w = 'test'

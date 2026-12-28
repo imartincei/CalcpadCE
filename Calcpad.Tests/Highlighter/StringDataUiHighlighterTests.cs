@@ -50,6 +50,38 @@ namespace Calcpad.Tests.Highlighter
             Assert.DoesNotContain(Lint(content), d => d.Code == "CPD-3303");
 
         [Fact]
+        public void UiTable_HasTheTableType()
+        {
+            Assert.Equal(CalcpadType.Table, TypeOf("#UI t$ = ['a'; 'b']", "t$"));
+            Assert.Equal(CalcpadType.Table, TypeOf("#UI t$ = table$(2; 2)", "t$"));
+            Assert.Equal(CalcpadType.String, TypeOf("#UI s$ = 'a'", "s$"));
+            Assert.Contains(Lint("#UI t$ = ['a'; 'b']\nx = len$(t$)"), d => d.Code == "CPD-3216");
+        }
+
+        [Theory]
+        [InlineData("#if \"false\"\n#end if")]
+        [InlineData("#if \"\"\n#end if")]
+        [InlineData("#if ''\n#else if 'x' 'c\n#end if")]
+        [InlineData("s$ = 'x'\n#while s$ \"c\"\n#break\n#loop")]
+        [InlineData("s$ = 'x'\n#if 'a' + s$\n#end if")]
+        [InlineData("t$ = ['a'; 'b']\n#if t$(1; 1)\n#end if")]
+        public void TextCondition_IsClean(string content) =>
+            Assert.Empty(Lint(content));
+
+        [Theory]
+        [InlineData("#if \"false\"", "\"false\":StringLiteral")]
+        [InlineData("#while ''", "'':StringLiteral")]
+        [InlineData("#if 'a' + 'b'", "'a':StringLiteral 'b':StringLiteral")]
+        public void TextCondition_LiteralsAreNotComments(string line, string expected) =>
+            Assert.Equal(expected, Types(Tokenize(line), 0, TokenType.StringLiteral, TokenType.Comment));
+
+        [Theory]
+        [InlineData("s$ = 'x'\n#if z$\n#end if")]
+        [InlineData("s$ = 'x'\n#if s$ + z$\n#end if")]
+        public void TextCondition_UndefinedNameIsReported(string content) =>
+            Assert.Contains(Lint(content), d => d.Code == "CPD-3303");
+
+        [Fact]
         public void UndefinedStringIsStillReported() =>
             Assert.Contains(Lint("#read s$ from a.txt TYPE=X\nx = len$(z$)"), d => d.Code == "CPD-3303");
 

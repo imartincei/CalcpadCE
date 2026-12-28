@@ -330,14 +330,53 @@ namespace Calcpad.Core
         internal static MathParserException StringNameNeedsStringValue(string name) =>
             new(string.Format(Messages.Name_0_ends_with_dollar_and_needs_a_string_or_table, name), "CPD-3201", K.Syntax);
 
+        internal static MathParserException StringNameNeedsDollar(string name) =>
+            new(string.Format(Messages.String_name_0_must_end_with_dollar, name), "CPD-3217", K.Names);
+
         internal static MathParserException TableTooSmall(string who) =>
             new(string.Format(Messages.Table_0_needs_a_row_and_a_column, who), "CPD-3214", K.Values);
 
         internal static MathParserException TableCellNotNumber(int row, int column, string text) =>
             new(string.Format(Messages.Table_cell_0_1_is_not_a_number_2, row, column, text), "CPD-3215", K.Values);
 
-        internal static MathParserException TableUsedAsString(string what) =>
-            new(string.Format(Messages.Table_0_cannot_be_used_as_a_string, what), "CPD-3216", K.Values);
+        internal static MathParserException TableUsedAsString(string what, bool isName = false) =>
+            new(string.Format(Messages.Table_0_cannot_be_used_as_a_string, what), "CPD-3216", K.Values) { Name = isName ? what : null };
+
+        internal static MathParserException TextInMath(string what) =>
+            new(string.Format(Messages.Text_0_cannot_be_used_in_math, what), "CPD-3218", K.Syntax);
+
+        internal static MathParserException InvalidTypeComparison() =>
+            new(Messages.Invalid_type_comparison, "CPD-3219", K.Syntax);
+
+        internal static MathParserException EvalTextNotAllowed(string text) =>
+            new(string.Format(Messages.Eval_cannot_run_the_text_0, text), "CPD-3220", K.Syntax);
+
+        internal static MathParserException EvalNeedsText(string argument) =>
+            new(string.Format(Messages.Eval_needs_a_text_not_0, argument), "CPD-3220", K.Syntax);
+
+        internal static MathParserException EvalInText(string text) =>
+            new(string.Format(Messages.Eval_cannot_be_used_in_text_0, text), "CPD-3220", K.Syntax);
+
+        internal static MathParserException RawNotAllowed() =>
+            new(Messages.Raw_can_only_insert_text, "CPD-3221", K.Syntax);
+
+        internal static MathParserException EvalJoinsNumber(string text) =>
+            new(string.Format(Messages.Eval_joins_number_0, text), "CPD-3220", K.Syntax);
+
+        internal static MathParserException ClassNeedsText() =>
+            new(Messages.Class_needs_text, "CPD-3302", K.Values);
+
+        internal static MathParserException JsComplex() =>
+            new(Messages.Js_complex_needs_units, "CPD-3222", K.Values);
+
+        internal static MathParserException JsMixedUnits(string first, string other) =>
+            new(string.Format(Messages.Js_different_units_0_and_1, first.Length == 0 ? "-" : first, other.Length == 0 ? "-" : other), "CPD-3222", K.Values);
+
+        internal static MathParserException JsInfinity() =>
+            new(Messages.Js_infinity, "CPD-3222", K.Values);
+
+        internal static MathParserException StringTagName() =>
+            new(Messages.A_string_cannot_give_a_tag_name, "CPD-3223", K.Values);
 
         internal static MathParserException NameNeedsTextType(string name) =>
             new(string.Format(Messages.Name_0_needs_TYPE_X_or_TYPE_T, name), "CPD-3401", K.Syntax);
@@ -345,8 +384,8 @@ namespace Calcpad.Core
         internal static MathParserException NameNeedsDollar(string name, char type) =>
             new(string.Format(Messages.Name_0_must_end_with_dollar_for_TYPE_1, name, type), "CPD-3201", K.Syntax);
 
-        internal static MathParserException NotATable(string what) =>
-            new(string.Format(Messages.String_0_is_not_a_table, what), "CPD-3216", K.Values);
+        internal static MathParserException NotATable(string what, bool isName = false) =>
+            new(string.Format(Messages.String_0_is_not_a_table, what), "CPD-3216", K.Values) { Name = isName ? what : null };
 
         internal static MathParserException MacroNameIsStringFunction(string name) =>
             new(string.Format(Messages.Macro_name_0_is_a_string_function, name), "CPD-2214", K.Structure);

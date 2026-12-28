@@ -1258,7 +1258,7 @@ namespace Calcpad.Core {
         }
 
         // / <summary>
-        // /   Looks up a localized string similar to Number of iterations exceeds the maximum {0}.&lt;/p&gt;.
+        // /   Looks up a localized string similar to Number of iterations exceeds the maximum {0}..
         // / </summary>
         public static string Number_of_iterations_exceeds_the_maximum_0 {
             get {
@@ -2140,6 +2140,60 @@ namespace Calcpad.Core {
         }
 
         // / <summary>
+        // /   Looks up a localized string similar to js$ can write a complex number only as text. Use js$(x; &apos;true&apos;)..
+        // / </summary>
+        public static string Js_complex_needs_units {
+            get {
+                return ResourceManager.GetString("Js_complex_needs_units", resourceCulture);
+            }
+        }
+        
+        // / <summary>
+        // /   Looks up a localized string similar to js$ found different units: {0} and {1}. Use one unit for every value, or js$(x; &apos;true&apos;)..
+        // / </summary>
+        public static string Js_different_units_0_and_1 {
+            get {
+                return ResourceManager.GetString("Js_different_units_0_and_1", resourceCulture);
+            }
+        }
+        
+        // / <summary>
+        // /   Looks up a localized string similar to js$ cannot write an infinite value..
+        // / </summary>
+        public static string Js_infinity {
+            get {
+                return ResourceManager.GetString("Js_infinity", resourceCulture);
+            }
+        }
+        
+        // / <summary>
+        // /   Looks up a localized string similar to A string cannot give the name of an HTML tag, so it was shown as text..
+        // / </summary>
+        public static string A_string_cannot_give_a_tag_name {
+            get {
+                return ResourceManager.GetString("A_string_cannot_give_a_tag_name", resourceCulture);
+            }
+        }
+        
+        // / <summary>
+        // /   Looks up a localized string similar to eval$ cannot put the text "{0}" next to a number, as it would change the number..
+        // / </summary>
+        public static string Eval_joins_number_0 {
+            get {
+                return ResourceManager.GetString("Eval_joins_number_0", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The class argument of htmltable$ must be a text..
+        // / </summary>
+        public static string Class_needs_text {
+            get {
+                return ResourceManager.GetString("Class_needs_text", resourceCulture);
+            }
+        }
+
+        // / <summary>
         // /   Looks up a localized string similar to {0} is not a table..
         // / </summary>
         public static string String_0_is_not_a_table {
@@ -2175,12 +2229,75 @@ namespace Calcpad.Core {
             }
         }
 
-        // / <summary>
-        // /   Looks up a localized string similar to The UI type {0} is not supported for strings. Use entry, dropdown or radio..
-        // / </summary>
-        public static string The_UI_0_is_not_supported_for_strings {
+        /// <summary>
+        ///   Looks up a localized string similar to {0} is text and cannot be used in math. Use eval$ to calculate its content, or val$ to convert it to a number..
+        /// </summary>
+        public static string Text_0_cannot_be_used_in_math {
             get {
-                return ResourceManager.GetString("The_UI_0_is_not_supported_for_strings", resourceCulture);
+                return ResourceManager.GetString("Text_0_cannot_be_used_in_math", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invalid type comparison. A text can only be compared with another text, using ≡, ≠, == or !=..
+        /// </summary>
+        public static string Invalid_type_comparison {
+            get {
+                return ResourceManager.GetString("Invalid_type_comparison", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to eval$ cannot run the text "{0}". The text cannot be empty or contain quotes, line breaks, #, $Plot, $Map, or names ending with $..
+        /// </summary>
+        public static string Eval_cannot_run_the_text_0 {
+            get {
+                return ResourceManager.GetString("Eval_cannot_run_the_text_0", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to eval$ needs a text, not "{0}"..
+        /// </summary>
+        public static string Eval_needs_a_text_not_0 {
+            get {
+                return ResourceManager.GetString("Eval_needs_a_text_not_0", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to raw$ can only be used on its own, where text is inserted or on its own line..
+        /// </summary>
+        public static string Raw_can_only_insert_text {
+            get {
+                return ResourceManager.GetString("Raw_can_only_insert_text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to eval$ cannot be used in text, headings, #html or #markdown: "{0}"..
+        /// </summary>
+        public static string Eval_cannot_be_used_in_text_0 {
+            get {
+                return ResourceManager.GetString("Eval_cannot_be_used_in_text_0", resourceCulture);
+            }
+        }
+        
+        // / <summary>
+        // /   Looks up a localized string similar to The UI value of {0} must be a table..
+        // / </summary>
+        public static string The_UI_value_of_0_must_be_a_table {
+            get {
+                return ResourceManager.GetString("The_UI_value_of_0_must_be_a_table", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The name of a string variable must end with $. Use {0}$ instead of {0}..
+        // / </summary>
+        public static string String_name_0_must_end_with_dollar {
+            get {
+                return ResourceManager.GetString("String_name_0_must_end_with_dollar", resourceCulture);
             }
         }
 

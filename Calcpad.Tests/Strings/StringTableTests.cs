@@ -157,16 +157,48 @@ public class StringTableTests
         var html = Run(T + "t$");
         AssertHas(html, "<span class=\"matrix\">");
         Assert.Equal("a,b,c,d,", Cells(html));
-        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(html, "class=\"tr\"").Count);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "class=\"tr\"").Count);
     }
 
     [Fact]
-    public void Assignment_RendersTheTable()
+    public void Assignment_ProducesNoOutput()
     {
-        var html = Run("t$ = ['a'; 'b']");
-        AssertHas(html, "t$ = <span class=\"matrix\">");
-        Assert.Equal("a,b,", Cells(html));
+        Assert.Equal(string.Empty, Run("t$ = ['a'; 'b']\nu$ = transposeT$(t$)\nv$ = string$([1; 2])").Trim());
     }
+
+    [Fact]
+    public void HtmlTable_RendersATable()
+    {
+        const string rows = "<tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>";
+        var html = Run(T + "htmltable$(t$)");
+        AssertHas(html, "<table class=\"bordered\">" + rows + "</div>");
+        AssertNo(html, "<p");
+        AssertHas(Run(T + "'Text: htmltable$(t$)"), "Text: <table class=\"bordered\">" + rows);
+        AssertHas(Run(T + "h$ = htmltable$(t$)\n'raw$(h$)"), rows);
+        AssertHas(Run(T + "h$ = htmltable$(t$)\nh$"), "&lt;table");
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("1", 2)]
+    [InlineData("5", 4)]
+    public void HtmlTable_HeaderRows(string count, int headers)
+    {
+        var html = Run(T + $"htmltable$(t$; {count})");
+        Assert.Equal(headers, System.Text.RegularExpressions.Regex.Matches(html, "<th>").Count);
+        Assert.Equal(4 - headers, System.Text.RegularExpressions.Regex.Matches(html, "<td>").Count);
+    }
+
+    [Fact]
+    public void HtmlTable_CellsAreEncoded_AndKeepLineBreaks()
+    {
+        var html = Run("t$ = ['<b>x</b>'; 'y' + chr$('newline') + 'z']\nhtmltable$(t$)");
+        AssertHas(html, "<td>&lt;b&gt;x&lt;/b&gt;</td><td>y<br>z</td>");
+    }
+
+    [Fact]
+    public void HtmlTable_OfAString_IsAnError() =>
+        Assert.Contains(Dbg("s$ = 'x'\nhtmltable$(s$)").Errors, e => e.Code == "CPD-3216");
 
     [Fact]
     public void Cells_AreHtmlEncoded()

@@ -1,0 +1,74 @@
+'<!-- Comparing strings, strings as conditions, and strings in loops. -->
+"String Conditions and Loops
+
+"Comparing two texts
+'The comparison is case-sensitive and gives 1 or 0.
+status$ = 'OK'
+r_1 = status$ ≡ 'OK'
+r_2 = status$ ≡ 'ok'
+r_3 = status$ ≠ 'OK'
+#if status$ ≡ 'OK'
+	'All checks passed.
+#else
+	'Some checks failed.
+#end if
+'== and != do the same as ≡ and ≠:
+r_4 = status$ == 'OK'
+r_5 = status$ != 'OK'
+'To ignore case, compare in lower case:
+r_6 = lcase$(status$) ≡ 'ok'
+
+"Comparing with a number
+'Read the text as a number first.
+depth$ = '450'
+#if val$(depth$) > 400
+	'The depth of depth$ mm is over the 400 mm limit.
+#end if
+
+"A string as a condition
+'Only an empty text and the word false, in any case, are false. Every other text is true, also 0.
+tests$ = ['true'; 'false'; 'FaLsE'; ''; '0'; 'any text']
+results$ = ['Text'; 'Condition']
+#for i = 1 : 6
+	#if tests$(1; i)
+		results$ = stackT$(results$; ['[' + tests$(1; i) + ']'; 'true'])
+	#else
+		results$ = stackT$(results$; ['[' + tests$(1; i) + ']'; 'false'])
+	#end if
+#loop
+htmltable$(results$; 1)
+'To calculate the text instead, use eval$:
+load = 12
+rule$ = 'load > 10'
+#if eval$(rule$)
+	'The rule <q>rule$</q> is met.
+#end if
+
+"Hiding part of a report with a string
+showDetails$ = 'false'
+#hide showDetails$ ≡ 'false'
+'These details are hidden.
+#show
+'The details above are hidden when the string is <q>false</q>.
+
+"Strings in loops
+'A while condition is read again on every pass:
+line$ = ''
+#while len$(line$) < 10
+	line$ = line$ + '=-'
+#loop
+line$
+'The limits of a for loop are calculated once, when it starts:
+word$ = 'BEAM'
+spaced$ = ''
+#for i = 1 : len$(word$)
+	spaced$ = spaced$ + mid$(word$; i; 1) + ' '
+#loop
+spaced$
+'A repeat loop can take its count from a text:
+count$ = '3'
+stars$ = ''
+#repeat val$(count$)
+	stars$ = stars$ + '*'
+#loop
+stars$

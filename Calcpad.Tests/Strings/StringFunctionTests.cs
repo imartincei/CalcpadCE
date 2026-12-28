@@ -254,16 +254,16 @@ public class StringFunctionTests
     #region Dynamic assignment
 
     [Fact]
-    public void NumericAssignmentToDeclaredString_UsesItsValueAsTheName()
+    public void NumericAssignmentToDeclaredString_IsAnError()
     {
-        var html = Run("n$ = 'a'\nn$ = 5\n#val\na");
-        AssertHas(html, "5");
+        var parser = Parse("n$ = 'a'\nn$ = 5", debug: true);
+        Assert.Equal("CPD-3201", Assert.Single(parser.Errors).Code);
     }
 
     [Fact]
     public void DynamicTarget_FeedsLaterMath()
     {
-        var html = Run("n$ = 'a'\nn$ = 5\nb = 2*a\n#val\nb");
+        var html = Run("n$ = 'a'\neval$(n$) = 5\nb = 2*a\n#val\nb");
         AssertHas(html, "10");
     }
 
@@ -306,17 +306,18 @@ public class StringFunctionTests
     }
 
     [Fact]
-    public void Html_InsertsMarkupRaw()
+    public void Html_EncodesMarkup()
     {
-        AssertHas(Run("s$ = '<b>x</b>'\n#html\ns$\n#end html"), "<b>x</b>");
+        AssertHas(Run("s$ = '<b>x</b>'\n#html\ns$\n#end html"), "&lt;b&gt;x&lt;/b&gt;");
     }
 
     [Theory]
-    [InlineData("s$ = '5'\n#val\n5 ≡ s$", "1")]
-    [InlineData("s$ = '5'\nn = 2 + 3\n#val\nn ≡ s$", "1")]
-    [InlineData("s$ = '5'\nn = 4\n#val\nn ≠ s$", "1")]
-    [InlineData("s$ = '5'\nn = 4\na = n ≡ s$\n#val\na", "0")]
-    public void Comparison_NumberOnTheLeft(string code, string expected) => AssertHas(Run(code), expected);
+    [InlineData("s$ = '5'\n#val\n5 ≡ s$")]
+    [InlineData("s$ = '5'\nn = 2 + 3\n#val\nn ≡ s$")]
+    [InlineData("s$ = '5'\nn = 4\n#val\nn ≠ s$")]
+    [InlineData("s$ = '5'\nn = 4\na = n ≡ s$")]
+    public void Comparison_NumberWithText_IsAnError(string code) =>
+        Assert.Equal("CPD-3219", Assert.Single(Parse(code, debug: true).Errors).Code);
 
     [Fact]
     public void Markdown_Expands()
@@ -326,9 +327,9 @@ public class StringFunctionTests
     }
 
     [Fact]
-    public void Text_InsertsValueRaw()
+    public void Text_EncodesValue()
     {
-        AssertHas(Run("s$ = '<b>x</b>'\n'v: s$"), "v: <b>x</b>");
+        AssertHas(Run("s$ = '<b>x</b>'\n'v: s$"), "v: &lt;b&gt;x&lt;/b&gt;");
     }
 
     #endregion

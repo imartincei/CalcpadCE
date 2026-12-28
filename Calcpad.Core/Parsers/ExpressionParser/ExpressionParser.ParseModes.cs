@@ -25,6 +25,9 @@ namespace Calcpad.Core
         private readonly StringBuilder _mdBuffer = new();
         private readonly List<(int Line, int SourceLine)> _mdLines = new();
 
+        // What the string values of the buffered lines add to them
+        private long _mdValueChars;
+
         private bool IsNonCpdMode => _parseMode != ParseMode.Cpd;
 
         // Markdig is super-linear on pathological input, so a block is capped by size as well as by line count.
@@ -36,7 +39,7 @@ namespace Calcpad.Core
                 return;
 
             if (StringsActive && _calculate && !_isCheck && line.Contains('$'))
-                line = ExpandText(line.ToString());
+                line = ExpandText(line.ToString(), false);
 
             if (++_htmlLines == MaxHtmlLines)
             {
@@ -47,7 +50,11 @@ namespace Calcpad.Core
 
             if (_parseMode == ParseMode.Markdown)
             {
-                if (_mdBuffer.Length + line.Length > MaxMarkdownChars)
+                if (_mdBuffer.Length == 0)
+                    _mdValueChars = 0;
+
+                _mdValueChars += _inserts.LengthOf(line);
+                if (_mdBuffer.Length + _mdValueChars + line.Length > MaxMarkdownChars)
                 {
                     _htmlLines = MaxHtmlLines;
                     FlushMarkdown();
@@ -62,6 +69,10 @@ namespace Calcpad.Core
 
             var htmlId = HtmlId;
             var trimmed = line.TrimStart();
+            // A table that starts the line takes its id, as any tag does
+            if (htmlId.Length > 0)
+                _inserts.EditTableAt(trimmed, table => InsertAttribute(table, htmlId));
+
             if (htmlId.Length == 0 || trimmed.IsEmpty)
                 _sb.AppendLine(ExpandImages(line.ToString(), _currentLine));
             else
@@ -92,6 +103,7 @@ namespace Calcpad.Core
                 if (html.Length == 0)
                     continue;
 
+                html = TablesInDivs(html);
                 var (line, sourceLine) = _mdLines[Math.Clamp(block.Line, 0, _mdLines.Count - 1)];
                 html = ExpandImages(html, line);
                 var attributes = LineAttributes(line, sourceLine);

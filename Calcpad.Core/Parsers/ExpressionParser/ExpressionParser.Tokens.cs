@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace Calcpad.Core
 {
@@ -11,6 +12,7 @@ namespace Calcpad.Core
             internal TokenTypes Type;
             internal int CacheID = -1;
             internal int Start = -1;
+            internal bool IsTextCondition;
             internal Token(string value, TokenTypes type)
             {
                 Value = value;
@@ -28,13 +30,22 @@ namespace Calcpad.Core
             Error
         }
 
-        private List<Token> GetTokens(ReadOnlySpan<char> s, bool isCondition = false)
+        private List<Token> GetTokens(ReadOnlySpan<char> s, bool isCondition = false, bool canBeText = false)
         {
             var tokens = new List<Token>();
+            var length = canBeText ? TextConditionLength(s) : -1;
+            if (length >= 0)
+            {
+                tokens.Add(new Token(s[..length].ToString(), TokenTypes.Expression) { Start = 0, IsTextCondition = true });
+                if (length < s.Length)
+                    tokens.AddRange(GetTokens(s[length..]));
+
+                return tokens;
+            }
             var ts = new TextSpan(s);
             var currentSeparator = ' ';
             var strings = StringsActive && (isCondition || HasStringMarker(s));
-            var literals = strings ? StringSyntax.FindLiterals(s) : null;
+            var literals = strings ? StringSyntax.FindLiterals(s, isCondition: isCondition) : null;
             var literal = 0;
             for (int i = 0, len = s.Length; i < len; ++i)
             {
@@ -84,7 +95,7 @@ namespace Calcpad.Core
             var tokenType = GetTokenType(separator);
             var tokenValue = value.ToString();
             if (tokenType != TokenTypes.Expression)
-                tokenValue = tokenValue.Replace("\"\"", "&quot;").Replace("''", "&apos;");
+                tokenValue = CollapseQuotes(tokenValue, tokenType == TokenTypes.Heading);
 
             if (tokenType == TokenTypes.Expression)
             {
@@ -107,6 +118,32 @@ namespace Calcpad.Core
                     token.Type = TokenTypes.Html;
             }
             tokens.Add(token);
+        }
+
+        // In a string call only the delimiter's doubled quote is collapsed
+        private string CollapseQuotes(string text, bool isHeading)
+        {
+            var (own, ownEntity) = isHeading ? ("\"\"", "&quot;") : ("''", "&apos;");
+            var (other, otherEntity) = isHeading ? ("''", "&apos;") : ("\"\"", "&quot;");
+            text = text.Replace(own, ownEntity);
+            if (!StringsActive || text.IndexOf('$') < 0)
+                return text.Replace(other, otherEntity);
+
+            var sb = new StringBuilder(text.Length);
+            var done = 0;
+            for (var i = 0; i < text.Length;)
+            {
+                if (!StringSyntax.IsNameChar(text[i]))
+                    ++i;
+                else if (StringSyntax.TryReadName(text, i, out var start, out i) &&
+                    i < text.Length && text[i] == '(' && StringCalculator.IsFunction(text[start..i]) &&
+                    StringSyntax.FindClose(text, i) is var close && close >= 0)
+                {
+                    sb.Append(text[done..i].Replace(other, otherEntity)).Append(text, i, close - i);
+                    done = i = close;
+                }
+            }
+            return sb.Append(text[done..].Replace(other, otherEntity)).ToString();
         }
 
         private string SourceDirectory => string.IsNullOrEmpty(SourceFilePath)

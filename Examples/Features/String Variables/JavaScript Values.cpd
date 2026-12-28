@@ -1,0 +1,96 @@
+'<!-- Passing text, tables, numbers, vectors and matrices to a script with js$. -->
+"JavaScript Values
+'js$ writes a value as JavaScript. Each script below shows what it received.
+#html
+<style>.js-out {font-family: monospace; background: #f3f5f8; padding: 4pt 8pt; white-space: pre-wrap;}</style>
+<script>
+function show(id, value) {
+    document.getElementById(id).textContent = JSON.stringify(value);
+}
+</script>
+#end html
+
+"Text and tables
+'js$ supplies its own quotes, and no text can end the string or the script.
+name$ = 'O''Brien </script>'
+t$ = ['a'; 'b' | 'c'; 'd']
+#html
+<div class="js-out" id="out-text"></div>
+<div class="js-out" id="out-table"></div>
+<script>
+show('out-text', js$(name$));
+show('out-table', js$(t$));
+</script>
+#end html
+
+"Numbers, vectors and matrices
+'The values are in the units shown in the report, without the units.
+F = 12.5kN
+v = [1; 2.5; 3]
+M = [1; 2|3; 4]
+#html
+<div class="js-out" id="out-number"></div>
+<div class="js-out" id="out-vector"></div>
+<div class="js-out" id="out-matrix"></div>
+<script>
+show('out-number', js$(2*F));
+show('out-vector', js$(v));
+show('out-matrix', js$(M));
+</script>
+#end html
+
+"Keeping the units
+'With a second argument of <q>true</q>, each value is a text with its own unit. Without it, different units in one vector or matrix are an error.
+w = [1m; 2cm]
+#html
+<div class="js-out" id="out-force"></div>
+<div class="js-out" id="out-lengths"></div>
+<script>
+show('out-force', js$(F; 'true'));
+show('out-lengths', js$(w; 'true'));
+</script>
+#end html
+
+"Precision
+'js$ gives full precision. Use string$ first to round to the Decimals setting.
+third = 1/3
+third$ = string$(third)
+#html
+<div class="js-out" id="out-full"></div>
+<div class="js-out" id="out-rounded"></div>
+<script>
+show('out-full', js$(third));
+show('out-rounded', js$(third$));
+</script>
+#end html
+
+"Undefined and complex values
+'An undefined value arrives as null. A complex number needs the units argument and arrives as text.
+gap = [1; 0/0; 3]
+#settings {"complex": true}
+Z = 3 - 4i
+#html
+<div class="js-out" id="out-gap"></div>
+<div class="js-out" id="out-complex"></div>
+<script>
+show('out-gap', js$(gap));
+show('out-complex', js$(Z; 'true'));
+</script>
+#end html
+#end settings
+
+"A number held in a string
+'val$ puts the number itself into the script.
+count$ = '3'
+#html
+<div class="js-out" id="out-count"></div>
+<script>show('out-count', val$(count$) + 1);</script>
+#end html
+
+"In an event handler
+'Inside a tag, the result of js$ is encoded, so it cannot end the attribute.
+message$ = 'It''s "done"'
+#html
+<button onclick="document.getElementById('out-click').textContent = js$(message$)">Click me</button>
+<span id="out-click"></span>
+#end html

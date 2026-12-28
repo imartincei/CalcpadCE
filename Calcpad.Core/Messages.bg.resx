@@ -326,7 +326,7 @@
         <value>Грешка в "{0}" на ред {1}: {2}</value>
     </data>
   <data name="Number_of_iterations_exceeds_the_maximum_0" xml:space="preserve">
-        <value>Броят на итерациите е по-голям от максималния {0}.&lt;/p&gt;</value>
+        <value>Броят на итерациите е по-голям от максималния {0}.</value>
     </data>
   <data name="loop_without_a_corresponding_repeat" xml:space="preserve">
         <value>"#loop" без съответен "#repeat", "#for" или "#while".</value>
@@ -676,11 +676,50 @@
   <data name="Name_0_ends_with_dollar_and_needs_a_string_or_table" xml:space="preserve">
     <value>{0} завършва с $ и трябва да има низ или таблица като стойност.</value>
   </data>
-  <data name="The_UI_0_is_not_supported_for_strings" xml:space="preserve">
-    <value>UI типът {0} не се поддържа за текст. Използвайте entry, dropdown или radio.</value>
-  </data>
   <data name="The_UI_value_of_0_must_be_a_string" xml:space="preserve">
     <value>UI стойността на {0} трябва да е текст.</value>
+  </data>
+  <data name="The_UI_value_of_0_must_be_a_table" xml:space="preserve">
+    <value>UI стойността на {0} трябва да е таблица.</value>
+  </data>
+  <data name="String_name_0_must_end_with_dollar" xml:space="preserve">
+    <value>Името на текстова променлива трябва да завършва с $. Използвайте {0}$ вместо {0}.</value>
+  </data>
+  <data name="Text_0_cannot_be_used_in_math" xml:space="preserve">
+    <value>{0} е текст и не може да се използва в изчисления. Използвайте eval$, за да изчислите съдържанието му, или val$, за да го превърнете в число.</value>
+  </data>
+  <data name="Invalid_type_comparison" xml:space="preserve">
+    <value>Невалидно сравнение на типове. Текст може да се сравнява само с друг текст чрез ≡, ≠, == или !=.</value>
+  </data>
+  <data name="Eval_cannot_run_the_text_0" xml:space="preserve">
+    <value>eval$ не може да изпълни текста "{0}". Текстът не може да бъде празен или да съдържа кавички, нови редове, #, $Plot, $Map или имена, завършващи с $.</value>
+  </data>
+  <data name="Eval_needs_a_text_not_0" xml:space="preserve">
+    <value>eval$ изисква текст, а не "{0}".</value>
+  </data>
+  <data name="Eval_cannot_be_used_in_text_0" xml:space="preserve">
+    <value>eval$ не може да се използва в текст, заглавия, #html или #markdown: "{0}".</value>
+  </data>
+  <data name="Raw_can_only_insert_text" xml:space="preserve">
+    <value>raw$ може да се използва само самостоятелно, където се вмъква текст или на отделен ред.</value>
+  </data>
+  <data name="Js_complex_needs_units" xml:space="preserve">
+    <value>js$ може да запише комплексно число само като текст. Използвайте js$(x; 'true').</value>
+  </data>
+  <data name="Js_different_units_0_and_1" xml:space="preserve">
+    <value>js$ намери различни мерни единици: {0} и {1}. Използвайте една единица за всички стойности или js$(x; 'true').</value>
+  </data>
+  <data name="Js_infinity" xml:space="preserve">
+    <value>js$ не може да запише безкрайна стойност.</value>
+  </data>
+  <data name="A_string_cannot_give_a_tag_name" xml:space="preserve">
+    <value>Низ не може да задава името на HTML таг, затова е показан като текст.</value>
+  </data>
+  <data name="Eval_joins_number_0" xml:space="preserve">
+    <value>eval$ не може да постави текста "{0}" до число, защото числото ще се промени.</value>
+  </data>
+  <data name="Class_needs_text" xml:space="preserve">
+    <value>Аргументът за клас на htmltable$ трябва да е текст.</value>
   </data>
   <data name="The_UI_mode_0_does_not_match_the_name_1" xml:space="preserve">
     <value>UI режим {0} не съвпада с {1}. Имената на текст завършват с $, а имената на числа - не.</value>

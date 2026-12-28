@@ -1007,7 +1007,8 @@ namespace Calcpad.Core
             return fields;
         }
 
-        private Mapped ApplyMacros(ReadOnlySpan<char> lineContent, Origins origins, HashSet<string> currentlyExpanding = null, List<string> expanded = null)
+        private Mapped ApplyMacros(ReadOnlySpan<char> lineContent, Origins origins, HashSet<string> currentlyExpanding = null, List<string> expanded = null,
+            ReadOnlySpan<char> head = default)
         {
             var index = lineContent.IndexOf("$");
             if (index < 0)
@@ -1112,6 +1113,13 @@ namespace Calcpad.Core
                             }
                         }
 
+                    // A literal can hold any text
+                    if (macro.IsEmpty && StringSyntax.IsInLiteral(string.Concat(head, lineContent), head.Length + i))
+                    {
+                        stringBuilder.Append(macroName, origins.Slice(textSpan.Start));
+                        textSpan.Reset(i + 1);
+                        continue;
+                    }
                     callStart = textSpan.Start + (macro.IsEmpty ? 0 : j);
                     callEnd = i + 1;
                     if (macro.IsEmpty)

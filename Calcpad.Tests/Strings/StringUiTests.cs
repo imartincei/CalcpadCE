@@ -170,13 +170,134 @@ public class StringUiTests
     [InlineData("#UI {\"mode\": \"string\"} a = 1")]
     [InlineData("#UI {\"mode\": \"number\"} a$ = 'x'")]
     [InlineData("#UI a$ = 1")]
-    [InlineData("#UI {\"type\": \"checkbox\"} a$ = 'x'")]
     [InlineData("#UI {\"type\": \"datagrid\"} a$ = 'x'")]
-    [InlineData("#UI a$ = ['x'; 'y']")]
+    [InlineData("#UI {\"type\": \"entry\"} a$ = ['x'; 'y']")]
+    [InlineData("#UI {\"type\": \"checkbox\"} a$ = ['x'; 'y']")]
+    [InlineData("#UI {\"rows\": 2} a$ = 'x'")]
+    [InlineData("#UI {\"rows\": 1000, \"columns\": 1000} a$ = ['x'; 'y']")]
+    [InlineData("#UI a$ = ['x'; 'y']; b$ = 'z'")]
     [InlineData("#UI a$ = 'x'; b = 2")]
     [InlineData("#UI {\"mode\": \"text\"} a$ = 'x'")]
     public void Invalid_IsReported(string code) =>
         Assert.NotEmpty(Errors(code));
+
+    [Theory]
+    [InlineData("'true'", null, true)]
+    [InlineData("'TRUE'", null, true)]
+    [InlineData("'1'", null, true)]
+    [InlineData("'0'", null, false)]
+    [InlineData("'yes'", null, false)]
+    [InlineData("''", null, false)]
+    [InlineData("'false'", "1", true)]
+    [InlineData("'false'", "True", true)]
+    [InlineData("'true'", "0", false)]
+    [InlineData("'true'", "no", false)]
+    public void StringCheckbox_GivesTrueOrFalse(string value, string entered, bool isChecked)
+    {
+        var overrides = entered is null ? null : new Dictionary<string, string> { ["f$:1"] = entered };
+        foreach (var enableUi in new[] { true, false })
+        {
+            var p = Parse($"#UI {{\"type\": \"checkbox\"}} f$ = {value}\nf$", enableUi, overrides);
+            Assert.Empty(p.Errors);
+            Assert.Equal(enableUi && isChecked, p.HtmlResult.Contains(" checked>"));
+            Assert.Contains($">{(isChecked ? "true" : "false")}</p>", p.HtmlResult);
+        }
+    }
+
+    [Theory]
+    [InlineData("1", "1")]
+    [InlineData("0", "0")]
+    public void NumberCheckbox_GivesANumber(string value, string expected)
+    {
+        var p = Parse($"#UI {{\"type\": \"checkbox\"}} f = {value}\n#if f\n'on\n#else\n'off\n#end if", false, null);
+        Assert.Empty(p.Errors);
+        Assert.Contains(expected == "1" ? ">on " : ">off ", p.HtmlResult);
+    }
+
+    private const string Table = "#UI t$ = ['a'; 'b' | 'c'; 'd']\n";
+
+    private static string Grid(ExpressionParser p)
+    {
+        Assert.Empty(p.Errors);
+        var match = System.Text.RegularExpressions.Regex.Match(p.HtmlResult, "data-ui-values=\"([^\"]*)\"");
+        return System.Text.RegularExpressions.Regex.Unescape(System.Web.HttpUtility.HtmlDecode(match.Groups[1].Value));
+    }
+
+    [Fact]
+    public void Table_RendersADatagrid()
+    {
+        var p = Parse(Table + "join$(t$; '/')");
+        Assert.Equal("[[\"a\",\"b\"],[\"c\",\"d\"]]", Grid(p));
+        Assert.Contains("<div class=\"calcpad-ui-datagrid\" data-ui-var=\"t$:1\" data-ui-line=\"1\" data-ui-rows=\"2\" data-ui-columns=\"2\"", p.HtmlResult);
+        Assert.Contains("data-ui-mode=\"string\"", p.HtmlResult);
+        Assert.Contains(">a/b/c/d</p>", p.HtmlResult);
+    }
+
+    [Theory]
+    [InlineData("#UI t$ = table$(1; 2)", "[[\"\",\"\"]]")]
+    [InlineData("#UI {\"type\": \"datagrid\"} t$ = string$([1; 2])", "[[\"1\",\"2\"]]")]
+    [InlineData("#UI {\"rows\": 3, \"columns\": 1} t$ = ['a'; 'b' | 'c'; 'd']", "[[\"a\"],[\"c\"],[\"\"]]")]
+    [InlineData("#UI {\"rows\": 1} t$ = ['a'; 'b' | 'c'; 'd']", "[[\"a\",\"b\"]]")]
+    [InlineData("#UI {\"columnHeaders\": [\"H\"]} t$ = ['<b>;|']", "[[\"<b>;|\"]]")]
+    public void Table_DefaultsAndShape(string code, string expected) =>
+        Assert.Equal(expected, Grid(Parse(code)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Table_OverrideReplacesTheCells(bool enableUi)
+    {
+        var p = Parse(Table + "t$(1; 2)\nt$(2; 1)\nt$(2; 2)", enableUi,
+            new() { ["t$:1"] = "['x'; 'it''s' | 'p;q|]r'; 'ucase$(''n'')']" });
+        Assert.Empty(p.Errors);
+        Assert.Contains(">it&#39;s</p>", p.HtmlResult);
+        Assert.Contains(">p;q|]r</p>", p.HtmlResult);
+        Assert.Contains(">ucase$(&#39;n&#39;)</p>", p.HtmlResult);
+        Assert.Equal(enableUi, p.HtmlResult.Contains("calcpad-ui-datagrid"));
+    }
+
+    [Theory]
+    [InlineData("['x']", "[[\"x\",\"\"],[\"\",\"\"]]")]
+    [InlineData("[ucase$('x'); 1]", "[[\"ucase$('x')\",\"1\"],[\"\",\"\"]]")]
+    [InlineData("not a table", "[[\"a\",\"b\"],[\"c\",\"d\"]]")]
+    public void Table_OverrideKeepsTheShape_AndIsNotCalculated(string value, string expected) =>
+        Assert.Equal(expected, Grid(Parse(Table, true, new() { ["t$"] = value })));
+
+    [Fact]
+    public void Table_InCheckPass_IsATable()
+    {
+        Assert.Empty(Errors(Table + "x$ = t$(1; 1)\nu$ = transposeT$(t$)"));
+        Assert.Contains(Errors("#UI t$ = ['a'; len$()]"), e => e.Code == "CPD-3302");
+    }
+
+    [Theory]
+    [InlineData("x = 'test'", 0, 1)]
+    [InlineData("  x_1 = \"test\"", 2, 5)]
+    [InlineData("x = ['a'; 'b']", 0, 1)]
+    [InlineData("#UI x = 'test'", 4, 5)]
+    public void StringForANameWithoutDollar_PointsAtTheName(string line, int start, int end)
+    {
+        foreach (var check in new[] { false, true })
+        {
+            var error = Assert.Single(Errors(line, check));
+            Assert.Equal("CPD-3217", error.Code);
+            Assert.Equal((start, end), (error.StartColumn, error.EndColumn));
+            Assert.Contains("$ instead of", error.Message);
+        }
+    }
+
+    [Theory]
+    [InlineData("x = 5 'mm'")]
+    [InlineData("r = 'x' == 'y'")]
+    [InlineData("s$ = 'x'\nr = 'x' ≠ s$")]
+    [InlineData("s$ = '5'\nx = val$(s$)")]
+    [InlineData("v = [val$('1'); 2]")]
+    [InlineData("#UI 'b = 'b = 200mm', h = 'h = 400mm")]
+    public void NumbersWithTextNearby_AreNotReported(string code)
+    {
+        foreach (var check in new[] { false, true })
+            Assert.Empty(Errors(code, check));
+    }
 
     [Fact]
     public void CheckPass_RegistersTheName()
@@ -243,5 +364,23 @@ public class StringUiTests
     {
         var error = Assert.Single(Errors("rr$ = undef$"));
         Assert.Equal("CPD-3303", error.Code);
+    }
+
+    [Fact]
+    public void EscapedFooter_RunsCleanly_AndTheSavedValueStillApplies()
+    {
+        const string footer = "'<!--{\"uiOverrides\":{\"t\\u0024:1\":\"[\\u0027x\\u0027; \\u0027>\\u0027]\"}}-->";
+        var code = "#UI t$ = ['a'; 'b']\njoin$(t$; '/')\n" + footer;
+        var json = footer[5..^3];
+        var overrides = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("uiOverrides")
+            .EnumerateObject().ToDictionary(o => o.Name, o => o.Value.GetString());
+        Assert.Equal("['x'; '>']", overrides["t$:1"]);
+        foreach (var check in new[] { false, true })
+            Assert.Empty(Parse(code, true, overrides, check).Errors);
+
+        Assert.Contains(">x/&gt;</p>", Parse(code, true, overrides).HtmlResult);
+        var lint = new Calcpad.Highlighter.Linter.CalcpadLinter().Lint(
+            new Calcpad.Highlighter.ContentResolution.ContentResolver().GetStagedContent(code));
+        Assert.Empty(lint.Diagnostics);
     }
 }

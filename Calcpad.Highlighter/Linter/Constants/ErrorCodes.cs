@@ -55,6 +55,13 @@ namespace Calcpad.Highlighter.Linter.Constants
             ["CPD-3214"] = "Table row or column index out of range, or a table with no rows or columns",
             ["CPD-3215"] = "A table cell is not a number (val$)",
             ["CPD-3216"] = "A table used as a string, or a string used as a table",
+            ["CPD-3217"] = "String or table assigned to a name that does not end with $",
+            ["CPD-3218"] = "Text used in math",
+            ["CPD-3219"] = "Invalid type comparison",
+            ["CPD-3220"] = "eval$ cannot run this text, or cannot be used here",
+            ["CPD-3221"] = "raw$ used where no text is inserted",
+            ["CPD-3222"] = "js$ cannot write this value",
+            ["CPD-3223"] = "A string cannot give a tag name",
 
             // Stage 3: Usage (CPD-33xx)
             ["CPD-3301"] = "Undefined variable",

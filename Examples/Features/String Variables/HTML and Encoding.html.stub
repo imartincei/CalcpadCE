@@ -1,0 +1,73 @@
+<div class="calcpad-output">
+ <!-- How strings are encoded in HTML, and how to insert markup with raw$. -->
+ <h1>HTML and Encoding</h1>
+ <p>
+ </p>
+ <h1>Text stays text</h1>
+ <p>A string is HTML-encoded where it is inserted, so markup and quotes in it are shown as written.</p>
+ <p>In text: &lt;b&gt;not bold&lt;/b&gt; &amp; "quoted"</p>
+ <p>
+  In a quoted attribute:
+  <span style="border-bottom:1px dotted;" title='&lt;b&gt;not bold&lt;/b&gt; &amp; "quoted"'>hover here</span>
+ </p>
+ <p>In an HTML block: &lt;b&gt;not bold&lt;/b&gt; &amp; "quoted"</p>
+ <p>In Markdown: &lt;b&gt;not bold&lt;/b&gt; &amp; "quoted"</p>
+ <p>Markdown inside a string is not rendered either: **not bold**</p>
+ <p>
+ </p>
+ <h1>Inserting markup with raw$</h1>
+ <p>
+  This is
+  <b>bold</b>
+  .
+ </p>
+ <p>On a line of its own:</p>
+ <p>
+  <p style="color:#1565c0;">A blue paragraph from a string.</p>
+ </p>
+ <p>The argument can be a join, with double quotes in a text line:</p>
+ <p>
+  Status:
+  <span style="color:green">passed</span>
+ </p>
+ <p>
+ </p>
+ <h1>Building an SVG drawing</h1>
+ <p>Each pass adds one bar to the markup, and raw$ shows the finished drawing.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    values
+   </var>
+   =
+   <span class="b0">[</span>
+   30; 55; 42; 70
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   30 55 42 70
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <svg height="110" width="240" xmlns="http://www.w3.org/2000/svg">
+   <rect fill="#5b8def" height="30" width="36" x="20" y="60">
+   </rect>
+   <text font-size="12" text-anchor="middle" x="38" y="105">A</text>
+   <rect fill="#5b8def" height="55" width="36" x="70" y="35">
+   </rect>
+   <text font-size="12" text-anchor="middle" x="88" y="105">B</text>
+   <rect fill="#5b8def" height="42" width="36" x="120" y="48">
+   </rect>
+   <text font-size="12" text-anchor="middle" x="138" y="105">C</text>
+   <rect fill="#5b8def" height="70" width="36" x="170" y="20">
+   </rect>
+   <text font-size="12" text-anchor="middle" x="188" y="105">D</text>
+  </svg>
+ </p>
+ <p>
+ </p>
+ <h1>What encoding does not protect</h1>
+ <div class="note">Encoding does not protect text placed directly in a script, a link address, an event handler, a srcdoc attribute, or an attribute name. In a script, use js$ for text and val$ for numbers. Do not use raw$ on text from a #UI input or a file unless you trust whoever wrote it.</div>
+</div>

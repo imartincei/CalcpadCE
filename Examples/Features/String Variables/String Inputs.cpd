@@ -1,0 +1,55 @@
+'<!-- Text inputs, choices, checkboxes and text tables with #UI. Open it in input mode to edit the values. -->
+"String Inputs
+'Open this worksheet in input mode to change the values.
+
+"Text input
+#UI project$ = 'Warehouse'
+'Project: <b>project$</b>
+'Entered text stays text, so markup typed here is shown as written.
+
+"Drop-down and radio buttons
+#UI {"type": "dropdown", "keys": ["Steel S235", "Steel S355"], "values": ["235", "355"]} grade$ = '355'
+#UI {"type": "radio", "keys": ["Simply supported", "Fixed"], "values": ["simple", "fixed"]} support$ = 'simple'
+f_y = val$(grade$)*MPa
+#if support$ ≡ 'simple'
+	k = 1/8
+#else
+	k = 1/12
+#end if
+
+"Checkboxes
+'On a plain name a checkbox gives 1 or 0. On a string name it gives <q>true</q> or <q>false</q>.
+#UI {"type": "checkbox"} includeWeight = 1
+#UI {"type": "checkbox"} showNotes$ = 'true'
+g = includeWeight*0.5kN/m
+#if showNotes$
+	'Note: the self-weight is included when the first box is ticked.
+#end if
+
+"Table of text
+#UI {"columnHeaders": ["Member", "Load, kN/m", "Span, m"]} beams$ = ['B1'; '10'; '6' | 'B2'; '14'; '7.5']
+report$ = ['Member'; 'Moment, kN·m']
+#hide
+#for i = 1 : 2
+	q = val$(beams$(i; 2))*kN/m + g
+	L = val$(beams$(i; 3))*m
+	M = k*q*L^2|kN*m
+	report$ = stackT$(report$; [beams$(i; 1); string$(M)])
+#loop
+#show
+htmltable$(report$; 1)
+
+"An empty table to fill in
+#UI {"columnHeaders": ["Remark", "By"]} remarks$ = table$(2; 2)
+#if len$(join$(remarks$; '')) > 0
+	htmltable$(remarks$)
+#else
+	'No remarks were entered.
+#end if
+
+"Passing inputs to a script
+'Use js$ for entered text, so it cannot run as code.
+#html
+<p id="project-out"></p>
+<script>document.getElementById('project-out').textContent = 'The script received: ' + js$(project$);</script>
+#end html

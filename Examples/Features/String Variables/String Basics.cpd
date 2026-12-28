@@ -1,0 +1,64 @@
+'<!-- Declaring, joining and showing strings, using them in text, and strings and macros. -->
+"String Basics
+
+"Declaring a string
+'A name that ends with a dollar sign holds text. The first assignment declares it and shows nothing.
+title$ = 'Beam B1'
+'After the first assignment: <b>title$</b>
+title$ = 'Beam B2'
+'After the second assignment: <b>title$</b>
+
+"Quotes
+'Use single or double quotes, and double the quote character to put one inside the text.
+a$ = 'It''s perfect'
+b$ = "It's perfect"
+c$ = "A 12"" pipe"
+'<p>a$<br/>b$<br/>c$</p>
+
+"Joining
+n = 3
+label$ = 'Beam ' + n + ' of ' + string$(12)
+'A number in a join is written as text: <b>label$</b>
+
+"Continuing on the next line
+'The two parts are joined without a space.
+section$ = 'W12 _
+x26'
+section$
+
+"Names
+'Greek letters, primes and subscripts work, and names are case-sensitive.
+α$ = 'alpha'
+M_Ed$ = 'design moment'
+Title$ = 'a different string'
+'<p>α$, M_Ed$, Title$, title$</p>
+
+"Showing a string on its own line
+title$
+title$ + ' - ' + ucase$(label$)
+
+"Results for title$
+'A string is also replaced in headings, like the one above, and in HTML and Markdown blocks:
+#html
+<p>In HTML: <b>title$</b></p>
+#end html
+#markdown
+In Markdown: **title$**
+#end markdown
+
+"Strings and macros
+'Macros are expanded first, so an exact macro name always wins.
+#def x$ = abc
+x$ = 1
+'The line above ran as abc = 1.
+'A macro body can assign a string, and its parameters can be passed to one:
+#def describe$(part$; count$) = note$ = 'count$ x part$'
+describe$(bolt M20; 4)
+'<p>note$</p>
+
+"Turning strings off
+'With macroCalls off, every dollar sign stays text until the settings end.
+#settings {"macroCalls": "off"}
+'<p>title$ is not replaced here.</p>
+#end settings
+'<p>title$ is replaced again here.</p>

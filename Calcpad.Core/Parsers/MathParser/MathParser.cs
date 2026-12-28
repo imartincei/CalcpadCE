@@ -6,6 +6,7 @@ using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
 
 namespace Calcpad.Core
 {
@@ -948,8 +949,11 @@ namespace Calcpad.Core
         /// <summary>A vector is one row. Each value is rounded to the Decimals setting.</summary>
         internal StringTable ResultAsStringTable(bool withUnits)
         {
-            var units = withUnits && Units is not null ? ResultUnitsInputText : string.Empty;
-            string Cell(in IScalarValue v) => v.IsComplex && units.Length > 0 ? $"({FormatResultValue(v)}){units}" : FormatResultValue(v) + units;
+            string Cell(in IScalarValue v)
+            {
+                var units = withUnits ? UnitInputText(v.Units) : string.Empty;
+                return v.IsComplex && units.Length > 0 ? $"({FormatResultValue(v)}){units}" : FormatResultValue(v) + units;
+            }
             if (_result is Matrix matrix)
             {
                 var table = new StringTable(matrix.RowCount, matrix.ColCount);
@@ -972,6 +976,72 @@ namespace Calcpad.Core
                 one[0, 0] = Cell(scalar);
 
             return one;
+        }
+
+        /// <summary>A number, an array, or an array of rows at full precision. With units, each value is a text.</summary>
+        internal string ResultAsJson(bool withUnits)
+        {
+            // Zeros outside the stored shape of a diagonal, symmetric, or triangular matrix have no unit
+            var hasStructuralZeros = _result is Matrix
+            {
+                Type: Matrix.MatrixType.Diagonal or Matrix.MatrixType.Symmetric or
+                    Matrix.MatrixType.UpperTriangular or Matrix.MatrixType.LowerTriangular
+            };
+            string first = null;
+            string Value(in IScalarValue v)
+            {
+                var units = UnitInputText(v.Units);
+                if (!withUnits && !(hasStructuralZeros && v.Units is null && v.IsReal && v.Re == 0d))
+                {
+                    first ??= units;
+                    if (!v.IsReal)
+                        throw Exceptions.JsComplex();
+
+                    if (!string.Equals(first, units, StringComparison.Ordinal))
+                        throw Exceptions.JsMixedUnits(first, units);
+                }
+                double re = v.Re, im = v.Im;
+                if (double.IsInfinity(re) || double.IsInfinity(im))
+                    throw Exceptions.JsInfinity();
+
+                if (double.IsNaN(re) || double.IsNaN(im))
+                    return "null";
+
+                var number = re.ToString(CultureInfo.InvariantCulture);
+                if (!withUnits)
+                    return number;
+
+                if (v.IsReal)
+                    return JsonSerializer.Serialize(number + units);
+
+                var imaginary = Math.Abs(im).ToString(CultureInfo.InvariantCulture) + "i";
+                var text = re == 0d ? (im < 0 ? "-" : "") + imaginary : $"{number} {(im < 0 ? '-' : '+')} {imaginary}";
+                return JsonSerializer.Serialize(units.Length > 0 ? $"({text}){units}" : text);
+            }
+
+            var sb = new StringBuilder();
+            if (_result is Matrix matrix)
+            {
+                sb.Append('[');
+                for (var i = 0; i < matrix.RowCount; ++i)
+                {
+                    sb.Append(i == 0 ? "[" : ",[");
+                    for (var j = 0; j < matrix.ColCount; ++j)
+                        sb.Append(j == 0 ? "" : ",").Append(Value(matrix[i, j]));
+
+                    sb.Append(']');
+                }
+                return sb.Append(']').ToString();
+            }
+            if (_result is Vector vector)
+            {
+                sb.Append('[');
+                for (var j = 0; j < vector.Length; ++j)
+                    sb.Append(j == 0 ? "" : ",").Append(Value(vector[j]));
+
+                return sb.Append(']').ToString();
+            }
+            return Value((IScalarValue)_result);
         }
 
         /// <summary>The real parts of the result, row by row.</summary>

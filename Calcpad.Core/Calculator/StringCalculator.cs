@@ -9,13 +9,25 @@ namespace Calcpad.Core
     /// <summary>The built-in string functions. Names are case-sensitive and end with <c>$</c>.</summary>
     public static class StringCalculator
     {
-        private readonly record struct Function(int Min, int Max, bool ReturnsNumeric, bool NeedsParser, bool ReturnsTable = false);
+        private readonly record struct Function(int Min, int Max, bool ReturnsNumeric, bool NeedsParser, bool ReturnsTable = false, bool TakesTable = false);
 
         private const int Variadic = int.MaxValue;
+
+        /// <summary>Pastes its text into the expression, so it returns neither text nor a number by itself.</summary>
+        public const string Eval = "eval$";
+
+        /// <summary>Inserts text without HTML encoding.</summary>
+        public const string Raw = "raw$";
+
+        /// <summary>A text, table, number, vector, or matrix as a JavaScript literal.</summary>
+        public const string Js = "js$";
 
         private static readonly FrozenDictionary<string, Function> Functions =
             new Dictionary<string, Function>(StringComparer.Ordinal)
             {
+                [Eval] = new(1, 1, false, true),
+                [Raw] = new(1, 1, false, true),
+                [Js] = new(1, 2, false, true, TakesTable: true),
                 ["len$"] = new(1, 1, true, false),
                 ["trim$"] = new(1, 1, false, false),
                 ["ltrim$"] = new(1, 1, false, false),
@@ -23,10 +35,10 @@ namespace Calcpad.Core
                 ["ucase$"] = new(1, 1, false, false),
                 ["lcase$"] = new(1, 1, false, false),
                 ["string$"] = new(1, 2, false, true),
-                ["val$"] = new(1, 2, true, false),
+                ["val$"] = new(1, 2, true, false, TakesTable: true),
                 ["space$"] = new(1, 1, false, false),
                 ["chr$"] = new(1, 1, false, false),
-                ["typeOf$"] = new(1, 1, false, true),
+                ["typeOf$"] = new(1, 1, false, true, TakesTable: true),
                 ["left$"] = new(2, 2, false, false),
                 ["right$"] = new(2, 2, false, false),
                 ["compare$"] = new(2, 2, true, false),
@@ -38,18 +50,19 @@ namespace Calcpad.Core
                 ["concat$"] = new(1, Variadic, false, false),
                 ["table$"] = new(2, 2, false, true, true),
                 ["split$"] = new(2, 3, false, true, true),
-                ["join$"] = new(1, 3, false, true),
-                ["rowT$"] = new(2, 2, false, true, true),
-                ["colT$"] = new(2, 2, false, true, true),
-                ["extractRowsT$"] = new(2, Variadic, false, true, true),
-                ["extractColsT$"] = new(2, Variadic, false, true, true),
-                ["subTable$"] = new(5, 5, false, true, true),
-                ["transposeT$"] = new(1, 1, false, true, true),
-                ["augmentT$"] = new(2, Variadic, false, true, true),
-                ["stackT$"] = new(2, Variadic, false, true, true),
-                ["rowToStringArray$"] = new(2, 2, false, true),
-                ["colToStringArray$"] = new(2, 2, false, true),
-                ["tableToStringArray$"] = new(1, 1, false, true),
+                ["join$"] = new(1, 3, false, true, TakesTable: true),
+                ["rowT$"] = new(2, 2, false, true, true, true),
+                ["colT$"] = new(2, 2, false, true, true, true),
+                ["extractRowsT$"] = new(2, Variadic, false, true, true, true),
+                ["extractColsT$"] = new(2, Variadic, false, true, true, true),
+                ["subTable$"] = new(5, 5, false, true, true, true),
+                ["transposeT$"] = new(1, 1, false, true, true, true),
+                ["augmentT$"] = new(2, Variadic, false, true, true, true),
+                ["stackT$"] = new(2, Variadic, false, true, true, true),
+                ["rowToStringArray$"] = new(2, 2, false, true, TakesTable: true),
+                ["colToStringArray$"] = new(2, 2, false, true, TakesTable: true),
+                ["tableToStringArray$"] = new(1, 1, false, true, TakesTable: true),
+                ["htmltable$"] = new(1, 3, false, true, TakesTable: true),
             }.ToFrozenDictionary(StringComparer.Ordinal);
 
         private static readonly FrozenDictionary<string, string> NamedChars =
@@ -69,6 +82,14 @@ namespace Calcpad.Core
         /// <summary>Whether the result is a table. <c>string$</c> is a table only for a vector or matrix, so it is not listed.</summary>
         public static bool ReturnsTable(string name) =>
             Functions.TryGetValue(name, out var f) && f.ReturnsTable;
+
+        /// <summary>Whether the first argument can be a table.</summary>
+        public static bool TakesTable(string name) =>
+            Functions.TryGetValue(name, out var f) && f.TakesTable;
+
+        /// <summary>Whether a table is never an argument and never the result.</summary>
+        public static bool IsScalar(string name) =>
+            Functions.TryGetValue(name, out var f) && !f.TakesTable && !f.ReturnsTable;
 
         /// <summary>Fewest and most arguments; <paramref name="max"/> is <see cref="int.MaxValue"/> for a variadic function.</summary>
         public static bool TryGetArity(string name, out int min, out int max)

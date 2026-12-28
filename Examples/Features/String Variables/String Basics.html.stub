@@ -1,0 +1,86 @@
+<div class="calcpad-output">
+ <!-- Declaring, joining and showing strings, using them in text, and strings and macros. -->
+ <h1>String Basics</h1>
+ <p>
+ </p>
+ <h1>Declaring a string</h1>
+ <p>A name that ends with a dollar sign holds text. The first assignment declares it and shows nothing.</p>
+ <p>
+  After the first assignment:
+  <b>Beam B1</b>
+ </p>
+ <p>
+  After the second assignment:
+  <b>Beam B2</b>
+ </p>
+ <p>
+ </p>
+ <h1>Quotes</h1>
+ <p>Use single or double quotes, and double the quote character to put one inside the text.</p>
+ <p>
+  It's perfect
+  <br/>
+  It's perfect
+  <br/>
+  A 12" pipe
+ </p>
+ <p>
+ </p>
+ <h1>Joining</h1>
+ <p>
+  <span class="eq">
+   <var>n</var>
+   = 3
+  </span>
+ </p>
+ <p>
+  A number in a join is written as text:
+  <b>Beam 3 of 12</b>
+ </p>
+ <p>
+ </p>
+ <h1>Continuing on the next line</h1>
+ <p>The two parts are joined without a space.</p>
+ <p>W12x26</p>
+ <p>
+ </p>
+ <h1>Names</h1>
+ <p>Greek letters, primes and subscripts work, and names are case-sensitive.</p>
+ <p>alpha, design moment, a different string, Beam B2</p>
+ <p>
+ </p>
+ <h1>Showing a string on its own line</h1>
+ <p>Beam B2</p>
+ <p>Beam B2 - BEAM 3 OF 12</p>
+ <p>
+ </p>
+ <h1>Results for Beam B2</h1>
+ <p>A string is also replaced in headings, like the one above, and in HTML and Markdown blocks:</p>
+ <p>
+  In HTML:
+  <b>Beam B2</b>
+ </p>
+ <p>
+  In Markdown:
+  <strong>Beam B2</strong>
+ </p>
+ <p>
+ </p>
+ <h1>Strings and macros</h1>
+ <p>Macros are expanded first, so an exact macro name always wins.</p>
+ <p>
+  <span class="eq">
+   <var>abc</var>
+   = 1
+  </span>
+ </p>
+ <p>The line above ran as abc = 1.</p>
+ <p>A macro body can assign a string, and its parameters can be passed to one:</p>
+ <p>4 x bolt M20</p>
+ <p>
+ </p>
+ <h1>Turning strings off</h1>
+ <p>With macroCalls off, every dollar sign stays text until the settings end.</p>
+ <p>title$ is not replaced here.</p>
+ <p>Beam B2 is replaced again here.</p>
+</div>

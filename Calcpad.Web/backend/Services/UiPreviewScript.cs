@@ -284,8 +284,11 @@ namespace Calcpad.Server.Services
             var cellUnits = jsonAttr(container, 'data-ui-cell-units');
 
             // Calcpad literal shape: '|' separates rows, ';' separates cells within a row.
+            // Text cells can hold both, so they come as JSON.
             var data;
-            if (values) {
+            if (mode === 'string') {
+                data = jsonAttr(container, 'data-ui-values') || [];
+            } else if (values) {
                 data = values.split('|').map(function (row) { return row.split(';'); });
             } else {
                 data = [];
@@ -338,6 +341,8 @@ namespace Calcpad.Server.Services
                 worksheets: [worksheet],
                 about: false,
                 allowExport: false,
+                // Text such as '=A1' is not a formula.
+                parseFormulas: mode !== 'string',
                 onchange: emit,
                 onpaste: emit,
                 onselection: trackPosition,
@@ -573,6 +578,10 @@ namespace Calcpad.Server.Services
     function valuesOnly(sheet, grid, mode) {
         for (var r = 0; r < grid.length; r++) {
             for (var c = 0; c < grid[r].length; c++) {
+                if (mode === 'string') {
+                    grid[r][c] = quote(grid[r][c]);
+                    continue;
+                }
                 var cell = String(grid[r][c]).trim();
                 if (accepts(mode, cell)) {
                     grid[r][c] = cell;
@@ -583,6 +592,12 @@ namespace Calcpad.Server.Services
             }
         }
         return grid;
+    }
+
+    // Quoted so that a cell can never end its literal early.
+    function quote(cell) {
+        var s = cell === null || cell === undefined ? '' : String(cell);
+        return "'" + s.replace(/\r\n?/g, '\n').replace(/'/g, "''") + "'";
     }
 
     // Mirrors SplitCell server side: the numeric prefix, then whatever unit follows it.

@@ -1,0 +1,34 @@
+'<!-- Reading text files and tables of text, and writing them back. -->
+"Reading and Writing Strings
+
+"Reading a text file
+'TYPE=X reads the whole file into one string.
+#read text$ from notes.txt TYPE=X
+n = len$(text$)
+'Splitting it at the line breaks gives a table with one row for each line:
+lines$ = split$(text$; chr$('newline'))
+htmltable$(lines$)
+'A range picks lines:
+#read engineer$ from notes.txt@R2:R2 TYPE=X
+engineer$
+
+"Reading a table
+'TYPE=T keeps every cell as text, so 007 stays 007, and quoted cells can hold the separator.
+#read members$ from members.csv TYPE=T SEP=';'
+htmltable$(members$; 1)
+'The length of B2 as a number:
+L = val$(members$(3; 3))*m
+
+"Writing
+'A string is written as it is, and a table with one line for each row. TYPE can be left out.
+'Set <i>save</i> to 1, or tick the box in input mode, to write the two files next to this worksheet.
+members$(2; 3) = '7.25'
+#UI {"type": "checkbox"} save = 0
+#if save
+	#write text$ to notes-copy.txt TYPE=X
+	#write members$ to members-copy.csv TYPE=T SEP=','
+	#append text$ to notes-copy.txt TYPE=X
+	'The files were written.
+#else
+	'No files were written.
+#end if

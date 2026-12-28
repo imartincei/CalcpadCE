@@ -300,6 +300,34 @@ namespace Calcpad.Core
             return sb.Append("</span>").ToString();
         }
 
+        /// <summary>The table as an HTML table, with the cells HTML-encoded and the first rows as headers.</summary>
+        public string ToHtmlTable(int headerRows, string cssClass = "bordered")
+        {
+            var sb = new StringBuilder(string.IsNullOrWhiteSpace(cssClass) ?
+                "<table>" : $"<table class=\"{HttpUtility.HtmlEncode(cssClass)}\">");
+            for (var r = 0; r < RowCount; ++r)
+            {
+                var tag = r < headerRows ? "th" : "td";
+                sb.Append("<tr>");
+                for (var c = 0; c < ColCount; ++c)
+                    sb.Append($"<{tag}>{HttpUtility.HtmlEncode(_cells[r, c]).Replace("\n", "<br>")}</{tag}>");
+
+                sb.Append("</tr>");
+            }
+            return sb.Append("</table>").ToString();
+        }
+
+        /// <summary>The table cut or padded with empty cells to the given size.</summary>
+        public StringTable Resize(int rows, int cols)
+        {
+            var t = new StringTable(rows, cols);
+            for (var r = Math.Min(rows, RowCount) - 1; r >= 0; --r)
+                for (var c = Math.Min(cols, ColCount) - 1; c >= 0; --c)
+                    t._cells[r, c] = _cells[r, c];
+
+            return t;
+        }
+
         private string Number(int row, int col, bool keepUnits)
         {
             var text = _cells[row, col].Trim();

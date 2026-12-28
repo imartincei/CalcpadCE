@@ -1,0 +1,136 @@
+<div class="calcpad-output">
+ <!-- A steel beam schedule that looks up sections by name, checks each beam, and builds the report table with strings. -->
+ <h1>Beam Schedule</h1>
+ <p>Simply supported beams with uniform load, checked for bending. Change a section name, a load or a span, and the report table and the summary follow.</p>
+ <p>
+  <span class="eq">
+   <var>f</var>
+   <sub>y</sub>
+   = 355
+   <i>MPa</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>γ</var>
+   <sub>M0</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Section properties</h1>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Section</th>
+    <th>Plastic modulus, cm³</th>
+   </tr>
+   <tr>
+    <td>IPE 200</td>
+    <td>220.6</td>
+   </tr>
+   <tr>
+    <td>IPE 240</td>
+    <td>366.6</td>
+   </tr>
+   <tr>
+    <td>IPE 300</td>
+    <td>628.4</td>
+   </tr>
+  </table>
+ </div>
+ <p>
+ </p>
+ <h1>Beams</h1>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Beam</th>
+    <th>Section</th>
+    <th>Load, kN/m</th>
+    <th>Span, m</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>IPE 200</td>
+    <td>10</td>
+    <td>6</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>IPE 240</td>
+    <td>14</td>
+    <td>6.5</td>
+   </tr>
+   <tr>
+    <td>B3</td>
+    <td>IPE 300</td>
+    <td>30</td>
+    <td>8</td>
+   </tr>
+  </table>
+ </div>
+ <p>
+ </p>
+ <p>
+ </p>
+ <h1>Results</h1>
+ <p>
+  <i>M</i>
+  <sub>Ed</sub>
+  =
+  <i>q</i>
+  ·
+  <i>L</i>
+  ²/8 and
+  <i>M</i>
+  <sub>Rd</sub>
+  =
+  <i>W</i>
+  <sub>pl</sub>
+  ·
+  <i>f</i>
+  <sub>y</sub>
+  /
+  <i>γ</i>
+  <sub>M0</sub>
+ </p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Beam</th>
+    <th>Section</th>
+    <th>Moment, kN·m</th>
+    <th>Resistance, kN·m</th>
+    <th>Ratio</th>
+    <th>Status</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>IPE 200</td>
+    <td>45</td>
+    <td>78.31</td>
+    <td>0.57</td>
+    <td>OK</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>IPE 240</td>
+    <td>73.94</td>
+    <td>130.14</td>
+    <td>0.57</td>
+    <td>OK</td>
+   </tr>
+   <tr>
+    <td>B3</td>
+    <td>IPE 300</td>
+    <td>240</td>
+    <td>223.08</td>
+    <td>1.08</td>
+    <td>Fails</td>
+   </tr>
+  </table>
+ </div>
+ <p class="err">These beams fail: B3. Choose a larger section.</p>
+</div>

@@ -43,6 +43,7 @@ namespace Calcpad.Core
         private List<UiPropertyMetadata> _lineUiControls;
         /// <summary>Error of a control that was still rendered, flushed once its line's paragraph closes.</summary>
         private string _pendingUiError;
+        private bool _hasStringTable;
         private int _uiTakeIndex;
         private int _uiSkipChars;
         private readonly Dictionary<string, int> _uiVarCounts = [];
@@ -115,6 +116,17 @@ namespace Calcpad.Core
             var hasDeclaredShape = uiRows > 0 && uiColumns > 0;
             if (StringSyntax.TryReadAssignmentTarget(s[_uiSkipChars..], out var stringName, out var rhsOffset))
                 return ParseUiString(s, properties, stringName, _uiSkipChars + rhsOffset);
+
+            if (StringsActive && StringSyntax.TryReadMissingDollar(s[_uiSkipChars..], out var from0, out var to0))
+            {
+                var name = s[(_uiSkipChars + from0)..(_uiSkipChars + to0)].ToString();
+                if (_isCheck)
+                    _checkDefined.Add(name);
+
+                var (from, to) = KeywordColumns(_uiSkipChars + from0, _uiSkipChars + to0);
+                AppendError(s.ToString(), Exceptions.StringNameNeedsDollar(name), _currentLine, from, to);
+                return KeywordResult.Continue;
+            }
 
             _lineUiControls = [];
             foreach (var assignment in UiSyntax.EnumerateAssignments(s[_uiSkipChars..]))
@@ -207,21 +219,22 @@ namespace Calcpad.Core
             if (_isCheck)
                 _checkDefined.Add(name);
 
-            var type = properties.Type ?? "entry";
+            var end = StringSyntax.ReadStringExpression(s, rhsStart, IsDeclaredString, out _, out _);
+            var rest = s[end..].TrimStart();
+            var rhs = s[rhsStart..end].Trim().ToString();
+            var type = properties.Type ?? (IsTableShape(rhs) ? "datagrid" : "entry");
+            var isGrid = type == "datagrid";
             string error = null;
             if (properties.IsNumberMode)
                 error = string.Format(Messages.The_UI_mode_0_does_not_match_the_name_1, properties.Mode, name);
             else if (!StringsActive)
                 error = string.Format(Messages.Invalid_variable_name_0, name);
-            else if (type is not ("entry" or "dropdown" or "radio"))
-                error = string.Format(Messages.The_UI_0_is_not_supported_for_strings, type);
 
-            var end = StringSyntax.ReadStringExpression(s, rhsStart, IsDeclaredString, out _, out _);
-            var rest = s[end..].TrimStart();
-            var rhs = s[rhsStart..end].Trim().ToString();
             if (error is null && (rest.Length > 0 && rest[0] != '\'' && rest[0] != '"' || StringSyntax.SplitTopLevel(s[rhsStart..end].ToString(), ';').Count > 1))
                 error = Messages.A_UI_string_must_be_the_only_assignment_on_its_line;
-            else if (error is null && rhs.Length > 0 && (!StringSyntax.IsStringExpression(rhs, 0, IsDeclaredString) || IsTableShape(rhs)))
+            else if (error is null && isGrid && !IsTableShape(rhs) && !rhs.StartsWith("string$(", StringComparison.Ordinal))
+                error = string.Format(Messages.The_UI_value_of_0_must_be_a_table, name);
+            else if (error is null && rhs.Length > 0 && (!StringSyntax.IsStringExpression(rhs, 0, IsDeclaredString) || !isGrid && IsTableShape(rhs)))
                 error = string.Format(Messages.The_UI_value_of_0_must_be_a_string, name);
 
             if (error is not null)
@@ -250,11 +263,26 @@ namespace Calcpad.Core
                 KeepsUnits = true,
                 Keys = properties.Keys,
                 Values = properties.Values,
+                Rows = properties.Rows ?? 0,
+                Columns = properties.Columns ?? 0,
+                ColumnHeaders = properties.ColumnHeaders,
+                RowHeaders = properties.RowHeaders,
+                Width = properties.GetWidth(),
+                RowHeaderWidth = properties.RowHeaderWidth,
+                ColumnWidths = properties.ColumnWidths,
                 IsString = true
             };
+            if (isGrid)
+            {
+                ParseUiTable(s, ui, rhs);
+                return KeywordResult.Continue;
+            }
             var literal = rhs.Length == 0 ? "''" : rhs;
             if (TryGetUiOverride(ui, out var value))
-                literal = QuoteLiteral(value ?? string.Empty);
+            {
+                value ??= string.Empty;
+                literal = QuoteLiteral(value);
+            }
 
             var line = $"{name} = {literal}";
             if (_isCheck || _calculate)
@@ -262,7 +290,16 @@ namespace Calcpad.Core
             else
                 _declaredStrings.Add(name);
 
-            if (_isCheck || !EnableUi || !_isVisible || _isVal == 1 || _htmlLines >= MaxHtmlLines || !IsEnabled())
+            // Default and entered value are normalized alike
+            if (type == "checkbox" && !_isCheck && _calculate && _strings.TryGetValue(name, out var state))
+                SetString(name, IsChecked(state) ? "true" : "false");
+
+            if (!_isCheck && _calculate && _tableNames.Contains(name))
+            {
+                UiError(s, string.Format(Messages.The_UI_value_of_0_must_be_a_string, name), _uiSkipChars, s.Length);
+                return KeywordResult.Continue;
+            }
+            if (!ShowsUiString())
                 return KeywordResult.Continue;
 
             var shown = _calculate && _strings.TryGetValue(name, out var current) ? current
@@ -272,6 +309,87 @@ namespace Calcpad.Core
             _sb.AppendLine(BuildUiStringLine(ui, shown));
             return KeywordResult.Continue;
         }
+
+        private bool ShowsUiString() =>
+            !_isCheck && EnableUi && _isVisible && _isVal != 1 && _htmlLines < MaxHtmlLines && IsEnabled();
+
+        // The default is evaluated first, as its size is also the size of an entered table
+        private void ParseUiTable(ReadOnlySpan<char> s, UiPropertyMetadata ui, string rhs)
+        {
+            var name = ui.VariableName;
+            if (!FitsGridSize(s, ui.Rows, ui.Columns))
+            {
+                DeclareText(name, true);
+                return;
+            }
+            StringTable table;
+            if (_isCheck || _calculate)
+            {
+                _tables.TryGetValue(name, out var previous);
+                ParseStringAssignment($"{name} = {rhs}", -1);
+                if (_isCheck)
+                {
+                    _tableNames.Add(name);
+                    return;
+                }
+                if (!_tables.TryGetValue(name, out table))
+                {
+                    if (_strings.ContainsKey(name))
+                        UiError(s, string.Format(Messages.The_UI_value_of_0_must_be_a_table, name), _uiSkipChars, s.Length);
+
+                    return;
+                }
+                if (ReferenceEquals(table, previous))
+                    return;
+            }
+            else
+            {
+                DeclareText(name, true);
+                if (!StringSyntax.TryReadPlainTable(rhs, out table))
+                    table = new StringTable(1, 1);
+            }
+            var rows = ui.Rows > 0 ? ui.Rows : table.RowCount;
+            var columns = ui.Columns > 0 ? ui.Columns : table.ColCount;
+            if (!FitsGridSize(s, rows, columns))
+                return;
+
+            if (TryGetUiOverride(ui, out var value) && StringSyntax.TryReadPlainTable(value, out var entered))
+                table = entered;
+
+            if (table.RowCount != rows || table.ColCount != columns)
+                table = table.Resize(rows, columns);
+
+            if (_calculate)
+                SetTable(name, table);
+
+            if (!ShowsUiString())
+                return;
+
+            ui.Rows = rows;
+            ui.Columns = columns;
+            ui.DataValues = JsonSerializer.Serialize(table.Rows());
+            ++_htmlLines;
+            _sb.AppendLine($"<p{HtmlId}{GetUiAttributes(ui)}></p>");
+            _sb.AppendLine(BuildUiDatagrid(ui));
+        }
+
+        private bool FitsGridSize(ReadOnlySpan<char> s, int rows, int columns)
+        {
+            try
+            {
+                CheckGridSize(rows, columns);
+                return true;
+            }
+            catch (MathParserException ex)
+            {
+                var (from, to) = KeywordColumns(0, s.Length);
+                AppendError(s.ToString(), ex, _currentLine, from, to);
+                return false;
+            }
+        }
+
+        private static bool IsChecked(string value) =>
+            value.Trim() is "1" || value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
 
         // A value is quoted so that it can never end the literal early
         private static string QuoteLiteral(string value) => $"'{value.Replace("'", "''")}'";
@@ -284,6 +402,7 @@ namespace Calcpad.Core
             {
                 "dropdown" => BuildUiDropdown(ui, isValue),
                 "radio" => BuildUiRadio(ui, isValue),
+                "checkbox" => BuildUiCheckbox(ui, IsChecked(value) ? "1" : "0"),
                 _ => BuildUiEntry(ui, value)
             };
             return $"<p{HtmlId}{GetUiAttributes(ui)}>{name} = <span class=\"eq\">{control}</span></p>";

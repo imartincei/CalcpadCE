@@ -585,6 +585,13 @@ An error in a macro or custom function body found at a call is reported on the c
 | CPD-3214 | Naming | Table row or column index out of range, or a table with no rows or columns |
 | CPD-3215 | Naming | A table cell is not a number (val$) |
 | CPD-3216 | Naming | A table used as a string, or a string used as a table |
+| CPD-3217 | Naming | String or table assigned to a name that does not end with $ |
+| CPD-3218 | Naming | Text used in math |
+| CPD-3219 | Naming | Invalid type comparison |
+| CPD-3220 | Naming | eval$ cannot run this text, or cannot be used here |
+| CPD-3221 | Naming | raw$ used where no text is inserted |
+| CPD-3222 | Naming | js$ cannot write this value |
+| CPD-3223 | Naming | A string cannot give a tag name |
 | **Stage 3: Usage (CPD-33xx)** |||
 | CPD-3301 | Usage | Undefined variable |
 | CPD-3302 | Usage | Function or string function called with the wrong number of parameters |

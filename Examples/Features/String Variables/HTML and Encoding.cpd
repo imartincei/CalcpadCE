@@ -1,0 +1,46 @@
+'<!-- How strings are encoded in HTML, and how to insert markup with raw$. -->
+"HTML and Encoding
+
+"Text stays text
+'A string is HTML-encoded where it is inserted, so markup and quotes in it are shown as written.
+note$ = '<b>not bold</b> & "quoted"'
+'In text: note$
+'In a quoted attribute: <span title="note$" style="border-bottom:1px dotted;">hover here</span>
+#html
+<p>In an HTML block: note$</p>
+#end html
+#markdown
+In Markdown: note$
+#end markdown
+md$ = '**not bold**'
+#markdown
+Markdown inside a string is not rendered either: md$
+#end markdown
+
+"Inserting markup with raw$
+mark$ = '<b>bold</b>'
+'This is raw$(mark$).
+'On a line of its own:
+raw$('<p style="color:#1565c0;">A blue paragraph from a string.</p>')
+'The argument can be a join, with double quotes in a text line:
+color$ = 'green'
+'Status: raw$("<span style=""color:" + color$ + """>passed</span>")
+
+"Building an SVG drawing
+'Each pass adds one bar to the markup, and raw$ shows the finished drawing.
+values = [30; 55; 42; 70]
+names$ = ['A'; 'B'; 'C'; 'D']
+svg$ = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="110">'
+#hide
+#for i = 1 : len(values)
+	x = 20 + 50*(i - 1)
+	h = values.i
+	svg$ = svg$ + '<rect x="' + x + '" y="' + (90 - h) + '" width="36" height="' + h + '" fill="#5b8def"/>'
+	svg$ = svg$ + '<text x="' + (x + 18) + '" y="105" text-anchor="middle" font-size="12">' + names$(1; i) + '</text>'
+#loop
+#show
+svg$ = svg$ + '</svg>'
+raw$(svg$)
+
+"What encoding does not protect
+'<div class="note">Encoding does not protect text placed directly in a script, a link address, an event handler, a srcdoc attribute, or an attribute name. In a script, use js$ for text and val$ for numbers. Do not use raw$ on text from a #UI input or a file unless you trust whoever wrote it.</div>

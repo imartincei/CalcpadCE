@@ -38,7 +38,7 @@ namespace Calcpad.Core
                 var rhsOrigins = origins.Slice(rhs);
                 var temp = expanded is null ? null : new List<string>();
                 var value = ParsesMacroCalls
-                    ? ApplyMacros(line[rhs..], rhsOrigins, currentlyExpanding, temp)
+                    ? ApplyMacros(line[rhs..], rhsOrigins, currentlyExpanding, temp, line[..rhs])
                     : new Mapped(line[rhs..].ToString(), rhsOrigins);
 
                 var check = value.Text.AsSpan();

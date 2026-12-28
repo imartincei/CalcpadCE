@@ -113,7 +113,7 @@ namespace Calcpad.Tests.Highlighter
         [InlineData("#UI {\"mode\": \"number\"} a$ = 'x'", "does not match")]
         [InlineData("#UI {\"mode\": \"text\"} a = 1", "must be \"number\" or \"string\"")]
         [InlineData("#UI a$ = 1", "must be a string")]
-        [InlineData("#UI {\"type\": \"checkbox\"} a$ = 'x'", "not supported for strings")]
+        [InlineData("#UI {\"type\": \"datagrid\"} a$ = 'x'", "must be a table")]
         public void StringMode_IsReported(string source, string message) =>
             Assert.Contains(Messages(source), m => m.Contains(message));
 

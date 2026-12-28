@@ -1,0 +1,117 @@
+<div class="calcpad-output">
+ <!-- Reading text files and tables of text, and writing them back. -->
+ <h1>Reading and Writing Strings</h1>
+ <p>
+ </p>
+ <h1>Reading a text file</h1>
+ <p>TYPE=X reads the whole file into one string.</p>
+ <p>
+  String
+  <span class="eq">text$</span>
+  was successfully read from
+  <a href="file:////run/media/isaiahm/ExtraSSD/repos/CalcpadCE/Examples/Features/String Variables/notes.txt">notes.txt</a>
+  <small>SEP</small>
+  =','
+  <small>TYPE</small>
+  =X
+ </p>
+ <p>
+  <span class="eq">
+   <var>n</var>
+   = 61
+  </span>
+ </p>
+ <p>Splitting it at the line breaks gives a table with one row for each line:</p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <td>Project: Warehouse</td>
+   </tr>
+   <tr>
+    <td>Engineer: A. Smith</td>
+   </tr>
+   <tr>
+    <td>Check all connections.</td>
+   </tr>
+   <tr>
+    <td>
+    </td>
+   </tr>
+  </table>
+ </div>
+ <p>A range picks lines:</p>
+ <p>
+  String
+  <span class="eq">engineer$</span>
+  was successfully read from
+  <a href="file:////run/media/isaiahm/ExtraSSD/repos/CalcpadCE/Examples/Features/String Variables/notes.txt">notes.txt</a>
+  @R2:R2
+  <small>SEP</small>
+  =','
+  <small>TYPE</small>
+  =X
+ </p>
+ <p>Engineer: A. Smith</p>
+ <p>
+ </p>
+ <h1>Reading a table</h1>
+ <p>TYPE=T keeps every cell as text, so 007 stays 007, and quoted cells can hold the separator.</p>
+ <p>
+  Table
+  <span class="eq">members$</span>
+  was successfully read from
+  <a href="file:////run/media/isaiahm/ExtraSSD/repos/CalcpadCE/Examples/Features/String Variables/members.csv">members.csv</a>
+  <small>SEP</small>
+  =';'
+  <small>TYPE</small>
+  =T
+ </p>
+ <div>
+  <table class="bordered">
+   <tr>
+    <th>Mark</th>
+    <th>Section</th>
+    <th>Length</th>
+   </tr>
+   <tr>
+    <td>B1</td>
+    <td>W12x26</td>
+    <td>007</td>
+   </tr>
+   <tr>
+    <td>B2</td>
+    <td>W14;30</td>
+    <td>6.5</td>
+   </tr>
+   <tr>
+    <td>B3</td>
+    <td>say "hi"</td>
+    <td>8</td>
+   </tr>
+  </table>
+ </div>
+ <p>The length of B2 as a number:</p>
+ <p>
+  <span class="eq">
+   <var>L</var>
+   = 6.5
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h1>Writing</h1>
+ <p>A string is written as it is, and a table with one line for each row. TYPE can be left out.</p>
+ <p>
+  Set
+  <i>save</i>
+  to 1, or tick the box in input mode, to write the two files next to this worksheet.
+ </p>
+ <p>
+  <span class="eq">
+   <var>save</var>
+   = 0
+  </span>
+ </p>
+ <p>No files were written.</p>
+</div>

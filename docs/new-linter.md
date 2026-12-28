@@ -91,7 +91,14 @@ The tables below group them by the kind of problem.
 | CPD-3213 | Warning | String name ends with a macro or macro parameter name |
 | CPD-3214 | Error | A table row or column index is out of range, or a table has no rows or columns (reported only when the document runs) |
 | CPD-3215 | Error | A table cell is not a number in `val$` (reported only when the document runs) |
-| CPD-3216 | Error | A table is used as a string, or a string is used as a table (reported only when the document runs) |
+| CPD-3216 | Error | A table is used as a string, or a string is used as a table |
+| CPD-3217 | Error | A string or a table is assigned to a name that does not end with `$` |
+| CPD-3218 | Error | A string, a text function, a join, or a table cell is used in math |
+| CPD-3219 | Error | Invalid type comparison: a text with a number, or a text with `<`, `>`, `≤`, or `≥` |
+| CPD-3220 | Error | `eval$` cannot run its text, or is used in text, a heading, `#html`, or `#markdown` |
+| CPD-3221 | Error | `raw$` is used where no text is inserted |
+| CPD-3222 | Error | `js$` cannot write a value: different units, infinity, or a complex number without `'true'`. Found when the document runs, not by the linter |
+| CPD-3223 | Error | A string cannot be the text inside an HTML tag, as in `<s$>`. Found when the document runs, not by the linter |
 
 ### Usage
 

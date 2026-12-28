@@ -504,6 +504,10 @@ namespace Calcpad.OpenXml
                 oMathPara.AppendChild(oMath);
                 return oMathPara;
             }
+            // A table of text has no equation XML, unlike a numeric matrix
+            if (domNode.HasClass("matrix") && AddTextMatrix(domNode) is M.Paragraph matrixPara)
+                return matrixPara;
+
             if (domNode.HasClass("err"))
                 return new Run(new RunProperties(
                     MakeColor(CssColor.ErrFg),
@@ -516,6 +520,38 @@ namespace Calcpad.OpenXml
                     MakeShading(CssColor.OkBg)
                     ));
             return new Run();
+        }
+
+        private static M.Paragraph AddTextMatrix(HtmlNode domNode)
+        {
+            var cellRows = domNode.ChildNodes.Where(n => n.HasClass("tr"))
+                .Select(tr => tr.ChildNodes.Where(n => n.HasClass("td")).ToArray())
+                .ToArray();
+            // Hand-written HTML may not have this layout
+            if (cellRows.Length == 0 || cellRows.Any(cells => cells.Length < 3))
+                return null;
+
+            // The first and last cells draw the brackets
+            var rows = cellRows
+                .Select(cells => cells[1..^1].Select(td => HttpUtility.HtmlDecode(td.InnerText)).ToArray())
+                .ToArray();
+
+            var matrix = new M.Matrix(new M.MatrixProperties(new M.MatrixColumns(new M.MatrixColumn(new M.MatrixColumnProperties(
+                new M.MatrixColumnCount() { Val = rows.Max(r => r.Length) },
+                new M.MatrixColumnJustification() { Val = M.HorizontalAlignmentValues.Center })))));
+
+            foreach (var row in rows)
+                matrix.AppendChild(new M.MatrixRow(row.Select(text => new M.Base(new M.Run(
+                    new M.RunProperties(new M.NormalText()),
+                    new M.Text(text) { Space = SpaceProcessingModeValues.Preserve })))));
+
+            var brackets = new M.Delimiter(
+                new M.DelimiterProperties(new M.BeginChar() { Val = "[" }, new M.EndChar() { Val = "]" }),
+                new M.Base(matrix));
+
+            return new M.Paragraph(
+                new M.ParagraphProperties(new M.Justification() { Val = M.JustificationValues.Left }),
+                new M.OfficeMath(brackets));
         }
 
         private static OpenXmlElement AddHr(HtmlNode domNode)

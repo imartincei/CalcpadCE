@@ -1,0 +1,70 @@
+'<!-- Strings in calculations: val$ reads a number, and eval$ calculates a text as an expression. -->
+"Strings in Math
+'A string holds only text, so it cannot be used in math directly. Use val$ to read it as a number, or eval$ to calculate it as part of the expression.
+
+"Reading a number with val$
+s$ = '2.5'
+x = val$(s$) + 1
+'A text that is not a number gives Undefined:
+bad$ = 'abc'
+x_bad = val$(bad$)
+
+"Calculating a text with eval$
+'The text is pasted into the expression as it is written, so it can be a unit:
+u$ = 'kN'
+F = 5 eval$(u$)
+'the name of a function:
+f$ = 'sqrt'
+y = eval$(f$)(16)
+'or a whole expression:
+a = 1
+b = 2
+e$ = 'a + b'
+z = eval$(e$)
+
+"Order of operations
+'No parentheses are added around the text, so add them where you need them.
+y_1 = 2*eval$(e$)
+y_2 = 2*(eval$(e$))
+
+"Building a name
+'eval$ also works on the left of an assignment, so a name can be built from a string.
+s$ = 'abc'
+eval$('var_' + s$) = 1
+var_abc
+
+"Creating one variable for each load case
+case$ = ['dead'; 'live'; 'wind']
+q$ = ['3.5'; '2.0'; '0.8']
+#for i = 1 : 3
+	eval$('q_' + case$(1; i)) = val$(q$(1; i))*kN/m^2
+#loop
+q_total = q_dead + q_live + q_wind
+
+"Choosing a formula by name
+I_rect(b; h) = b*h^3/12
+I_circle(b; h) = π*h^4/64
+shape$ = 'circle'
+I = eval$('I_' + shape$)(200mm; 300mm)|cm^4
+
+"Storing a result as text
+'eval$ does not return text. Wrap it in string$ to keep the result as a string.
+total$ = string$(eval$(e$))
+'The sum is total$.
+
+"Plotting a formula held in a string
+curve$ = 'x*cos(30*x)'
+'Graph of curve$:
+$Plot{eval$(curve$) @ x = -20 : 20}
+
+"Custom functions
+'A custom function keeps the text that eval$ or val$ had when the function was defined. A macro reads the current value.
+k$ = '2'
+f(x) = x*val$(k$)
+#def scaled$(x$) = x$*val$(k$)
+k$ = '10'
+r_function = f(1)
+r_macro = scaled$(1)
+
+"Safety
+'<div class="note">eval$ runs its text as an expression. When the text comes from a #UI input or a file, whoever wrote it decides what is calculated. To limit this, a text with a quote, a line break, a hash sign, a plot command or a string name is an error.</div>

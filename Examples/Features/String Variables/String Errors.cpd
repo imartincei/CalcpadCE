@@ -1,0 +1,24 @@
+'<!-- The errors that strings can give, what causes them, and what to write instead. -->
+"String Errors
+'Each row is a line that gives an error, with the line to write instead.
+e$ = ['Code'; 'Line with the error'; 'Reason'; 'Write instead']
+e$ = stackT$(e$; ['CPD-2214'; "#def len$ = 5"; 'A macro named like a string function'; "#def length$ = 5"])
+e$ = stackT$(e$; ['CPD-3201'; "s$ = 1"; 'A string name can only hold text or a table'; "s$ = string$(1)"])
+e$ = stackT$(e$; ['CPD-3208'; "chr$('tab key')"; 'Unknown character name'; "chr$('newline')"])
+e$ = stackT$(e$; ['CPD-3209'; "parsejson$('{'; 'a')"; 'JSON text or path that cannot be read'; "parsejson$('{""a"": 1}'; 'a')"])
+e$ = stackT$(e$; ['CPD-3211'; "s$ = 'abc"; 'The quote is not closed'; "s$ = 'abc'"])
+e$ = stackT$(e$; ['CPD-3212'; "len$ = 'x'"; 'A string named like a string function'; "length$ = 'x'"])
+e$ = stackT$(e$; ['CPD-3214'; "t$(9; 1)"; 'A cell outside the table'; "t$(1; 1)"])
+e$ = stackT$(e$; ['CPD-3215'; "val$(['1'; 'x'])"; 'A cell that is not a number'; "val$(['1'; '2'])"])
+e$ = stackT$(e$; ['CPD-3216'; "len$(t$)"; 'A table where a string is expected'; "len$(t$(1; 1))"])
+e$ = stackT$(e$; ['CPD-3217'; "title = 'Beam'"; 'The name has no dollar sign'; "title$ = 'Beam'"])
+e$ = stackT$(e$; ['CPD-3218'; "s$ + 1"; 'Text used in math'; "val$(s$) + 1"])
+e$ = stackT$(e$; ['CPD-3219'; "#if s$ > 0"; 'Text compared with a number'; "#if val$(s$) > 0"])
+e$ = stackT$(e$; ['CPD-3220'; "eval$('')"; 'A text that cannot be calculated'; "eval$('2 + 3')"])
+e$ = stackT$(e$; ['CPD-3221'; "h$ = raw$(s$)"; 'raw$ works only where text is inserted'; "'raw$(s$)"])
+e$ = stackT$(e$; ['CPD-3222'; "js$([1m; 2cm])"; 'Different units, infinity, or a complex number'; "js$([1m; 2cm]; 'true')"])
+e$ = stackT$(e$; ['CPD-3223'; "'<s$>text</s$>"; 'A string cannot name a tag'; "'<b>text</b>"])
+e$ = stackT$(e$; ['CPD-3302'; "left$('abc')"; 'Wrong number of arguments'; "left$('abc'; 2)"])
+e$ = stackT$(e$; ['CPD-3303'; "missing$"; 'The string has no value yet'; "missing$ = 'text'"])
+htmltable$(e$; 1)
+'CPD-3213 is a warning: a string name ends with the name of a macro, such as thing with ng. The string is kept whole, and renaming one of them removes the warning.

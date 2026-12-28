@@ -120,9 +120,6 @@ public class StringLoopTests
     }
 
     [Theory]
-    [InlineData("s$ = '5'\n#val\n5 ≡ s$", "1")]
-    [InlineData("s$ = '5'\n#val\n5 ≠ s$", "0")]
-    [InlineData("s$ = '5'\n#val\n5 == s$", "1")]
     [InlineData("s$ = 'abc'\n#val\nlen$(s$) ≡ 3", "1")]
     [InlineData("s$ = 'abc'\n#val\nlen$(s$) ≠ 3", "0")]
     [InlineData("s$ = '5'\n#val\n'5' ≡ s$", "1")]
@@ -135,6 +132,14 @@ public class StringLoopTests
         Assert.Equal(expected, Last(parser));
     }
 
+    [Theory]
+    [InlineData("s$ = '5'\n#val\n5 ≡ s$")]
+    [InlineData("s$ = '5'\n#val\n5 == s$")]
+    [InlineData("s$ = '5'\n#if 5 ≠ s$\n#end if")]
+    [InlineData("s$ = '3'\n#while 3 ≡ s$\n#loop")]
+    public void Comparison_NumberWithText_IsAnError(string code) =>
+        Assert.Contains(Parse(code, debug: true).Errors, e => e.Code == "CPD-3219");
+
     [Fact]
     public void Comparison_NumbersWithDoubleEqualsStaysAnError()
     {
@@ -143,8 +148,6 @@ public class StringLoopTests
     }
 
     [Theory]
-    [InlineData("s$ = '5'\n#if 5 ≡ s$\nr = 1\n#else\nr = 2\n#end if\n#val\nr", "1")]
-    [InlineData("s$ = '5'\n#if 5 ≠ s$\nr = 1\n#else\nr = 2\n#end if\n#val\nr", "2")]
     [InlineData("s$ = 'abc'\n#if 3 ≡ len$(s$)\nr = 1\n#else\nr = 2\n#end if\n#val\nr", "1")]
     [InlineData("s$ = 'abc'\n#if len$(s$) ≡ 5\nr = 1\n#else\nr = 2\n#end if\n#val\nr", "2")]
     [InlineData("s$ = '5'\n#if '5' ≡ s$\nr = 1\n#else\nr = 2\n#end if\n#val\nr", "1")]
@@ -156,7 +159,6 @@ public class StringLoopTests
     }
 
     [Theory]
-    [InlineData("s$ = '3'\nn = 0\n#while 3 ≡ s$\nn = n + 1\ns$ = 'x'\n#loop\n#val\nn", "1")]
     [InlineData("s$ = 'ab'\nn = 0\n#while 5 ≠ len$(s$)\nn = n + 1\ns$ = s$ + 'c'\n#loop\n#val\nn", "3")]
     [InlineData("s$ = 'ab'\nn = 0\n#while len$(s$) ≠ 5\nn = n + 1\ns$ = s$ + 'c'\n#loop\n#val\nn", "3")]
     [InlineData("s$ = 'a'\nn = 0\n#while 'a' ≡ s$\nn = n + 1\ns$ = 'b'\n#loop\n#val\nn", "1")]

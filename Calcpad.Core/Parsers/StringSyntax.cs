@@ -284,11 +284,155 @@ namespace Calcpad.Core
             return rest.IsEmpty || rest[0] == '\'' || rest[0] == '"';
         }
 
+        /// <summary>
+        /// Length of an <c>#if</c> or <c>#while</c> condition that is wholly text, or -1. Only a comment may follow it.
+        /// </summary>
+        public static int ReadTextCondition(ReadOnlySpan<char> s, Func<string, bool> isStringName, Func<string, bool> isTableName)
+        {
+            var end = ReadStringExpression(s, 0, isStringName, out _, out var unterminated);
+            if (unterminated || !IsCommentOnly(s[end..]))
+                return -1;
+
+            var hasText = false;
+            foreach (var part in SplitTopLevel(s[..end].ToString(), '+'))
+            {
+                var t = part.Trim();
+                if (t.Length == 0)
+                    return -1;
+
+                if (IsTextOperand(t, isStringName, isTableName))
+                    hasText = true;
+                else if (t.AsSpan().IndexOfAny("=≡≠<>≤≥∧∨⊕!") >= 0)
+                    return -1;
+            }
+            return hasText ? end : -1;
+        }
+
+        // A literal, a string name, a table cell, a call that returns text, or one of these in parentheses
+        internal static bool IsTextOperand(string t, Func<string, bool> isStringName, Func<string, bool> isTableName)
+        {
+            if (t[0] is '\'' or '"')
+                return LiteralEnd(t, 0) == t.Length;
+
+            if (t[0] == '(')
+            {
+                if (FindClose(t, 0) != t.Length - 1)
+                    return false;
+
+                var inner = t[1..^1].Trim();
+                return ReadTextCondition(inner, isStringName, isTableName) == inner.Length;
+            }
+
+            if (!TryReadName(t, 0, out var start, out var k) || start != 0)
+                return false;
+
+            var name = t[..k];
+            var isCall = k < t.Length && t[k] == '(' && FindClose(t, k) == t.Length - 1;
+            if (StringCalculator.IsFunction(name))
+                return isCall && name != StringCalculator.Eval && !StringCalculator.ReturnsNumeric(name);
+
+            // s$(x) on a string calls the function it names
+            return isStringName(name) && (k == t.Length || isCall && isTableName(name));
+        }
+
+        private static bool IsCommentOnly(ReadOnlySpan<char> s)
+        {
+            var quote = ' ';
+            foreach (var c in s)
+            {
+                if (c is '\'' or '"')
+                    quote = quote == ' ' ? c : quote == c ? ' ' : quote;
+                else if (quote == ' ' && !char.IsWhiteSpace(c))
+                    return false;
+            }
+            return true;
+        }
+
         /// <summary>True if the text is one bracket literal with a string in at least one cell.</summary>
         public static bool IsTableLiteral(ReadOnlySpan<char> s, Func<string, bool> isStringName)
         {
             var i = 0;
             return s.Length > 0 && s[0] == '[' && TryReadTableLiteral(s, ref i, isStringName) && i == s.Length;
+        }
+
+        /// <summary>Reads a literal whose cells are only quoted or plain text, without evaluating anything.</summary>
+        internal static bool TryReadPlainTable(string text, out StringTable table)
+        {
+            table = null;
+            var t = text?.Trim() ?? string.Empty;
+            if (t.Length < 2 || t[0] != '[' || FindClose(t, 0, '[', ']') != t.Length - 1)
+                return false;
+
+            var rows = new List<IReadOnlyList<string>>();
+            foreach (var row in SplitTopLevel(t[1..^1], '|'))
+            {
+                var cells = new List<string>();
+                foreach (var part in SplitTopLevel(row, ';'))
+                {
+                    var cell = part.Trim();
+                    cells.Add(cell.Length > 0 && cell[0] is '\'' or '"' && LiteralEnd(cell, 0) == cell.Length ? Unescape(cell) : cell);
+                }
+                rows.Add(cells);
+            }
+            table = StringTable.FromRows(rows);
+            return true;
+        }
+
+        /// <summary>
+        /// Reads <c>name = 'text'</c> or <c>name = ['a'; ...]</c>, where the name has no <c>$</c>.
+        /// </summary>
+        public static bool TryReadMissingDollar(ReadOnlySpan<char> line, out int start, out int end)
+        {
+            start = end = SkipBlanks(line, 0);
+            if (start >= line.Length || !IsNameStart(line[start]))
+                return false;
+
+            while (end < line.Length && IsNameChar(line[end]))
+                ++end;
+
+            var i = SkipBlanks(line, end);
+            if (i >= line.Length || line[i] != '=')
+                return false;
+
+            i = SkipBlanks(line, i + 1);
+            if (i >= line.Length)
+                return false;
+
+            if (line[i] is '\'' or '"')
+                return !HasComparison(line[i..]);
+
+            var close = line[i] == '[' ? FindClose(line, i, '[', ']') : -1;
+            if (close < 0)
+                return false;
+
+            foreach (var row in SplitTopLevel(line[(i + 1)..close].ToString(), '|'))
+                foreach (var part in SplitTopLevel(row, ';'))
+                {
+                    var cell = part.Trim();
+                    if (cell.Length > 0 && cell[0] is '\'' or '"' && LiteralEnd(cell, 0) == cell.Length)
+                        return true;
+                }
+
+            return false;
+        }
+
+        // r = 'x' == s$ gives a number
+        private static bool HasComparison(ReadOnlySpan<char> s)
+        {
+            for (var i = 0; i < s.Length; ++i)
+            {
+                if (s[i] is '\'' or '"')
+                {
+                    var end = LiteralEnd(s, i);
+                    if (end < 0)
+                        return false;
+
+                    i = end - 1;
+                }
+                else if (s[i] is '≡' or '≠' or '<' or '>' or '≤' or '≥' || s[i] is '=' or '!' && i + 1 < s.Length && s[i + 1] == '=')
+                    return true;
+            }
+            return false;
         }
 
         // A function call or declared name at i; false if the text there is neither
@@ -314,6 +458,7 @@ namespace Calcpad.Core
 
                 var close = FindClose(s, j);
                 i = close < 0 ? s.Length : close + 1;
+                isString = name != StringCalculator.Eval && !StringCalculator.ReturnsNumeric(name);
                 return true;
             }
             if (!isStringName(name))
@@ -426,20 +571,26 @@ namespace Calcpad.Core
             return true;
         }
 
-        internal static bool IsLiteralContext(ReadOnlySpan<char> s, int quote, bool inCall, Func<string, bool> isMacro = null)
+        /// <param name="anySide">Whether a comparison makes a literal even with a number on the other side.</param>
+        internal static bool IsLiteralContext(ReadOnlySpan<char> s, int quote, bool inCall, Func<string, bool> isMacro = null,
+            bool anySide = false)
         {
             if (inCall)
                 return true;
 
             var j = SkipBack(s, quote - 1);
             if (j < 0)
-                return IsLiteralBeforeComparison(s, quote);
+                return IsLiteralBeforeComparison(s, quote, anySide);
 
             var c = s[j];
+            // A quote after a comparison is a literal, whatever is on the other side
+            if (anySide && IsAfterComparison(s, j) && LiteralEnd(s, quote) >= 0)
+                return true;
+
             var op = -1;
-            if (c == '≡' || c == '≠')
+            if (c is '≡' or '≠' or '<' or '>' or '≤' or '≥')
                 op = j;
-            else if (c == '=' && j > 0 && (s[j - 1] == '=' || s[j - 1] == '!'))
+            else if (c == '=' && j > 0 && s[j - 1] is '=' or '!' or '<' or '>')
                 op = j - 1;
 
             if (op >= 0)
@@ -447,7 +598,7 @@ namespace Calcpad.Core
                 var k = SkipBack(s, op - 1);
                 return k >= 0 && EndsWithStringOperand(s, k, isMacro);
             }
-            if (c == '=' && (j == 0 || s[j - 1] is not ('<' or '>')))
+            if (c == '=')
             {
                 var k = SkipBack(s, j - 1);
                 if (k > 0 && s[k] == '$' && IsNameChar(s[k - 1]) && !IsMacroEndingAt(s, k, isMacro))
@@ -462,7 +613,26 @@ namespace Calcpad.Core
                 if (k >= 0 && EndsWithStringOperand(s, k, isMacro))
                     return true;
             }
-            return IsLiteralBeforeComparison(s, quote);
+            return IsLiteralBeforeComparison(s, quote, anySide);
+        }
+
+        private static bool HasStringName(ReadOnlySpan<char> s)
+        {
+            for (var i = 1; i < s.Length; ++i)
+                if (s[i] == '$' && IsNameChar(s[i - 1]))
+                    return true;
+
+            return false;
+        }
+
+        // j is the last character before the quote
+        private static bool IsAfterComparison(ReadOnlySpan<char> s, int j)
+        {
+            var c = s[j];
+            var length = c is '≡' or '≠' or '<' or '>' or '≤' or '≥' ? 1
+                : c == '=' && j > 0 && s[j - 1] is '=' or '!' or '<' or '>' ? 2
+                : 0;
+            return length > 0 && SkipBack(s, j - length) >= 0;
         }
 
         // t$(i; j) =, with the name first on the line
@@ -494,8 +664,11 @@ namespace Calcpad.Core
         }
 
         /// <summary>The ranges of the string literals in an expression, an unclosed one running to the end.</summary>
-        public static List<(int Start, int End)> FindLiterals(ReadOnlySpan<char> s, Func<string, bool> isMacro = null)
+        public static List<(int Start, int End)> FindLiterals(ReadOnlySpan<char> s, Func<string, bool> isMacro = null,
+            bool isCondition = false)
         {
+            // Other lines keep their quotes as text, as without strings
+            var anySide = isCondition || HasStringName(s);
             var found = new List<(int, int)>();
             var separator = ' ';
             var calls = new Stack<bool>();
@@ -532,7 +705,7 @@ namespace Calcpad.Core
                         if (brackets.Count > 0 && brackets.Pop())
                             --tables;
                     }
-                    else if ((c == '\'' || c == '"') && IsLiteralContext(s, i, stringCalls > 0 || tables > 0, isMacro))
+                    else if ((c == '\'' || c == '"') && IsLiteralContext(s, i, stringCalls > 0 || tables > 0, isMacro, anySide))
                     {
                         var end = LiteralEnd(s, i);
                         if (end < 0)
@@ -554,6 +727,55 @@ namespace Calcpad.Core
                 }
             }
             return found;
+        }
+
+        /// <summary>True if <paramref name="index"/> is in a literal of the line, or of a string function call in its text.</summary>
+        internal static bool IsInLiteral(string line, int index)
+        {
+            var literals = FindLiterals(line);
+            var l = 0;
+            var text = ' ';
+            for (var i = 0; i < index;)
+            {
+                var c = line[i];
+                if (l < literals.Count && literals[l].Start == i)
+                {
+                    i = literals[l++].End;
+                    if (i > index)
+                        return true;
+                }
+                else if (c is '\'' or '"')
+                {
+                    if (text == c && i + 1 < line.Length && line[i + 1] == c)
+                        ++i;
+                    else if (text == ' ' || text == c)
+                        text = text == c ? ' ' : c;
+
+                    ++i;
+                }
+                else if (!IsNameChar(c))
+                    ++i;
+                else if (TryReadName(line, i, out var start, out i) && i < index && line[i] == '(' &&
+                    StringCalculator.IsFunction(line[start..i]))
+                {
+                    // The text's doubled quote is one quote, padded to keep positions
+                    var call = text == ' ' ? line : string.Concat(line.AsSpan(0, i), line[i..].Replace($"{text}{text}", $"{text} "));
+                    var close = FindClose(call, i);
+                    if (close >= 0 && close < index)
+                        continue;
+
+                    for (var j = i + 1; j < index; ++j)
+                        if (call[j] is '\'' or '"')
+                        {
+                            var end = LiteralEnd(call, j);
+                            if (end < 0 || end > index)
+                                return true;
+
+                            j = end - 1;
+                        }
+                }
+            }
+            return false;
         }
 
         private static int SkipBack(ReadOnlySpan<char> s, int i)
@@ -611,8 +833,8 @@ namespace Calcpad.Core
             return false;
         }
 
-        // 'a' == b$ or 'a' ≡ 'b'
-        private static bool IsLiteralBeforeComparison(ReadOnlySpan<char> s, int quote)
+        // 'a' == b$ or 'a' > 0
+        private static bool IsLiteralBeforeComparison(ReadOnlySpan<char> s, int quote, bool anySide)
         {
             var end = LiteralEnd(s, quote);
             if (end < 0)
@@ -625,12 +847,15 @@ namespace Calcpad.Core
             if (p >= s.Length)
                 return false;
 
-            if (s[p] == '≡' || s[p] == '≠')
+            if (s[p] is '≡' or '≠' or '<' or '>' or '≤' or '≥')
                 ++p;
             else if ((s[p] == '=' || s[p] == '!') && p + 1 < s.Length && s[p + 1] == '=')
                 p += 2;
             else
                 return false;
+
+            if (anySide)
+                return !s[p..].IsWhiteSpace();
 
             while (p < s.Length && s[p] == ' ')
                 ++p;
@@ -655,9 +880,15 @@ namespace Calcpad.Core
             {
                 var c = s[i];
                 if (c == '\'' || c == '"')
-                    break;
+                {
+                    // A literal inside brackets belongs to the run
+                    var n = depth > 0 ? LiteralEnd(s, i) : -1;
+                    if (n < 0)
+                        break;
 
-                if (c == '(' || c == '[' || c == '{')
+                    i = n - 1;
+                }
+                else if (c == '(' || c == '[' || c == '{')
                     ++depth;
                 else if ((c == ')' || c == ']' || c == '}') && depth > 0)
                     --depth;

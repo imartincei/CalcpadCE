@@ -11,3 +11,17 @@ joined$ = join$(cells$; ';'; ',')
 label$ = name$ + ' / ' + grade$
 label$
 'Length: size = size
+
+' #UI makes a table an editable grid
+#UI {"columnHeaders": ["Member", "Section"]} members$ = ['B1'; 'W12' | 'B2'; 'W14']
+#UI {"type": "checkbox"} detailed$ = 'true'
+#UI {"type": "checkbox"} flag$ = '1'
+htmltable$(members$; 1)
+detailed$
+#if detailed$ 'true or false text is a condition
+    #if flag$ ≡ 'true'
+        flag$
+    #end if
+#else if "false"
+    size
+#end if

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Calcpad.Core;
 using Calcpad.Highlighter.Linter.Helpers;
 using Calcpad.Highlighter.Linter.Models;
@@ -15,25 +16,12 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
     {
         private const string Code = "CPD-3216";
 
-        private static readonly HashSet<string> ScalarFunctions = new(StringComparer.Ordinal)
-        {
-            "len$", "trim$", "ltrim$", "rtrim$", "ucase$", "lcase$", "string$", "space$", "chr$",
-            "left$", "right$", "compare$", "find$", "parsejson$", "mid$", "replace$", "instr$", "concat$"
-        };
-
         private static readonly string[] ConditionKeywords = ["#if", "#else if", "#while", "#repeat", "#for"];
-        private static readonly string[] ComparisonOperators = ["≡", "≠", "==", "!="];
+        private static readonly string[] ComparisonOperators = ["≡", "≠", "==", "!=", "<", ">", "≤", "≥", "<=", ">="];
 
         public void Validate(Stage3Context stage3, LinterResult result, TokenizedLineProvider tokenProvider)
         {
             var tracker = stage3.TypeTracker;
-            var hasKinds = false;
-            foreach (var info in tracker.Variables.Values)
-                hasKinds |= info.Type is CalcpadType.Table or CalcpadType.String && info.Name.EndsWith('$');
-
-            if (!hasKinds)
-                return;
-
             for (var i = 0; i < stage3.Lines.Count; i++)
             {
                 if (!tokenProvider.IsCpdMode(i) || stage3.Runtime?.ReportedError(i, Code) == true)
@@ -106,14 +94,52 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
         {
             var targetEnd = StringSyntax.TryReadAssignmentTarget(line, out _, out var rhs) ? rhs : 0;
             var literals = StringSyntax.FindLiterals(line);
-            var commentStart = int.MaxValue;
-            foreach (var token in tokens)
-                if (token.Type == TokenType.Comment)
-                    commentStart = Math.Min(commentStart, token.Column);
-
             foreach (var token in tokens)
                 if (token.Type == TokenType.StringVariable)
-                    CheckName(line, row, token, targetEnd, token.Column > commentStart, literals, info, result);
+                    CheckName(line, row, token, targetEnd, IsInText(line, token.Column, literals), literals, info, result);
+                else if (token.Type == TokenType.Function && StringCalculator.ReturnsTable(token.Text) &&
+                    IsInText(line, token.Column, literals))
+                    CheckTextCall(line, row, token, literals, result);
+        }
+
+        // Whether a ' or " text segment is still open at the column
+        private static bool IsInText(string line, int column, List<(int Start, int End)> literals)
+        {
+            var open = '\0';
+            for (var i = 0; i < column; i++)
+            {
+                var literal = open == '\0' ? literals.FindIndex(l => l.Start == i) : -1;
+                if (literal >= 0)
+                    i = literals[literal].End - 1;
+                else if (line[i] is '\'' or '"')
+                {
+                    if (open == '\0')
+                        open = line[i];
+                    else if (line[i] == open)
+                    {
+                        if (i + 1 < column && line[i + 1] == open)
+                            i++;
+                        else
+                            open = '\0';
+                    }
+                }
+            }
+            return open != '\0';
+        }
+
+        // Text cannot show the table an outermost call returns
+        private static void CheckTextCall(string line, int row, Token token, List<(int Start, int End)> literals, LinterResult result)
+        {
+            var open = line.IndexOf('(', token.EndColumn);
+            var close = open < 0 ? -1 : StringSyntax.FindClose(line, open);
+            if (close < 0)
+                return;
+
+            var (call, argument) = EnclosingCalls(line, token, literals).FirstOrDefault();
+            if (TakesTable(call, argument))
+                return;
+
+            result.AddError(row, token.Column, close + 1, Code, TableAsString(line[token.Column..(close + 1)]));
         }
 
         private static void CheckName(string line, int row, Token token, int targetEnd, bool inText, List<(int Start, int End)> literals,
@@ -127,7 +153,7 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
             var after = line.AsSpan(token.EndColumn).TrimStart();
             if (after.Length > 0 && after[0] == '(')
             {
-                if (type == CalcpadType.String && !inText && !IsFunctionName(info(token.Text)) &&
+                if (type == CalcpadType.String && !inText &&
                     IsElementIndex(line, line.IndexOf('(', token.EndColumn)))
                     result.AddError(row, token.Column, token.EndColumn, Code, NotATable(token.Text));
 
@@ -136,9 +162,13 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
             if (type != CalcpadType.Table || token.Column < targetEnd)
                 return;
 
+            var (call, argument) = EnclosingCalls(line, token, literals).FirstOrDefault();
+            if (inText && IsWholeArgument(before, after) && TakesTable(call, argument))
+                return;
+
             var used = inText || EndsWithAny(before, ComparisonOperators) || StartsWithAny(after, ComparisonOperators) ||
                 before.Length > 0 && before[^1] == '+' || after.Length > 0 && after[0] == '+' ||
-                IsWholeScalarArgument(line, token, before, after, literals);
+                IsWholeScalarArgument(call, before, after);
             if (used)
                 result.AddError(row, token.Column, token.EndColumn, Code, TableAsString(token.Text));
         }
@@ -153,27 +183,20 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
             return close > 0 && StringSyntax.SplitTopLevel(line[(openPos + 1)..close], ';').Count == 2;
         }
 
-        // A string like 'pow' is probably a function name, so f$(2; 3) is a call
-        private static bool IsFunctionName(VariableInfo info)
+        private static bool TakesTable(string call, int argument) =>
+            call is "augmentT$" or "stackT$" || argument == 0 && call is not null && StringCalculator.TakesTable(call);
+
+        private static bool IsWholeScalarArgument(string call, ReadOnlySpan<char> before, ReadOnlySpan<char> after) =>
+            call is not null && StringCalculator.IsScalar(call) && IsWholeArgument(before, after);
+
+        private static bool IsWholeArgument(ReadOnlySpan<char> before, ReadOnlySpan<char> after) =>
+            before.Length > 0 && before[^1] is '(' or ';' &&
+            after.Length > 0 && after[0] is ')' or ';';
+
+        // The parentheses open at the token, innermost first, with the argument the token is in
+        private static IEnumerable<(string Name, int Argument)> EnclosingCalls(string line, Token token, List<(int Start, int End)> literals)
         {
-            var text = info?.Expression?.Trim() ?? string.Empty;
-            if (text.Length < 3 || text[0] is not ('\'' or '"') || text[^1] != text[0])
-                return false;
-
-            foreach (var c in text.AsSpan(1, text.Length - 2))
-                if (!char.IsLetterOrDigit(c) && c != '_')
-                    return false;
-
-            return true;
-        }
-
-        private static bool IsWholeScalarArgument(string line, Token token, ReadOnlySpan<char> before, ReadOnlySpan<char> after,
-            List<(int Start, int End)> literals)
-        {
-            if (before.Length == 0 || before[^1] is not ('(' or ';') || after.Length == 0 || after[0] is not (')' or ';'))
-                return false;
-
-            var stack = new Stack<string>();
+            var stack = new Stack<(string Name, int Argument)>();
             for (var i = 0; i < token.Column; i++)
             {
                 var literal = literals.FindIndex(l => l.Start == i);
@@ -192,12 +215,17 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
                     while (start > 0 && (StringSyntax.IsNameChar(line[start - 1]) || line[start - 1] == '$'))
                         --start;
 
-                    stack.Push(line[start..end]);
+                    stack.Push((line[start..end], 0));
                 }
                 else if (line[i] == ')' && stack.Count > 0)
                     stack.Pop();
+                else if (line[i] == ';' && stack.Count > 0)
+                {
+                    var (name, argument) = stack.Pop();
+                    stack.Push((name, argument + 1));
+                }
             }
-            return stack.Count > 0 && ScalarFunctions.Contains(stack.Peek());
+            return stack;
         }
 
         private static bool EndsWithAny(ReadOnlySpan<char> s, string[] values)
