@@ -1,6 +1,6 @@
 # The CalcpadCE Panel
 
-> The panel described here is the same in the [VS Code extension](new-vscode-extension.md) and [desktop app](new-desktop-app.md) — it is built from one shared set of components. Where a host behaves differently, it is called out below.
+> The panel described here is the same in the [VS Code extension](vscode-extension.md) and [desktop app](desktop-app.md) — it is built from one shared set of components. Where a host behaves differently, it is called out below.
 
 The **CalcpadCE panel** is the tabbed sidebar that sits beside the editor.
 It shows what your document defines, lets you insert symbols and snippets, controls the calculation and plot settings, and drives export.
@@ -17,12 +17,12 @@ The **CalcpadCE** view is organized into tabs:
 | --- | ------------ |
 | **Insert** | Searchable palette of symbols, built-in functions, and snippets. Click an item to insert it at the cursor. Includes an **Insert Image** button and a Symbol Palette. |
 | **TOC** | Live table of contents built from your document headings. Click a heading to jump to that line. |
-| **Settings** | All calculation, plot, unit, PDF export, theme, editor, formatting, and linter settings, plus named configurations. See [Settings Documentation](new-settings.md). |
+| **Settings** | All calculation, plot, unit, PDF export, theme, editor, formatting, and linter settings, plus named configurations. See [Settings Documentation](settings.md). |
 | **Variables** | Everything defined in the document — macros, variables, functions, and custom units — with types and signatures. Click an entry to insert it; each is searchable. |
-| **Properties** | Form-based editor for the [metadata comment](new-metadata-comments.md) at the cursor — descriptions, parameter/return types, per-file settings, lint-ignore, and per-document PDF export settings. Also allows editing #UI JSON, #settings JSON, and the UI Overrides line. |
-| **Export** | PDF / HTML / Word save actions, grouped by which rendering they capture, plus per-plot and ZIP image exports and the portable formats. See  [Exports Documentation](new-exports.md). |
+| **Properties** | Form-based editor for the [metadata comment](metadata-comments.md) at the cursor — descriptions, parameter/return types, per-file settings, lint-ignore, and per-document PDF export settings. Also allows editing #UI JSON, #settings JSON, and the UI Overrides line. |
+| **Export** | PDF / HTML / Word save actions, grouped by which rendering they capture, plus per-plot and ZIP image exports and the portable formats. See  [Exports Documentation](exports.md). |
 
-While a [`#UI` input form](new-ui-mode.md) (or a compiled `.cpdz` worksheet) is the active document, **Insert**, **Variables**, and **Properties** go inactive — they act on the document source, which the form doesn't edit.
+While a [`#UI` input form](ui-mode.md) (or a compiled `.cpdz` worksheet) is the active document, **Insert**, **Variables**, and **Properties** go inactive — they act on the document source, which the form doesn't edit.
 **TOC**, **Settings**, and **Export** stay available.
 **Prettify Document** is disabled in input mode.
 
@@ -38,7 +38,7 @@ Press **Alt+I** to jump to the search field.
 Click the ☆ beside an item to add it to the **Favorites** section at the top of the tab.
 Favorites are also listed first in autocomplete, marked with ★.
 
-Click the **~** beside an item to add or remove its [quick-type](new-calcpadce-editor.md#quick-type-symbols) keys.
+Click the **~** beside an item to add or remove its [quick-type](calcpadce-editor.md#quick-type-symbols) keys.
 A key that is already used by another item can't be saved.
 
 #### Custom snippets
@@ -48,10 +48,10 @@ Click **Add custom snippet** to create one, or use **Save as Custom Snippet** fr
 
 Like built-in items, each custom snippet has:
 
-* **Name**, **Description** and **Example**
-* **Type** — Text, Function, Macro, Variable or Unit
+* **Name**, **Description**, and **Example**
+* **Type** — Text, Function, Macro, Variable, or Unit
 * **Inserted text** — `§` marks where each parameter goes
-* **Parameters** — a name, type and description for each, filling the `§` placeholders in order
+* **Parameters** — a name, type, and description for each, filling the `§` placeholders in order
 * **Return type** (functions) or **Value type**
 * **Quick type** keys
 
@@ -70,16 +70,16 @@ Right-click an entry and choose **Save as Custom Snippet** to add it to the Inse
 
 ### Properties
 
-A form-based editor for the [metadata comment](new-metadata-comments.md), `#settings` directive JSON, and `#UI` directive JSON.  
+A form-based editor for the [metadata comment](metadata-comments.md), `#settings` directive JSON, and `#UI` directive JSON.  
 Put the cursor on a JSON line, and the tab shows exactly the fields that apply.
 **Apply** writes the comment (creating one above the definition if none exists); **Reset** re-reads the current one.  
-See [Metadata Comments](new-metadata-comments.md), [Settings](new-settings.md), and [UI Mode](new-ui-mode.md) for the full format.
+See [Metadata Comments](metadata-comments.md), [Settings](settings.md), and [UI Mode](ui-mode.md) for the full format.
 
 ### TOC
 
 A live outline of the headings in your document. Define headings with \<h1\>, \<h2\>, etc. HTML or #, ##, etc. in Markdown.
 Selecting a heading scrolls the editor to that line.
-While a [`#UI` input form](new-ui-mode.md) is open and there is no editor to scroll, it scrolls the form and the report.  
+While a [`#UI` input form](ui-mode.md) is open and there is no editor to scroll, it scrolls the form and the report.  
 
 ### Formatting (Prettify)
 
@@ -93,7 +93,7 @@ Set your options, then click **Prettify Document**.
 
 ### Export
 
-Allows saving results from the CalcpadCE file into various formats. The tab is four collapsible sections — **HTML / PDF / Word**, **Write / Append**, **Plots** and **Portable Exports** — and remembers which ones you left open.
+Allows saving results from the CalcpadCE file into various formats. The tab is four collapsible sections — **HTML / PDF / Word**, **Write / Append**, **Plots**, and **Portable Exports** — and remembers which ones you left open.
 
 | Section | Buttons |
 | ------- | ------- |
@@ -102,17 +102,17 @@ Allows saving results from the CalcpadCE file into various formats. The tab is f
 | **Plots** | **Refresh**, a **Save…** per plot, and **Download all (ZIP)** |
 | **Portable Exports** | **Save Compiled…** (a `.cpdz` compiled worksheet) and **Export Portable…** (a `.zip` bundled with everything it reads) |
 
-See [Exports](new-exports.md) for what each rendering captures, which formats it offers, how PDF page setup is resolved, and what the two portable formats produce.
+See [Exports](exports.md) for what each rendering captures, which formats it offers, how PDF page setup is resolved, and what the two portable formats produce.
 
 ## Settings
 
 The **Settings** tab is the single place to control the calculation engine and the editor — Math, Plot, Units, Server, themes, Editor features, Keyboard Shortcuts, Linter, Diagnostics, and named configurations.  
 Starred settings are pinned to a **Favorites** section at the top, and any setting can be given a hotkey.
-See [Settings](new-settings.md) for the full reference.
+See [Settings](settings.md) for the full reference.
 
 ## See also
 
-* [Settings](new-settings.md)
-* [Using the VS Code Extension](new-vscode-extension.md)
-* [Using the Desktop App](new-desktop-app.md)
-* [Exports](new-exports.md) · [Linter](new-linter.md) · [Metadata Comments](new-metadata-comments.md)
+* [Settings](settings.md)
+* [Using the VS Code Extension](vscode-extension.md)
+* [Using the Desktop App](desktop-app.md)
+* [Exports](exports.md) · [Linter](linter.md) · [Metadata Comments](metadata-comments.md)

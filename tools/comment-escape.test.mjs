@@ -8,6 +8,7 @@ registerCjs();
 registerEsm();
 const src = '../Calcpad.Web/frontend/calcpad-frontend/src';
 const { serializeMetadataComment, findMetadataCommentBlock } = await import(`${src}/text/metadata-comment.ts`);
+const { validatePdfValue } = await import(`${src}/types/pdf-settings.ts`);
 
 const data = { desc: "Beam's span --> here --!> there", "it's": ['a\\\'b', '-->'], pdf: { dateTimeFormat: "HH 'h'" } };
 const layout = { segments: [{ indent: '', keys: ['desc'] }, { indent: '  ', keys: ["it's", 'pdf'] }] };
@@ -29,6 +30,13 @@ test('output with neither is unchanged', () => {
     assert.equal(
         serializeMetadataComment(plain, '', '', { segments: [{ indent: '', keys: ['desc'] }, { indent: '', keys: ['paramTypes'] }] }),
         `'<!--{"desc":${JSON.stringify(plain.desc)}, _\n"paramTypes":["value"]}-->`);
+});
+
+test('pdf enum values ignore case', () => {
+    assert.equal(validatePdfValue('orientation', 'Landscape'), null);
+    assert.equal(validatePdfValue('format', 'a4'), null);
+    assert.equal(validatePdfValue('headerFooterLines', 'BOTH'), null);
+    assert.notEqual(validatePdfValue('orientation', 'sideways'), null);
 });
 
 test('a `$` is escaped only after a name character', () => {

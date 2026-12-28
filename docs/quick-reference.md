@@ -1,12 +1,10 @@
 # How It Works
 
-1. **Enter** text and formulas into the "**Code**" box on the left.
+1. **Enter** text and formulas into the editor.
+2. The results pane renders them as a professionally formatted HTML **report** as you type.
+3. **Export** the report to **PDF**, **Word**, or **HTML** from the **Export** tab.
 
-2. Press **F5** or click <img src="./media/image6.png" alt="" height="20"> to calculate.
-Results will appear in the "**Output**" box on the right as a professionally formatted Html **report**.
-
-3. Click <img src="./media/image7.png" alt="" height="20"> to **print** or <img src="./media/image8.png" alt="" height="20"> to **copy** the output.  
-    You can also **export** it to **Html** <img src="./media/image9.png" alt="" height="20">, **PDF** <img src="./media/image10.png" alt="" height="20"> or **MS Word** <img src="./media/image11.png" alt="" height="20"> document.
+See [How It Works](how-it-works.md).
 
 ## The Language
 
@@ -24,12 +22,15 @@ Results will appear in the "**Output**" box on the right as a professionally for
   - subscripts: **₀** , **₁** , **₂** , **₃** , **₄** , **₅** , **₆** , **₇** , **₈** , **₉** , **₊** , **₋** , **₌** , **₍** , **₎**
   - **\_** (underscore) for subscript
   - Any variable name must start with a letter. Names are case sensitive.
+  - A dot after a name is element access (`v.2`), not part of the name.
 - Custom functions type *f* (*x*; *y*; *z*; …)
+  - Optional parameters: *f* (*x*; *y* = 0) = …
+  - Keyword arguments: *f* (5; *y* = 2)
 - Constants:  
   *π*, *e*, *φ*, *γ*, *g*, *G*, $M_E$, $M_S$, *c*, *h*, $μ_0$, $ε_0$, $k_e$, *e*, $m_e$, $m_p$, $m_n$, $N_A$, *σ*, $k_B$, *R*, *F*, $γ_c$, $γ_s$, $γ_a$, $γ_g$, $γ_w$
 - `#const`: declares a constant (readonly) variable or function
 - Comments: "Title" or 'text' in double or single quotes, respectively.  
-- **HTML**, **CSS**, **JS** and **SVG** are allowed.
+- **HTML**, **CSS**, **JS**, and **SVG** are allowed.
 
 ??? info "Operators"
 
@@ -52,7 +53,7 @@ Results will appear in the "**Output**" box on the right as a professionally for
     - `∨` - logical OR (`||`)
     - `∠` - phasor A∠φ (`<<`)
     - `⊕` - logical XOR (`^^`)
-    - `=` - assignment or definition of a variable, function or macro
+    - `=` - assignment or definition of a variable, function, or macro
     - `←` - assignment to an outer level or global variable in block (`<*`)
 
 ??? info "Trigonometric"
@@ -145,8 +146,8 @@ Results will appear in the "**Output**" box on the right as a professionally for
     - sign(*x*) - sign of a number
     - random(*x*) - random number between 0 and *x*
     - getunits(*x*) - gets the units of *x* without the value. Returns 1 if *x* is unitless
-    - setunits(*x*; *u*) - sets the units *u* to *x*, where *x* can be scalar, vector or matrix
-    - clrunits(*x*) - clears the units from a scalar, vector or matrix *x*
+    - setunits(*x*; *u*) - sets the units *u* to *x*, where *x* can be scalar, vector, or matrix
+    - clrunits(*x*) - clears the units from a scalar, vector, or matrix *x*
     - hp(*x*) - converts *x* to its high-performance (hp) equivalent type
     - ishp(*x*) - checks if the type of *x* is a high-performance (hp) vector or matrix
 
@@ -162,7 +163,7 @@ Results will appear in the "**Output**" box on the right as a professionally for
       - size($\vec{v}$) - the actual size of the vector $\vec{v}$ (the index of the last non-zero element)
       - resize($\vec{v}$; *n*) - sets a new length *n* of the vector $\vec{v}$
       - fill($\vec{v}$; *x*) - fills the vector $\vec{v}$ with value *x*
-      - join(*A* ; $\vec{b}$; *c*…) - creates a vector by joining the arguments in the list – matrices, vectors and scalars
+      - join(*A* ; $\vec{b}$; *c*…) - creates a vector by joining the arguments in the list – matrices, vectors, and scalars
       - slice($\vec{v}$; $i_1$; $i_2$) - returns the part of the vector $\vec{v}$ bounded by indexes $i_1$ and $i_2$ inclusive
       - first( $\vec{v}$; *n*) - the first *n* elements of the vector $\vec{v}$
       - last($\vec{v}$; *n*) - the last *n* elements of the vector $\vec{v}$
@@ -411,21 +412,23 @@ Results will appear in the "**Output**" box on the right as a professionally for
             *your code goes here*  
         #loop
         ```
-    - **Modules and macros/string variables**
+    - **Modules and macros/string constants**
       - Modules
         - `#include *filename*` - include external file (module)
         - `#local` - start local section (not to be included)
-        - `#global` - start global section (to be included)
-      - Inline string variable: `#def variable_name$ = *content*`
-      - Multiline string variable
+        - `#global` - start global section (to be included)
+        - `#ProjectPath *folder*`, `#LibraryPath *folder*` - declare path roots, used as `{project}` and `{library}` in a path. `{user}` is the home folder
+      - Inline string constant: `#def constant_name$ = *content*`
+      - Multiline string constant
         ```code
-        #def variable_name$
+        #def constant_name$
             *content line 1*
             *content line 2*
             …
         #end def
         ```
-      - Inline macro: `#def macro_name$(param1$; param2$; …) = *content*`
+      - Inline macro: `#def macro_name$(param1$; param2$; …) = *content*`
+      - Optional parameters: `#def macro_name$(param1$; param2$ = *default*) = *content*`
       - Multiline macro:
               ```code
         #def macro_name$(param1$; param2$; …)  
@@ -434,52 +437,14 @@ Results will appear in the "**Output**" box on the right as a professionally for
             …
         #end def
         ```
-
-    - **String variables**
-      - Declare or assign: `name$ = 'text'` or `name$ = "text"`, joined with `+`
-      - In math a string is an error: use eval$ or val$
-      - Comparison: `≡`, `≠`, `==`, `!=` between two strings
-      - Text inserted in the report is HTML-encoded
-      - raw$(*s*) - inserts *s* without HTML encoding
-      - js$(*x*) - a text, table, number, vector, or matrix as a JavaScript literal, for use in `<script>`
-      - js$(*x*; 'true') - the same, with each number as text with its unit
-      - eval$(*s*) - calculates the text *s* as CalcpadCE math
-      - As a condition, as in `#if s$`: false for `''` and `'false'` in any case, true for any other string
-      - len$(*s*) - length of *s*
-      - trim$(*s*), ltrim$(*s*), rtrim$(*s*) - removes spaces from both ends, the start or the end
-      - ucase$(*s*), lcase$(*s*) - upper or lower case
-      - string$(*x*; *true*) - the number *x* as text, or a vector or matrix as a table, optionally with units
-      - val$(*s*; *true*) - the text *s* as a number, or a table as a matrix, optionally with units
-      - space$(*n*) - *n* spaces
-      - chr$('newline') - a named character
-      - typeOf$(*x*) - the type of *x* as text, including `table`
-      - left$(*s*; *n*), right$(*s*; *n*) - the first or last *n* characters
-      - mid$(*s*; *start*; *len*) - *len* characters from position *start*
-      - compare$(*s1*; *s2*) - -1, 0 or 1
-      - find$(*needle*; *haystack*) - position or positions of *needle*, 0 if absent
-      - instr$(*start*; *s*; *needle*) - position of *needle* in *s* from *start*
-      - replace$(*s*; *find*; *repl*) - replaces every *find* with *repl*
-      - concat$(*s1*; *s2*; …) - joins strings
-      - parsejson$(*json*; *path*) - a value from JSON text
-
-    - **String tables**
-      - Declare or assign: `t$ = ['a'; 'b' | 'c'; 'd']`, with `;` between cells and `|` between rows
-      - Cell: `t$(*row*; *col*)` reads it and `t$(*row*; *col*) = 'x'` changes it, from 1
-      - table$(*rows*; *cols*) - a table of empty strings
-      - split$(*s*; *rowDelim*; *colDelim*) - splits text into a table
-      - join$(*t*; *rowDelim*; *colDelim*) - joins a table into text
-      - rowT$(*t*; *row*), colT$(*t*; *col*) - one row or column
-      - extractRowsT$(*t*; *r1*; *r2*; …), extractColsT$(*t*; *c1*; *c2*; …) - selected rows or columns
-      - subTable$(*t*; *r1*; *c1*; *r2*; *c2*) - a rectangular part
-      - transposeT$(*t*) - swaps rows and columns
-      - augmentT$(*t1*; *t2*; …), stackT$(*t1*; *t2*; …) - tables side by side or one below the other
-      - rowToStringArray$(*t*; *row*), colToStringArray$(*t*; *col*), tableToStringArray$(*t*) - JSON arrays of strings
-      - htmltable$(*t*; *headerRows*; *class*) - the table as an HTML table, to show it in the report, with an optional CSS class that replaces `bordered`
-
-    - **Breakpoints for step-by-step execution**
-      - `#pause` - calculates down to the current line and waits for the user to resume manually
-      - `#input` - renders an input form to the current line and waits for user input.  
-      - Each of the above commands is effective after the current line until the end of the report or another command that overwrites it.
+    - **Input forms**
+      - `#UI *name* = *value*` - declares an input
+      - `#UI {"type": "dropdown", "keys": […], "values": […]} *name* = *value*` - input with JSON properties.
+        Types: `entry`, `dropdown`, `radio`, `checkbox`, `datagrid`
+      - `#pause` - splits the input form into steps. The form calculates down to the current line and waits for the user to press **Next**
+    - **Settings**
+      - `#settings {"decimals": 4}` - overrides settings from the current line on
+      - `#end settings` - restores the settings changed by the matching `#settings`
 
 ??? info "Import/Export of External Data"
 
@@ -491,7 +456,7 @@ Results will appear in the "**Output**" box on the right as a professionally for
       - `#read M from filename.xlsx@Sheet1!A1:B2 TYPE=R` - read matrix *M* from an Excel file
       - `#write M to filename.xlsx@Sheet1!A1:B2 TYPE=N` - write matrix *M* to an Excel file
       - `#append M to filename.xlsx@Sheet1!A1:B2 TYPE=N` - append matrix *M* to an Excel file
-    - Sheet, range, TYPE and SEP can be omitted.  
+    - Sheet, range, TYPE, and SEP can be omitted.  
     - For `#read` command, TYPE can be any of \[R\|D\|C\|S\|U\|L\|V\]. For hp matrices add \_HP to the type.  
     - A `#read` can carry its data instead of naming a file: `#read M from data:text/csv;base64,MSwzCjIsNAo=`. This is what compiling to a `*.cpdz` writes.  
     - For `#write` and `#append` commands, TYPE can be Y or N.
@@ -500,8 +465,8 @@ Results will appear in the "**Output**" box on the right as a professionally for
 
     - `#hide` - hide the report contents
     - `#show` - always show the contents (default)
-    - `#pre` - show the next contents only before calculations
-    - `#post` - show the next contents only after calculations
+    - `#pre` - show the next contents only in the input form
+    - `#post` - show the next contents only in the report
     - `#val` - show only the result, without the equation
     - `#equ` - show complete equations and results (default)
     - `#noc` - show only equations without results (no calculations)
@@ -512,8 +477,15 @@ Results will appear in the "**Output**" box on the right as a professionally for
     - `#round default` - restores rounding to the default settings
     - `#format *FFFF*` - specifies custom format string
     - `#format default` - restores the default formatting
+    - `#end hide`, `#end val`, `#end nosub`, etc. - restore the state before the matching directive
+    - `#hide *condition*`, `#val *condition*`, etc. - apply the directive only if the condition is true
+    - `#split` - split long equations after the "=" symbol
+    - `#wrap` - wrap long equations at the end of the line (default)
     - `#md on` - enables markdown in comments
     - `#md off` - disables markdown in comments
+    - `#html` … `#end html` - lines are output as raw HTML
+    - `#markdown` … `#end markdown` - lines are rendered as Markdown
+    - `#cpd` … `#end cpd` - lines are parsed as CalcpadCE code again
     - `#phasor` - sets output format of complex numbers to polar phasor: A∠φ
     - `#complex` - sets output format of complex numbers to cartesian algebraic: a + ib.
 

@@ -794,7 +794,7 @@ import type { WritableComputedRef } from 'vue'
 import type { PdfSettings, Settings, ThemeInfo, VersionConfig } from '../types'
 import { DEFAULT_PDF_SETTINGS, DEFAULT_VERSION_CONFIG } from '../types'
 import { getDefaultSettings, METADATA_SETTINGS_KEYS, validateSettingValue, SETTINGS_PATH, LOG_LEVEL_OPTIONS, DEFAULT_COMPLETION_DELAY_MS } from '../../types/settings'
-import { PDF_SETTING_KEYS, validatePdfValue } from '../../types/pdf-settings'
+import { PDF_SETTING_KEYS, validatePdfValue, canonicalPdfValue } from '../../types/pdf-settings'
 import { specForKey } from '../../types/catalog'
 import { LOCALE_OPTIONS, readLocaleSetting, resolveLocale, writeLocaleSetting, type LocaleSetting } from '../../i18n'
 import {
@@ -966,8 +966,13 @@ const numberStep = (key: string) => (key === 'precision' || key === 'tol' ? 'any
 
 // Defaults first, so a settings blob written before a key existed still renders a
 // real value rather than validating `undefined` against the key's allowed set.
+// So a stored 'Landscape' still selects its option.
+const canonicalPdfSettings = (settings: object): Record<string, string | number | boolean> =>
+  Object.fromEntries(Object.entries(settings).map(([key, value]) =>
+    [key, typeof value === 'string' ? canonicalPdfValue(key, value) : value]))
+
 const localPdfSettings = reactive<Record<string, string | number | boolean>>(
-  { ...DEFAULT_PDF_SETTINGS, ...props.pdfSettings }
+  canonicalPdfSettings({ ...DEFAULT_PDF_SETTINGS, ...props.pdfSettings })
 )
 const previewTheme = ref(props.initialPreviewTheme)
 const colorTheme = ref(props.initialColorTheme)
@@ -1659,7 +1664,7 @@ watch(
 watch(
   () => props.pdfSettings,
   (newSettings) => {
-    if (newSettings) Object.assign(localPdfSettings, DEFAULT_PDF_SETTINGS, newSettings)
+    if (newSettings) Object.assign(localPdfSettings, canonicalPdfSettings({ ...DEFAULT_PDF_SETTINGS, ...newSettings }))
   },
   { deep: true }
 )

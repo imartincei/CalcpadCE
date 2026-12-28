@@ -1,7 +1,7 @@
 # UI Mode
 
 UI mode turns a worksheet into a **fill-in form**.
-Mark the inputs of your calculation with the `#UI` keyword, switch the results pane to input mode, and those lines are rendered as text boxes, drop-downs, radio buttons, checkboxes or editable grids instead of plain results.
+Mark the inputs of your calculation with the `#UI` keyword, switch the results pane to input mode, and those lines are rendered as text boxes, drop-downs, radio buttons, checkboxes, or editable grids instead of plain results.
 Type a new value and the whole document recalculates.
 
 The same file is still an ordinary worksheet.
@@ -23,7 +23,7 @@ You can turn this behavior off with **Open `#UI` Documents in Input Mode** on th
 
 ### VS Code
 
-The input form and the report each open as their own panel — see [Live preview](new-vscode-extension.md#live-preview) for the buttons and commands that open them, and [Exports](new-exports.md) for **Print Report to PDF**.
+The input form and the report each open as their own panel — see [Live preview](vscode-extension.md#live-preview) for the buttons and commands that open them, and [Exports](exports.md) for **Print Report to PDF**.
 
 Closing the form asks whether to save first; declining discards them.
 The report preview is not tied to the form: open it on its own to read the print layout beside the editor, and it stays open when the form closes.
@@ -32,7 +32,7 @@ However, it is recommended to save and close the input form before making change
 ### Desktop App
 
 **Input** takes over the window and hides the editor.
-Its toolbar also offers **Report** (the report beside the form), **Save values** (once you have changed something) and **Exit input mode**, which leaves you in **Report**.
+Its toolbar also offers **Report** (the report beside the form), **Save values** (once you have changed something), and **Exit input mode**, which leaves you in **Report**.
 In **Input** and **Report**, a **Print PDF** button exports the report.
 
 ## `#pre` and `#post`
@@ -57,7 +57,7 @@ The two directives split a document into the part that is filled in and the part
 ```
 
 Both are still calculated when hidden, so a variable defined in `#post` can be used by a `#pre` later in the file.
-If the `#post` calculations slow down the form and variables are not needed in the Input form, turn off **Calculate #post in Input Form** in [Settings](new-settings.md#math) or in the document using:
+If the `#post` calculations slow down the form and variables are not needed in the Input form, turn off **Calculate #post in Input Form** in [Settings](settings.md#math) or in the document using:
 
 ```text
 #settings {"calculatePost": false}
@@ -85,8 +85,7 @@ Without it, the input properties are derived from the right-hand side.
 | Vector or matrix literal | ✔ | `#UI v = [1; 2; 3]`, `#UI M = [1; 2 \| 3; 4]` |
 | `vector()` / `matrix()` constructor | ✔ | `#UI Z = vector(5)`, `#UI G = matrix(r; c)` |
 | An expression (unless allowExpression is true) | ✘ | `#UI k = 2*E`, `#UI k = max(v)`, `#UI v = [1; sqrt(4)]` |
-| Text or a table of text, for a name ending with `$` | ✔ | `#UI text$ = 'text'`, `#UI t$ = ['a'; 'b']` |
-| Text, for any other name | ✘ | `#UI text = 'text'` |
+| Text | ✘ | `#UI text = 'text'` |
 
 Some considerations:
 
@@ -115,7 +114,7 @@ They share the line's JSON properties but are saved and overridden separately.
 | Property | Type | Applies to | Meaning |
 | -------- | ---- | ---------- | ------- |
 | `type` | string | all | `entry`, `datagrid`, `dropdown`, `radio`, `checkbox`. Auto-detected when omitted |
-| `mode` | string | all | `number` or `string`. A name ending with `$` is a string, so it is rarely needed |
+| `mode` | string | all | Only `number` is currently accepted; string inputs are planned but not yet supported |
 | `style` | string | all | CSS class applied to the input element |
 | `reportStyle` | string | all | CSS class applied to the line in the report |
 | `forceUnits` | bool | entry, datagrid | Default `true`: the unit stays in the document and only the number is editable. `false` puts the unit in the control |
@@ -132,16 +131,16 @@ They share the line's JSON properties but are saved and overridden separately.
 
 `keys` and `values` are both required for a drop-down or radio group, and must be the same length.
 The datagrid properties throw an error on any other control.
-`forceUnits` and `allowExpression` will error on a drop-down, radio group or checkbox, which substitute their own `values` anyway.
+`forceUnits` and `allowExpression` will error on a drop-down, radio group, or checkbox, which substitute their own `values` anyway.
 
-You don't have to write JSON by hand — the [Properties tab](new-calcpad-panel.md#properties) has a form for it that fills in the fields that apply to the control type it detects.
+You don't have to write JSON by hand — the [Properties tab](calcpadce-panel.md#properties) has a form for it that fills in the fields that apply to the control type it detects.
 
 ## The control types
 
 ### `entry`: an input box
 
 The default for a numeric right-hand side.
-The unit stays in the document beside the box, so only the number is editable; the box accepts digits, a decimal point and a sign, and rejects anything else as you type.
+The unit stays in the document beside the box, so only the number is editable; the box accepts digits, a decimal point, and a sign, and rejects anything else as you type.
 
 ```text
 #UI L = 10m
@@ -185,44 +184,11 @@ Same `keys`/`values` pairing as a drop-down, laid out as radio buttons.
 
 ### `checkbox`: a toggle
 
-The name decides what a checkbox gives.
-On a plain name it is the number `1` or `0`:
+Checked is `1`, unchecked is `0`.
 
 ```text
 #UI {"type": "checkbox"} useSteel = 1
-#if useSteel
-    'The member is steel.
-#end if
 ```
-
-On a name ending with `$` it is the text `'true'` or `'false'`:
-
-```text
-#UI {"type": "checkbox"} pinned$ = 'true'
-#if pinned$
-    'The support is pinned.
-#end if
-```
-
-For the text form, a default or entered value of `'1'` or `'true'` in any case ticks the box and gives `'true'`.
-Anything else gives `'false'`.
-
-### Strings
-
-A name that ends with `$` is a [string variable](new-string-variables.md#strings-as-ui-inputs), and `#UI` makes it a text input.
-`entry`, `dropdown`, `radio`, and [`checkbox`](#checkbox-a-toggle) work for strings.
-The `values` of a drop-down are the texts the string takes.
-A [table of text](new-string-variables.md#tables-as-inputs) is a `datagrid`.
-
-```text
-#UI name$ = 'Beam'
-#UI {"type": "dropdown", "keys": ["Steel", "Concrete"], "values": ["S355", "C30"]} grade$ = 'S355'
-#UI t$ = ['B1'; 'W12x26' | 'B2'; 'W14x30']
-```
-
-The text is stored in the saved values under the control key, such as `name$:1`.
-Entered text stays text: in math it takes `val$(name$)`, or [`eval$(name$)`](new-string-variables.md#calculating-a-text-with-eval), which runs it as an expression.
-It is not recommended to use `eval$` on entered text, as it could produce unexpected results.
 
 ### `datagrid`: an editable grid
 
@@ -348,7 +314,7 @@ Also, several classes can be listed at once — `"style": "highlight wide"`
 
 ### Inside a datagrid
 
-A grid is a third-party widget, so a `style` class reaches its outer container but not the cells, headers or context menu inside it.
+A grid is a third-party widget, so a `style` class reaches its outer container but not the cells, headers, or context menu inside it.
 
 There is limited customization available using the datagrid properties, and more customization is planned.
 
@@ -373,12 +339,44 @@ A saved value replaces the right-hand side of its assignment in the form and in 
 Hand-writing an entry in the uiOverrides data works too, and the Properties tab can help make editing easier.
 This is useful if you changed the CalcpadCE file after applying inputs and need to re-map renamed variables or want to remove deleted entries.
 
-See [Metadata Comments](new-metadata-comments.md) for the comment format itself.
-The comment has to be in the [metadata footer](new-metadata-comments.md#file-metadata-footer) at the **end of the file** to take effect.
-See [`#UI` overrides and includes](new-includes.md#ui-overrides-and-includes) for more information.
+See [Metadata Comments](metadata-comments.md) for the comment format itself.
+The comment has to be in the [metadata footer](metadata-comments.md#file-metadata-footer) at the **end of the file** to take effect.
+See [`#UI` overrides and includes](#ui-overrides-and-includes) for more information.
 
 Values do not have to be saved to be exported: an export made while the form is filled in uses what is currently entered.
 Saving is what makes them survive closing the document.
+
+### `#UI` overrides and includes
+
+A saved `uiOverrides` comment only applies to **the file that carries it**.
+If the file is included in another document, the comment is ignored, as if it was in a `#local` section.
+Otherwise, a module's own saved values could not be changed from the main document.
+
+The document that includes the module can override the module's inputs with its own `uiOverrides` comment, by entering values into its input form.
+
+**To share entered values across several files, write them out as data:**
+
+**module.cpd:**
+
+```calcpad
+#local
+#ProjectPath C:/path-to-my-project
+#UI sharedData = [1; 2|3; 4]
+#write sharedData to {project}/shared-inputs.csv
+#global
+'Read by every file that includes the module:
+#read M from {project}/shared-inputs.csv
+```
+
+**calculation.cpd:**
+
+```calcpad
+#ProjectPath C:/path-to-my-project
+#include module.cpd
+```
+
+Since `#UI` and `#write` are inside `#local`, they only run when `module.cpd` is opened by itself.
+Including it elsewhere reads the shared data without showing the grid or writing the file again.
 
 ### Editing a document that has saved values
 
@@ -395,7 +393,7 @@ The ordinal counts the `#UI` declarations of that name in the order the document
   `L:1` and `L:2` — the values survive, attached to the wrong controls.
 - **Inserting a new `#UI` declaration of a name that already exists** shifts every later
   declaration of that name the same way.
-- **Moving, editing or deleting lines that declare *other* names** is safe. So is reordering, as
+- **Moving, editing, or deleting lines that declare *other* names** is safe. So is reordering, as
   long as the declarations that use the same name keep their relative order.
 
 If you plan to use #UI elements on a document where the CalcpadCE file can change, the most stable arrangement is **one `#UI` declaration per variable name**.
@@ -404,40 +402,40 @@ Give each input its own name instead of re-assigning one, and every key is `name
 If a document's values do end up scrambled, the metadata comment is plain text: fix the keys by hand, or clear the `uiOverrides` entry to start the form from the document's own values again.
 Editing the comment takes effect on the next render, and what it says replaces what is currently entered — including values typed into the form but not yet saved.
 
-The [Properties tab](new-calcpad-panel.md#properties) does this without hand-editing: its **Saved #UI values** list shows every entry, lets you edit one in place or jump to its control, flags entries that no longer match a control still in the document, and has a **Purge unused** button to drop them.
+The [Properties tab](calcpadce-panel.md#properties) does this without hand-editing: its **Saved #UI values** list shows every entry, lets you edit one in place or jump to its control, flags entries that no longer match a control still in the document, and has a **Purge unused** button to drop them.
 Click **Selected lines only** to list just the values for the lines under the cursor or selection.
 An `#include` line, macro call, or loop lists the overrides for every UI element it produces.
 
 ### Seeing saved values in the editor
 
-Turn on **Show UI Override Hints** in [Settings](new-settings.md#editor-features) to show saved values above the lines they apply to.
-This is the value itself on a `#UI` line with one control, or the count for a loop, macro call or `#include` line.
+Turn on **Show UI Override Hints** in [Settings](settings.md#editor-features) to show saved values above the lines they apply to.
+This is the value itself on a `#UI` line with one control, or the count for a loop, macro call, or `#include` line.
 Click a hint to open those values in the Properties tab.
 
 ### Moving saved values into the CalcpadCE file
 
-The **Saved #UI values** list in the [Properties tab](new-calcpad-panel.md#properties) has two buttons that act on the values listed:
+The **Saved #UI values** list in the [Properties tab](calcpadce-panel.md#properties) has two buttons that act on the values listed:
 
-- **Override Defaults** writes each UI override into its `#UI` line and removes the override. Values in loops, macros and `#include` files are unaffected. If filtering by selected lines, only the selected lines have their defaults updated.
+- **Override Defaults** writes each UI override into its `#UI` line and removes the override. Values in loops, macros, and `#include` files are unaffected. If filtering by selected lines, only the selected lines have their defaults updated.
 - **Revert to defaults** removes #UI overrides so the Input form is reverted to default values. If filtering by selected lines, only the selected lines are reverted.
 
 ### Auto-syncing values with the CalcpadCE file
 
-Turn on **Auto-Sync #UI Values** in [Settings](new-settings.md#editor-features) to keep `#UI` lines in this file (excluding overrides in loops, macros, and `#include` lines) in sync with the Input form:
+Turn on **Auto-Sync #UI Values** in [Settings](settings.md#editor-features) to keep `#UI` lines in this file (excluding overrides in loops, macros, and `#include` lines) in sync with the Input form:
 
 - A value entered in the Input form is written into its `#UI` line as the default instead of being saved as an override.
 - Editing the default value on a `#UI` line removes its saved override.
 
 ## Exporting
 
-A document with `#UI` controls exports like any other — see [Exports](new-exports.md) for the
+A document with `#UI` controls exports like any other — see [Exports](exports.md) for the
 variants, the formats, and where each one lives.
 
 An **input form** exported to HTML is static. Its controls render, but nothing is behind them to recalculate.
 
 ## Compiled (`.cpdz`) worksheets
 
-A [compiled worksheet](new-exports.md#save-as-compiled-worksheet) is a `.cpdz` file with its source locked and only the `#UI` form left editable.
+A [compiled worksheet](exports.md#save-as-compiled-worksheet) is a `.cpdz` file with its source locked and only the `#UI` form left editable.
 It changes a few things from the ordinary-file behaviour described above:
 
 - It always opens as its input form — the "first time you open it" auto-detection under
@@ -448,7 +446,7 @@ It changes a few things from the ordinary-file behaviour described above:
   **Save #UI Values to Document** — since the values are written back into the compiled file
   itself, not a `.cpd` source file.
 
-## `#UI` in macros, conditions and loops
+## `#UI` in macros, conditions, and loops
 
 The keyword works anywhere a normal assignment does.
 
@@ -514,7 +512,7 @@ Each step is tied to the `#pause` it stops at, so the form stays where it is whi
 
 - **Loops:** a `#pause` inside a loop stops once per pass. If an input lowers the loop count below the pass you are on, the form stops at the first `#pause` after the loop.
 - **Conditions:** a `#pause` in a branch that is not taken is skipped. If flipping an input moves the branch you are on, the form stops at the next `#pause` that is reached.
-- **Edits:** editing the source while the form is open keeps the current step, unless a `#pause` or a loop is added, removed or moved.
+- **Edits:** editing the source while the form is open keeps the current step, unless a `#pause` or a loop is added, removed, or moved.
 
 The step is not saved with the values, so the form starts again from the first step when it is reopened.
 

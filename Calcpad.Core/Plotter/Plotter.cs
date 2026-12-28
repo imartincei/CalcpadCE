@@ -373,7 +373,7 @@ namespace Calcpad.Core
             }
         }
 
-        private static SKPngEncoderOptions _pngEncoderOptions = new(SKPngEncoderFilterFlags.None, 4);
+        private static readonly SKPngEncoderOptions _pngEncoderOptions = new(SKPngEncoderFilterFlags.None, 4);
         protected static string ImageToBase64(SKBitmap bitmap)
         {
             try

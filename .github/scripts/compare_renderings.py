@@ -121,8 +121,9 @@ DENYLIST_GLOBS = {
     "Examples/Engineering/Waves/Waves 2D on Water Interference*",
     "Examples/Engineering/Fractals/Mandelbrot Set.cpd",
     "Examples/Engineering/Pendulums/Elastic Damped Pendulum Animated.cpd",
-# Just a helper include file, not a standalone rendering
+# Just helper include files, not standalone renderings
     "**/svg_drawing.cpd",
+    "**/greeting_library.cpd",
 }
 
 

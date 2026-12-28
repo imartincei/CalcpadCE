@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Calcpad.Highlighter.HtmlComment;
 using PuppeteerSharp;
@@ -277,14 +278,14 @@ namespace Calcpad.Server.Services
                 var pdfOptions = new PuppeteerSharp.PdfOptions
                 {
                     Format = ParsePaperFormat(options.Format),
-                    Landscape = options.Orientation == "landscape",
+                    Landscape = IsLandscape(options.Orientation),
                     PrintBackground = true,
                     MarginOptions = new MarginOptions
                     {
-                        Top = options.MarginTop ?? PdfSettingsDefaults.MarginTop,
-                        Right = options.MarginRight ?? PdfSettingsDefaults.MarginRight,
-                        Bottom = options.MarginBottom ?? PdfSettingsDefaults.MarginBottom,
-                        Left = options.MarginLeft ?? PdfSettingsDefaults.MarginLeft
+                        Top = PrintLength(options.MarginTop ?? PdfSettingsDefaults.MarginTop),
+                        Right = PrintLength(options.MarginRight ?? PdfSettingsDefaults.MarginRight),
+                        Bottom = PrintLength(options.MarginBottom ?? PdfSettingsDefaults.MarginBottom),
+                        Left = PrintLength(options.MarginLeft ?? PdfSettingsDefaults.MarginLeft)
                     },
                     DisplayHeaderFooter = false
                 };
@@ -317,6 +318,56 @@ namespace Calcpad.Server.Services
                 }
             }
         }
+
+        public static bool IsLandscape(string? orientation) =>
+            string.Equals(orientation, "landscape", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A CSS length in points, or null if it is not one.</summary>
+        public static double? LengthToPoints(string? value)
+        {
+            if (!PdfSettingsDto.IsLength(value)
+                || !decimal.TryParse(value![..^2], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number))
+                return null;
+
+            return (double)number * value[^2..].ToLowerInvariant() switch
+            {
+                "in" => 72,
+                "cm" => 72 / 2.54,
+                "mm" => 72 / 25.4,
+                "px" => 0.75,
+                "pc" => 12,
+                _ => 1
+            };
+        }
+
+        /// <summary>
+        /// A page margin in points, reading loose values as PuppeteerSharp does: no unit means px.
+        /// </summary>
+        public static double PageMarginPoints(string? value, string fallback)
+        {
+            if (LengthToPoints(value) is { } points)
+                return points;
+
+            var unit = value?.Length >= 2 ? value[^2..].ToLowerInvariant() : string.Empty;
+            // Puppeteer rounds to 37.8 px per cm.
+            double factor = unit switch { "in" => 72, "cm" => 37.8 * 0.75, "mm" => 3.78 * 0.75, "px" => 0.75, _ => 0 };
+            var text = factor > 0 ? value![..^2] : value;
+
+            return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var number) && number >= 0
+                ? (double)number * (factor > 0 ? factor : 0.75)
+                : LengthToPoints(fallback)!.Value;
+        }
+
+        /// <summary>PuppeteerSharp rejects pt and pc, so those become inches.</summary>
+        public static string PrintLength(string value) =>
+            (value.EndsWith("pt", StringComparison.OrdinalIgnoreCase) || value.EndsWith("pc", StringComparison.OrdinalIgnoreCase))
+            && LengthToPoints(value) is { } points
+                ? (points / 72).ToString("0.######", CultureInfo.InvariantCulture) + "in"
+                : value;
+
+        /// <summary>The header timestamp; an empty or invalid format gives the default.</summary>
+        public static string FormatTimestamp(DateTime time, string? format) =>
+            time.ToString(string.IsNullOrEmpty(format) || !PdfSettingsDto.IsDateTimeFormat(format) ? "g" : format);
 
         /// <summary>
         /// Waits for all client-side rendered images (DXF plots, charts, anything async that
@@ -707,7 +758,7 @@ namespace Calcpad.Server.Services
             using var inputStream = new MemoryStream(pdfBytes);
             var document = PdfReader.Open(inputStream, PdfDocumentOpenMode.Modify);
 
-            var ctx = SetupHeaderFooterContext(options.LineColor);
+            var ctx = SetupHeaderFooterContext(options);
             for (int i = 0; i < document.PageCount; i++)
             {
                 var page = document.Pages[i];
@@ -725,12 +776,53 @@ namespace Calcpad.Server.Services
             return outputStream.ToArray();
         }
 
-        private readonly record struct HeaderFooterContext(double Margin, XPen LinePen, XSolidBrush GrayBrush);
+        // Margin is the vertical inset; Left and Right are the page margins.
+        private readonly record struct HeaderFooterContext(double Margin, double Left, double Right, XPen LinePen, XSolidBrush GrayBrush)
+        {
+            /// <summary>The title as shortened for each available width.</summary>
+            public Dictionary<double, string> Titles { get; } = new();
 
-        private static HeaderFooterContext SetupHeaderFooterContext(string? lineColor) => new(
+            public double RightEdge(double pageWidth) => Math.Max(Left, pageWidth - Right);
+        }
+
+        private static HeaderFooterContext SetupHeaderFooterContext(PdfSettingsDto options) => new(
             Margin: 20,
-            LinePen: new XPen(ParseLineColor(lineColor), 0.5),
+            Left: PageMarginPoints(options.MarginLeft, PdfSettingsDefaults.MarginLeft),
+            Right: PageMarginPoints(options.MarginRight, PdfSettingsDefaults.MarginRight),
+            LinePen: new XPen(ParseLineColor(options.LineColor), 0.5),
             GrayBrush: new XSolidBrush(XColor.FromArgb(77, 77, 77)));
+
+        private static string FitTitle(XGraphics gfx, string text, XFont font, double maxWidth) =>
+            // Missing CJK glyphs measure narrower than they draw, so size them as 'W'.
+            FitText(text, maxWidth, value => gfx.MeasureString(EmbeddedFontResolver.HasCjk
+                ? value
+                : string.Concat(value.Select(c => NeedsCjk(c.ToString()) ? 'W' : c)), font).Width);
+
+        /// <summary>The text, or its longest prefix that fits with an ellipsis.</summary>
+        public static string FitText(string text, double maxWidth, Func<string, double> measure)
+        {
+            if (measure(text) <= maxWidth)
+                return text;
+
+            var best = string.Empty;
+            for (int low = 1, high = text.Length - 1; low <= high;)
+            {
+                var middle = (low + high) / 2;
+                var length = char.IsHighSurrogate(text[middle - 1]) ? middle - 1 : middle;
+                var candidate = text[..length].TrimEnd() + "\u2026";
+                if (measure(candidate) <= maxWidth)
+                {
+                    if (length > 0)
+                        best = candidate;
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle - 1;
+                }
+            }
+            return best;
+        }
 
         private static XColor ParseLineColor(string? hex)
         {
@@ -745,31 +837,37 @@ namespace Calcpad.Server.Services
             var darkBrush = XBrushes.Black;
             var lightGrayBrush = new XSolidBrush(XColor.FromArgb(128, 128, 128));
 
-            double margin = ctx.Margin;
-            double headerY = margin;
+            double left = ctx.Left;
+            double right = ctx.RightEdge(width);
+            double headerY = ctx.Margin;
 
             // Separator line below header text
             double lineY = headerY + 25;
-            if (drawLine)
-                gfx.DrawLine(ctx.LinePen, margin, lineY, width - margin, lineY);
+            if (drawLine && right > left)
+                gfx.DrawLine(ctx.LinePen, left, lineY, right, lineY);
 
-            // Document title (top-left, bold)
-            if ((options.ShowTitle ?? PdfSettingsDefaults.ShowTitle) && !string.IsNullOrEmpty(options.DocumentTitle))
-            {
-                var boldFont = TextFont(options.DocumentTitle, 12, XFontStyleEx.Bold);
-                gfx.DrawString(options.DocumentTitle, boldFont, darkBrush,
-                    new XPoint(margin, headerY + 12));
-            }
+            double titleWidth = right - left;
 
             // Timestamp (top-right)
             if (options.ShowDate ?? PdfSettingsDefaults.ShowDate)
             {
-                var timestampFormat = string.IsNullOrEmpty(options.DateTimeFormat) ? "g" : options.DateTimeFormat;
-                var timestamp = DateTime.Now.ToString(timestampFormat);
+                var timestamp = FormatTimestamp(DateTime.Now, options.DateTimeFormat);
                 var smallFont = TextFont(timestamp, 8);
                 var timestampSize = gfx.MeasureString(timestamp, smallFont);
-                gfx.DrawString(timestamp, smallFont, lightGrayBrush,
-                    new XPoint(width - margin - timestampSize.Width, headerY + 12));
+                if (right > left)
+                    gfx.DrawString(timestamp, smallFont, lightGrayBrush,
+                        new XPoint(right - timestampSize.Width, headerY + 12));
+                titleWidth -= timestampSize.Width + 8;
+            }
+
+            // Document title (top-left, bold), shortened before it meets the date
+            if ((options.ShowTitle ?? PdfSettingsDefaults.ShowTitle) && !string.IsNullOrEmpty(options.DocumentTitle))
+            {
+                var boldFont = TextFont(options.DocumentTitle, 12, XFontStyleEx.Bold);
+                if (!ctx.Titles.TryGetValue(titleWidth, out var title))
+                    ctx.Titles[titleWidth] = title = FitTitle(gfx, options.DocumentTitle, boldFont, titleWidth);
+                if (title.Length > 0)
+                    gfx.DrawString(title, boldFont, darkBrush, new XPoint(left, headerY + 12));
             }
         }
 
@@ -799,21 +897,22 @@ namespace Calcpad.Server.Services
             var font = new XFont("Helvetica", 8);
             var centerFont = new XFont("Helvetica", 10);
 
-            double margin = ctx.Margin;
-            double footerY = height - margin - 20;
+            double left = ctx.Left;
+            double right = ctx.RightEdge(width);
+            double footerY = height - ctx.Margin - 20;
 
             // Separator line above footer
             double lineY = footerY - 5;
-            if (drawLine)
-                gfx.DrawLine(ctx.LinePen, margin, lineY, width - margin, lineY);
+            if (drawLine && right > left)
+                gfx.DrawLine(ctx.LinePen, left, lineY, right, lineY);
 
             // Right side: Page numbers
-            if (options.ShowPageNumbers ?? PdfSettingsDefaults.ShowPageNumbers)
+            if ((options.ShowPageNumbers ?? PdfSettingsDefaults.ShowPageNumbers) && right > left)
             {
                 var pageText = $"Page {pageNumber} of {totalPages}";
                 var pageSize = gfx.MeasureString(pageText, font);
                 gfx.DrawString(pageText, font, ctx.GrayBrush,
-                    new XPoint(width - margin - pageSize.Width, footerY + 8));
+                    new XPoint(right - pageSize.Width, footerY + 8));
             }
         }
 

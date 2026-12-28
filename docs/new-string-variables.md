@@ -4,6 +4,7 @@ A string variable stores text.
 You can join it, measure it, compare it, insert it into text and headings, and calculate it with [`eval$`](#calculating-a-text-with-eval).
 String names end with `$`, and they behave similar to inline macros.
 The primary difference is that they can be modified later in the code.
+A `#def name$ = text` without parameters is a [string constant](programming.md#macros-and-string-constants), which is a separate feature.
 
 ## Declaring a string
 
@@ -121,7 +122,7 @@ A text that is not a number, such as `'abc'`, `''`, or `'1,5'`, is inserted as `
 A text with a unit, such as `'2m'`, is also inserted as `0/0`.
 With `'true'` as the second argument, `val$` keeps the unit and inserts `2m`, which is not valid JavaScript.
 
-To use a library in a worksheet, see [Using a JavaScript library](new-parsing-modes.md#using-a-javascript-library).
+To use a library in a worksheet, see [Using a JavaScript library](#using-a-javascript-library).
 
 ### `raw$`
 
@@ -763,7 +764,7 @@ In a report, a `#UI` string line shows nothing, like any other string assignment
 - The default can be a table literal, a table function, or another table.
 - For `string$` of a vector or matrix, set `"type": "datagrid"`.
 - The grid has the size of the default. `rows` and `columns` override it: extra cells are dropped, and missing cells are empty.
-- The headers and widths work as for a [numeric grid](new-ui-mode.md#datagrid-an-editable-grid).
+- The headers and widths work as for a [numeric grid](ui-mode.md#datagrid-an-editable-grid).
 - A cell can hold any text, including `;`, `|`, and quotes. Text that starts with `=` is not a formula.
 
 A saved table is a table literal of quoted cells, such as `['B1'; 'W12x26']`, under the control key `t$:1`.
@@ -805,7 +806,7 @@ Their output is, after the macro is expanded.
 
 ## The `macroCalls` setting
 
-[`macroCalls`](new-settings.md) controls strings as well as macros.
+[`macroCalls`](settings.md#in-a-document) controls strings as well as macros.
 With `"off"`, every `$` stays text, so a `$` in JavaScript or in a URL is left alone:
 
 ```calcpad
@@ -818,7 +819,81 @@ With `"off"`, every `$` stays text, so a `$` in JavaScript or in a URL is left a
 
 `#end settings` restores the value that was active before.
 With `"auto"`, the default, it turns on once a macro or a string is defined.
-For a library with `$` names, see [Using a JavaScript library](new-parsing-modes.md#using-a-javascript-library).
+
+### Using a JavaScript library
+
+A library that you include runs as written.
+[`js$`, `raw$`, and encoding](#html-javascript-and-encoding) apply only to text that comes from strings.
+
+A library can have names or regular expressions that end with `$`, such as `foo$` or `/abc$/`, and minified libraries often do.
+Once the worksheet has a macro or a string, these are read as macro calls or string names, which fails with `CPD-3303` or replaces a name that matches.
+Turn `macroCalls` off around the library, in the included file, here `lib.cpd`:
+
+```text
+#settings {"macroCalls": "off"}
+#html
+<script>
+function greet(name, count) {
+    const el$ = document.getElementById('greeting');
+    el$.textContent = 'Hello ' + name + ', ' + count;
+}
+</script>
+#end html
+#end settings
+```
+
+The worksheet then needs only the `#include`.
+`off` also stops `js$`, `val$`, and every other string call until `#end settings`, so pass values to the library in a separate block after it:
+
+```text
+#include lib.cpd
+name$ = 'O''Brien'
+count$ = '3'
+#html
+<p id="greeting"></p>
+<script>greet(js$(name$), val$(count$));</script>
+#end html
+```
+
+A `#def` that holds the library does not suit one with `$` names.
+Its body is read where it is called, and with `off` there the call is not expanded either.
+
+## Error codes
+
+These codes are new, except `CPD-3302` and `CPD-3303`, which now also cover strings.
+For the others, see [Linter and Diagnostics](linter.md).
+
+| Code | Severity | Meaning |
+| ---- | -------- | ------- |
+| CPD-2214 | Error | Macro name is a built-in string function |
+| CPD-3208 | Error | Unknown character name in `chr$` (reported only when the document runs) |
+| CPD-3209 | Error | `parsejson$` error: invalid JSON or path (reported only when the document runs) |
+| CPD-3211 | Error | String literal not closed |
+| CPD-3212 | Error | String name is a built-in string function |
+| CPD-3213 | Warning | String name ends with a macro or macro parameter name |
+| CPD-3214 | Error | A table row or column index is out of range, or a table has no rows or columns (reported only when the document runs) |
+| CPD-3215 | Error | A table cell is not a number in `val$` (reported only when the document runs) |
+| CPD-3216 | Error | A table is used as a string, or a string is used as a table |
+| CPD-3217 | Error | A string or a table is assigned to a name that does not end with `$` |
+| CPD-3218 | Error | A string, a text function, a join, or a table cell is used in math |
+| CPD-3219 | Error | Invalid type comparison: a text with a number, or a text with `<`, `>`, `≤`, or `≥` |
+| CPD-3220 | Error | `eval$` cannot run its text, or is used in text, a heading, `#html`, or `#markdown` |
+| CPD-3221 | Error | `raw$` is used where no text is inserted |
+| CPD-3222 | Error | `js$` cannot write a value: different units, infinity, or a complex number without `'true'`. Found when the document runs, not by the linter |
+| CPD-3223 | Error | A string cannot be the text inside an HTML tag, as in `<s$>`. Found when the document runs, not by the linter |
+| CPD-3302 | Error | Function or string function called with the wrong number of parameters |
+| CPD-3303 | Error | Macro or string variable not defined |
+
+## Changes to existing worksheets
+
+Three existing patterns change:
+
+- `#def` with the name of a built-in string function, such as `#def left$ = …`, is an error (`CPD-2214`).
+- A `$` macro call that has the same name as a built-in string function now uses the function. `#def t$ = …`, `left$` used to be `lef` followed by the macro `t$`. It now calls the function `left$` instead.
+- `#if`, `#else if`, or `#while` followed only by quoted text, such as `#if 'note'`, is now a [string condition](#strings-as-conditions): it is false for `''` and `'false'`, and true for any other text, such as `'note'`. It used to test the last calculated result.
+
+Rename the macro or the macro call that ends with it.
+Put a note after a real condition, as in `#if x > 0 'note`, or on its own line.
 
 ## Limitations
 
@@ -830,6 +905,5 @@ For a library with `$` names, see [Using a JavaScript library](new-parsing-modes
 
 ## See also
 
-- [Settings](new-settings.md) · [Linter](new-linter.md)
-- [Keyword Arguments](new-keyword-arguments.md) for macro parameters
-- [Migration Guide](migration-guide.md)
+- [Settings](settings.md) · [Linter](linter.md)
+- [Keyword Arguments](functions.md#optional-parameters-and-keyword-arguments) for macro parameters

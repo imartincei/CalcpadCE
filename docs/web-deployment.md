@@ -103,7 +103,7 @@ Array<{ sourceLine, outputLine, message, source: "Macro" | "Expression", code, k
 
 `startColumn` and `endColumn` mark the error on its source line, or are -1 when it covers the whole line. On macro lines they point at the argument, or cover the call when the error is in the macro's body. Errors in included code cover the whole `#include` line. `additionalRanges` holds the error's parts on later lines of a continued statement.
 
-`code` is the error's `CPD-xxxx` code (see [Linter and Diagnostics](new-linter.md)).
+`code` is the error's `CPD-xxxx` code (see [Linter and Diagnostics](linter.md)).
 The editors show these errors in their Problems panels.
 
 A stepped input form also returns an `X-Calcpad-Pause` header, URL-encoded JSON of `{ next, previous }`. Send `next` or `previous` back as `pauseAfter` to move a step; either is null when there is no step that way.
@@ -161,7 +161,7 @@ The `text` field is omitted by default; pass `includeText: true` to include it.
 }
 ```
 
-See [Linter and Diagnostics](new-linter.md) for what each code means.
+See [Linter and Diagnostics](linter.md) for what each code means.
 
 ### Snippets
 
@@ -190,5 +190,5 @@ Filter with a query string, e.g. `?category=Functions/Trigonometric`.
 
 ## See also
 
-- [Includes and File Reads](new-includes.md) · [Linter and Diagnostics](new-linter.md) · [Exports](new-exports.md)
-- [Using the Desktop App](new-desktop-app.md) · [Using the VS Code Extension](new-vscode-extension.md)
+- [Working with Files](working-with-files.md) · [Linter and Diagnostics](linter.md) · [Exports](exports.md)
+- [Using the Desktop App](desktop-app.md) · [Using the VS Code Extension](vscode-extension.md)

@@ -1,21 +1,23 @@
 name: Publish to WinGet
 
-# Manual-only while the release is in beta and no Windows installer is published;
-# the `release` trigger comes back once installers ship.
+# Stable releases only: `released` does not fire for pre-releases.
 on:
+  release:
+    types: [released]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to submit (e.g. v7.6.4)'
+        description: 'Stable release tag to submit (e.g. v8.0.0)'
         required: true
 
 jobs:
   winget-publish:
+    if: ${{ !contains(inputs.tag || github.event.release.tag_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: Imartincei.CalcpadCE
-          installers-regex: '\.exe$'
+          installers-regex: '^CalcpadCE-desktop-.*-x64-setup\.exe$'
           release-tag: ${{ inputs.tag || github.event.release.tag_name }}
           token: ${{ secrets.WINGET_PKGS_TOKEN }}
