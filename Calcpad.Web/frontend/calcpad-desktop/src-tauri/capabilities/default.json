@@ -9,6 +9,8 @@
     "core:window:allow-destroy",
     "core:window:allow-minimize",
     "core:window:allow-maximize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-start-dragging",
     "core:window:allow-unminimize",
     "core:window:allow-set-focus",
     "core:window:allow-show",
@@ -113,6 +115,16 @@
     },
     {
       "identifier": "fs:allow-exists",
+      "allow": [
+        { "path": "$APPDATA/**" },
+        { "path": "$APPCONFIG/**" },
+        { "path": "$APPLOG/**" },
+        { "path": "$HOME/**" }
+      ]
+    },
+    {
+      "comment": "Open documents are polled for edits made by other programs.",
+      "identifier": "fs:allow-stat",
       "allow": [
         { "path": "$APPDATA/**" },
         { "path": "$APPCONFIG/**" },

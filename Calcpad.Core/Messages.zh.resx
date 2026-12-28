@@ -298,7 +298,7 @@
   <data name="Inconsistent_units_0_1_2" xml:space="preserve">
     <value>单位不一致： "{0} {1} {2}".</value>
   </data>
-  <data name="Units_cannon_be_raised_to_complex_power" xml:space="preserve">
+  <data name="Units_cannot_be_raised_to_complex_power" xml:space="preserve">
     <value>单位无法计算复数次幂.</value>
   </data>
   <data name="if_block_not_closed_Missing_end_if" xml:space="preserve">
@@ -350,7 +350,7 @@
     <value>无效的内部宏定义.</value>
   </data>
   <data name="There_is_no_matching_def" xml:space="preserve">
-    <value>"没有匹配的 "#def".</value>
+    <value>没有匹配的 "#def".</value>
   </data>
   <data name="Invalid_symbol_0_in_macro_name" xml:space="preserve">
     <value>宏名称中的符号 "{0}" 无效.</value>
@@ -359,19 +359,16 @@
     <value>宏名称重复： "{0}".</value>
   </data>
   <data name="Missing_delimiter_0_in_plot_command" xml:space="preserve">
-    <value>&lt;span class = "err"&gt;绘图命令 "{1}" 中缺少分隔符"{0}".&lt;/span&gt;</value>
+    <value>绘图命令 "{1}" 中缺少分隔符"{0}".</value>
   </data>
   <data name="Missing_0_in_plot_command_1" xml:space="preserve">
-    <value>&lt;span class = "err"&gt;绘图命令 "{1}" 中缺少 {0}.&lt;/span&gt;.</value>
+    <value>绘图命令 "{1}" 中缺少 {0}.</value>
   </data>
   <data name="More_than_one_delimiter_in_plot_command" xml:space="preserve">
-    <value>&lt;span class = "err"&gt;绘图命令 {0} 中有多个分隔符"|".&lt;/span&gt;</value>
+    <value>绘图命令 {0} 中有多个分隔符"|".</value>
   </data>
   <data name="Missing_delimiter_0_in_surface_map_command_1" xml:space="preserve">
-    <value>&lt;span class = "err"&gt;曲面投影命令 "{1}" 中缺少分隔符 "{0}"&lt;/span&gt;</value>
-  </data>
-  <data name="Function_redefined" xml:space="preserve">
-    <value> 警告！函数已重新定义.</value>
+    <value>曲面投影命令 "{1}" 中缺少分隔符 "{0}"</value>
   </data>
   <data name="Raise_to_square" xml:space="preserve">
     <value>求平方</value>
@@ -426,6 +423,15 @@
   </data>
   <data name="Cross_product_is_definedonly_for_vectors_with_2_and_3_elements" xml:space="preserve">
     <value>叉积仅对2和3个元素的向量有定义.</value>
+  </data>
+  <data name="Complex_numbers_are_not_supported_outside_of_complex_mode" xml:space="preserve">
+    <value>复数在复数模式之外不受支持.</value>
+  </data>
+  <data name="Function_0_with_complex_values_is_not_supported_outside_of_complex_mode" xml:space="preserve">
+    <value>包含复数值的函数"{0}"在复数模式之外不受支持.</value>
+  </data>
+  <data name="Complex_variable_0_is_not_supported_outside_of_complex_mode" xml:space="preserve">
+    <value>复数变量"{0}"在复数模式之外不受支持.</value>
   </data>
   <data name="Function_0_is_not_defined_in_complex_mode" xml:space="preserve">
     <value>函数{0}在复数模式下未定义.</value>
@@ -579,5 +585,35 @@
   </data>
   <data name="CannotModifyConstant" xml:space="preserve">
     <value>无法修改常量“{0}”.</value>
+  </data>
+  <data name="Blocks_are_nested_too_deeply_0" xml:space="preserve">
+    <value>块嵌套过深。最大深度为 {0}。</value>
+  </data>
+  <data name="Invalid_for_loop_header" xml:space="preserve">
+    <value>无效的 "#for" 语句。应为 "#for 计数器 = 起始 : 结束"。</value>
+  </data>
+  <data name="Function_0_takes_1_arguments_got_2" xml:space="preserve">
+    <value>'{0}' 需要 {1} 个参数，实际为 {2} 个。</value>
+  </data>
+  <data name="Function_0_needs_at_least_1_arguments_got_2" xml:space="preserve">
+    <value>'{0}' 至少需要 {1} 个参数，实际为 {2} 个。</value>
+  </data>
+  <data name="Function_0_takes_at_most_1_arguments_got_2" xml:space="preserve">
+    <value>'{0}' 最多接受 {1} 个参数，实际为 {2} 个。</value>
+  </data>
+  <data name="Argument_0_of_1_is_empty" xml:space="preserve">
+    <value>'{1}' 的第 {0} 个参数为空。</value>
+  </data>
+  <data name="Directives_are_not_allowed_inside_command_blocks" xml:space="preserve">
+    <value>命令块中不允许使用 '#' 指令。请改用 if()、$Repeat 等。</value>
+  </data>
+  <data name="Built_in_function_0_cannot_be_redefined" xml:space="preserve">
+    <value>'{0}' 是内置函数，不能重新定义。</value>
+  </data>
+  <data name="Unrecognized_setting_0" xml:space="preserve">
+    <value>'{0}' 不是可识别的设置。</value>
+  </data>
+  <data name="Unrecognized_UI_property_0" xml:space="preserve">
+    <value>'{0}' 不是可识别的 #UI 属性。</value>
   </data>
 </root>

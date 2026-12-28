@@ -5,6 +5,8 @@
 
 **An open-source engineering worksheet editor with simple syntax and beautifully rendered output in real time.**
 
+**English** | [中文](README.zh.md)
+
 [![Build Status](https://img.shields.io/github/actions/workflow/status/imartincei/CalcpadCE/push-to-main.yml?branch=main)](https://github.com/imartincei/CalcpadCE/actions)
 [![Latest Release](https://img.shields.io/github/v/release/imartincei/CalcpadCE)](https://github.com/imartincei/CalcpadCE/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
@@ -32,8 +34,7 @@ This is a fork of the now [closed-source](#️-project-status--history) Calcpad 
 * **Rich Documentation:** Seamlessly embed Markdown, HTML, CSS, and parametric SVG drawings directly alongside your code.
 * **Professional Reporting:** Automatically generate interactive HTML input forms and export polished, heavily formatted reports to native Word <img src="docs/media/image11.png" alt="" height="20"> formulas or PDF <img src="docs/media/image10.png" alt="" height="20">.
 
-![CalcpadCE Screenshot](docs/media/Sample.avif)
-
+![CalcpadCE Screenshot](docs/media/CalcpadCE-Editor.png)
 ## 🚀 Downloads & Installation
 
 You can download the latest version of the CalcpadCE desktop application directly from our GitHub Releases page.
@@ -154,8 +155,7 @@ All subsequent modifications and additions are Copyright (c) 2026 CalcpadCE Cont
 
 This project uses some additional third-party components, software and design.
 They are re-distributed free of charge, under the license conditions, provided by the respective authors.
-1. The new and beautiful icons are created using [icons8.com](https://icons8.com/).  
-2. Some symbols are displayed, using the Jost\* font family by [indestructible type\*](https://indestructibletype.com/), under the [SIL open font license](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web). Square brackets are slightly modified to suit the application needs.
-3. The web, desktop and VS Code editors use the [JuliaMono](https://github.com/cormullion/juliamono) font by cormullion as their default typeface, under the [SIL open font license](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web).
-4. Calculation output is rendered with the [DejaVu Serif Condensed](https://dejavu-fonts.github.io/) font by the DejaVu fonts team, under the [DejaVu Fonts License](https://dejavu-fonts.github.io/License.html) (a Bitstream Vera derivative).
-5. Interactive datagrids in the preview are powered by [jspreadsheet-ce](https://github.com/jspreadsheet/ce) and [jsuites](https://github.com/jsuites/jsuites) by Paul Hodel, under the [MIT license](https://opensource.org/licenses/MIT).
+1. Some symbols are displayed, using the Jost\* font family by [indestructible type\*](https://indestructibletype.com/), under the [SIL open font license](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web). Square brackets are slightly modified to suit the application needs.
+2. The web, desktop and VS Code editors use the [JuliaMono](https://github.com/cormullion/juliamono) font by cormullion as their default typeface, under the [SIL open font license](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web).
+3. Calculation output is rendered with the [DejaVu Serif Condensed](https://dejavu-fonts.github.io/) font by the DejaVu fonts team, under the [DejaVu Fonts License](https://dejavu-fonts.github.io/License.html) (a Bitstream Vera derivative).
+4. Interactive datagrids in the preview are powered by [jspreadsheet-ce](https://github.com/jspreadsheet/ce) and [jsuites](https://github.com/jsuites/jsuites) by Paul Hodel, under the [MIT license](https://opensource.org/licenses/MIT).

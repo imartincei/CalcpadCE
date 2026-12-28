@@ -16,7 +16,12 @@ import { resolveVersion } from '../../../../tools/version.mjs';
  *                          vscode-calcpad/bin/ (script's own consumer).
  *                          For calcpad-desktop, pass
  *                          calcpad-desktop/extensions/server.
- *   --rid=<rid>            Target RID for self-contained publish (default: host RID)
+ *   --rid=<rid>            Target RID. Self-contained default: host RID.
+ *                          Framework-dependent default: none, which gives a
+ *                          portable bundle (no apphost) that runs on any OS.
+ *                          The VSIX must stay portable: a RID-specific
+ *                          deps.json stops the host finding the SkiaSharp
+ *                          native the extension downloads on other platforms.
  *   --framework-dependent  Emit a slim, framework-dependent bundle instead of
  *                          a self-contained one. Smaller (~3 MB vs ~80 MB)
  *                          but requires the user to have .NET 10 installed.
@@ -49,28 +54,10 @@ const BACKEND_DIR = resolve(VSCODE_DIR, '..', '..', 'backend');
 const CSPROJ = join(BACKEND_DIR, 'Calcpad.Server.csproj');
 const DEFAULT_TARGET_BIN = join(VSCODE_DIR, 'bin');
 
-// Managed NuGet DLLs that the VS Code extension fetches from nuget.org on
-// first activation (see EXTERNAL_MANAGED_DEPS in calcpadServerManager.ts).
-// When --strip-external-deps is passed we delete these from the synced bin/
-// so they don't ride along inside the VSIX. Keep this list aligned with the
-// extension's EXTERNAL_MANAGED_DEPS — drift means the extension will either
-// ship duplicate DLLs (still works, just bloated) or fail to redownload them
-// (the existence check in ensureExternalManagedDeps short-circuits).
-const EXTERNAL_DEP_DLLS = [
-    'DocumentFormat.OpenXml.dll',
-    'DocumentFormat.OpenXml.Framework.dll',
-    'PuppeteerSharp.dll',
-    'WebDriverBiDi.dll',
-    'PdfSharp.dll',
-    'PdfSharp.BarCodes.dll',
-    'PdfSharp.Charting.dll',
-    'PdfSharp.Cryptography.dll',
-    'PdfSharp.Quality.dll',
-    'PdfSharp.Shared.dll',
-    'PdfSharp.Snippets.dll',
-    'PdfSharp.System.dll',
-    'PdfSharp.WPFonts.dll',
-];
+// Managed NuGet DLLs the extension downloads on first start. --strip-external-deps
+// removes them so they don't ride along inside the VSIX.
+const EXTERNAL_DEP_DLLS = JSON.parse(readFileSync(join(VSCODE_DIR, 'src', 'downloadedServerDeps.json'), 'utf8'))
+    .managed.flatMap(dep => dep.dlls);
 
 // Filenames that the extension generates at runtime (downloaded native libs,
 // log files, lock files, …). We never want to wipe these on resync.
@@ -127,7 +114,7 @@ function publishOutputDir(rid, frameworkDependent, configuration) {
     const tfm = 'net10.0';
     const base = join(BACKEND_DIR, 'bin', configuration, tfm);
     return frameworkDependent
-        ? join(base, rid, 'publish-framework-dependent')
+        ? join(base, rid ?? 'portable', 'publish-framework-dependent')
         : join(base, rid, 'publish');
 }
 
@@ -254,7 +241,7 @@ function copyPublishedTree(src, targetBin, { keepSkiaNatives, rid }) {
     }
     // When keeping runtimes, prune sibling-platform SkiaSharp / Playwright
     // assets so we don't ship Linux libs in a Windows bundle.
-    if (keepSkiaNatives) {
+    if (keepSkiaNatives && rid) {
         pruneForeignRuntimes(join(targetBin, 'runtimes'), rid);
         pruneForeignPlaywright(join(targetBin, '.playwright', 'node'), rid);
     }
@@ -380,17 +367,18 @@ function bundleSizeMb(dir) {
 
 function main() {
     const args = parseArgs(process.argv);
-    const rid = args.rid ?? defaultRid();
+    const rid = args.rid ?? (args.frameworkDependent ? null : defaultRid());
     const targetBin = args.target;
     console.log(`[sync-bundled-server] target=${targetBin}`);
-    console.log(`[sync-bundled-server] mode=${args.frameworkDependent ? 'framework-dependent' : `self-contained (${rid})`}`);
+    console.log(`[sync-bundled-server] mode=${args.frameworkDependent ? `framework-dependent (${rid ?? 'portable'})` : `self-contained (${rid})`}`);
     console.log(`[sync-bundled-server] configuration=${args.configuration}`);
     if (args.keepSkiaNatives) console.log('[sync-bundled-server] keeping published runtimes/ tree');
 
     if (!args.skipBuild) {
         if (args.frameworkDependent) rmSync(publishOutputDir(rid, true, args.configuration), { recursive: true, force: true });
+        const ridArgs = rid ? `-r ${rid}` : '-p:UseAppHost=false';
         const publishCmd = args.frameworkDependent
-            ? `dotnet publish "${CSPROJ}" -c ${args.configuration} -r ${rid} --no-self-contained -o "${publishOutputDir(rid, true, args.configuration)}"`
+            ? `dotnet publish "${CSPROJ}" -c ${args.configuration} ${ridArgs} --no-self-contained -o "${publishOutputDir(rid, true, args.configuration)}"`
             : `dotnet publish "${CSPROJ}" -c ${args.configuration} -r ${rid} --self-contained true`;
         run(`${publishCmd} -p:Version=${resolveVersion()} -p:IncludeSourceRevisionInInformationalVersion=false`, BACKEND_DIR);
     } else {

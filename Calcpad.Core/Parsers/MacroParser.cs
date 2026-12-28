@@ -3,56 +3,112 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Web;
 
 namespace Calcpad.Core
 {
     public class MacroParser
     {
+        // Offset in the text read of each character, or -1 for text not read from the source
+        private readonly struct Origins(int[] columns, int offset)
+        {
+            internal static Origins None => new(null, -1);
+
+            internal int this[int i] =>
+                columns is not null ? columns[offset + i] : offset < 0 ? -1 : offset + i;
+
+            internal Origins Slice(int start) =>
+                columns is null && offset < 0 ? this : new(columns, offset + start);
+
+            internal void CopyTo(Span<int> destination)
+            {
+                if (columns is not null)
+                    columns.AsSpan(offset, destination.Length).CopyTo(destination);
+                else if (offset < 0)
+                    destination.Fill(-1);
+                else
+                    for (var i = 0; i < destination.Length; ++i)
+                        destination[i] = offset + i;
+            }
+
+            internal int[] ToArray(int start, int length)
+            {
+                var result = new int[length];
+                Slice(start).CopyTo(result);
+                return result;
+            }
+        }
+
+        private readonly record struct Mapped(string Text, Origins Origins);
+
+        // Tracks origins only in Debug mode
+        private sealed class MappedBuilder(int capacity, bool track)
+        {
+            private readonly StringBuilder _text = new(capacity);
+            private int[] _origins = track ? new int[capacity] : null;
+
+            private Span<int> Grow(int count)
+            {
+                var length = _text.Length;
+                if (length + count > _origins.Length)
+                    Array.Resize(ref _origins, Math.Max(length + count, 2 * _origins.Length));
+
+                return _origins.AsSpan(length, count);
+            }
+
+            internal void Append(char c, int origin)
+            {
+                if (_origins is not null)
+                    Grow(1)[0] = origin;
+
+                _text.Append(c);
+            }
+
+            internal void Append(ReadOnlySpan<char> s, Origins origins)
+            {
+                if (_origins is not null)
+                    origins.CopyTo(Grow(s.Length));
+
+                _text.Append(s);
+            }
+
+            internal void Append(Mapped m) => Append(m.Text, m.Origins);
+
+            internal Mapped ToMapped() => new(_text.ToString(), _origins is null ? Origins.None : new(_origins, 0));
+        }
+
         private readonly struct Macro
         {
             private readonly string _contents;
+            private readonly Origins _origins;
             private readonly string[] _parameters;
             // Null entry = required
             private readonly string[] _defaults;
+            // Longest first, so a parameter never matches the start of a longer one
             private readonly int[] _order;
+            private readonly char[] _starts;
 
-            internal Macro(string contents, List<string> parameters, List<string> defaults)
+            internal Macro(string contents, Origins origins, List<string> parameters, List<string> defaults)
             {
                 _contents = contents;
+                _origins = origins;
                 if (parameters is null)
                 {
                     _parameters = null;
                     _defaults = null;
                     _order = null;
+                    _starts = null;
                 }
                 else
                 {
-                    _parameters = [.. parameters];
+                    string[] p = [.. parameters];
+                    _parameters = p;
                     _defaults = [.. defaults];
-                    _order = Sort(_parameters);
+                    _order = [.. Enumerable.Range(0, p.Length)
+                        .Where(i => p[i].Length > 0)
+                        .OrderByDescending(i => p[i].Length)];
+                    _starts = [.. _order.Select(i => p[i][0]).Distinct()];
                     HasDefaults = Array.Exists(_defaults, d => d is not null);
                 }
-            }
-
-            private static int[] Sort(string[] parameters)
-            {
-                var n = parameters.Length;
-                var sorted = new SortedList<string, int>();
-                for (int i = 0; i < n; ++i)
-                {
-                    var s = new string(parameters[i].Reverse().ToArray());
-                    try
-                    {
-                        sorted.Add(s, i);
-                    }
-                    catch (ArgumentException)
-                    {
-                        throw Exceptions.DuplicateMacroParameters(s);
-
-                    }
-                }
-                return sorted.Values.Reverse().ToArray();
             }
 
             internal int GetParameterIndex(ReadOnlySpan<char> name)
@@ -67,44 +123,70 @@ namespace Calcpad.Core
                 return -1;
             }
 
-            internal string[] ResolveArguments(List<string> positional, Dictionary<string, string> keywords)
+            internal Mapped[] ResolveArguments(List<Mapped> positional, Dictionary<string, Mapped> keywords)
             {
                 if (positional.Count > ParameterCount)
-                    throw Exceptions.InvalidNumberOfArguments();
+                    throw WrongArgumentCount();
 
-                var result = new string[ParameterCount];
+                var result = new Mapped[ParameterCount];
                 positional.CopyTo(result);
 
                 foreach (var kv in keywords)
                 {
                     var j = GetParameterIndex(kv.Key);
                     if (j < 0)
-                        throw Exceptions.UnknownKeywordArgument(kv.Key);
-                    if (result[j] is not null)
-                        throw Exceptions.DuplicateArgument(kv.Key);
+                        throw new MathParserException(string.Format(Messages.Unknown_keyword_argument_0, kv.Key), "CPD-3314", CalcpadErrorKind.Names);
+                    if (result[j].Text is not null)
+                        throw new MathParserException(string.Format(Messages.Duplicate_argument_0, kv.Key), "CPD-3316", CalcpadErrorKind.Syntax);
 
                     result[j] = kv.Value;
                 }
-                MathParser.FillDefaults(result, _defaults);
+                for (var i = 0; i < result.Length; ++i)
+                    if (result[i].Text is null)
+                        result[i] = new(_defaults[i] ?? throw WrongArgumentCount(), Origins.None);
+
                 return result;
             }
 
-            internal string Run(string[] arguments)
+            private static MathParserException WrongArgumentCount() =>
+                new(Messages.Invalid_number_of_arguments, "CPD-3304", CalcpadErrorKind.Names);
+
+            // One pass, so inserted arguments are never substituted again
+            internal Mapped Run(Mapped[] arguments, bool track)
             {
                 if (ParameterCount == 0)
-                    return _contents;
+                    return new(_contents, _origins);
 
-                var sb = new StringBuilder(_contents);
-                for (int i = 0, count = _order.Length; i < count; ++i)
+                var body = _contents.AsSpan();
+                var sb = new MappedBuilder(body.Length + 64, track);
+                for (int i = 0, len = body.Length; i < len;)
                 {
-                    var j = _order[i];
+                    var next = body[i..].IndexOfAny(_starts);
+                    next = next < 0 ? len : i + next;
+                    var j = next < len ? MatchParameter(body[next..]) : -1;
+                    if (j < 0 && next < len)
+                        ++next;
+
+                    sb.Append(body[i..next], _origins.Slice(i));
+                    i = next;
+                    if (j < 0)
+                        continue;
+
                     var s = arguments[j];
-                    if (s.Length > 1 && s[0] == ' ')
-                        sb.Replace(_parameters[j], s[1..]);
-                    else
-                        sb.Replace(_parameters[j], s);
+                    var skip = s.Text.Length > 1 && s.Text[0] == ' ' ? 1 : 0;
+                    sb.Append(s.Text.AsSpan(skip), s.Origins.Slice(skip));
+                    i += _parameters[j].Length;
                 }
-                return sb.ToString();
+                return sb.ToMapped();
+            }
+
+            private int MatchParameter(ReadOnlySpan<char> s)
+            {
+                foreach (var j in _order)
+                    if (s.StartsWith(_parameters[j], StringComparison.Ordinal))
+                        return j;
+
+                return -1;
             }
             internal bool IsEmpty => _contents is null;
             internal int ParameterCount => _parameters?.Length ?? 0;
@@ -119,12 +201,16 @@ namespace Calcpad.Core
             Include,
             ProjectPath,
             LibraryPath,
+            Settings,
+            EndSettings,
         }
         private const string DefKeyword = "#def";
         private const string EndDefKeyword = "#end def";
         private const string IncludeKeyword = "#include";
         private const string ProjectPathKeyword = "#projectpath";
         private const string LibraryPathKeyword = "#librarypath";
+        private const string SettingsKeyword = "#settings";
+        private const string EndSettingsKeyword = "#end settings";
         private const string FieldsMarker = "#{";
         private readonly List<int> _lineNumbers = [];
         // Filesystem path comparison must match the host OS to avoid false-positive circular
@@ -135,10 +221,53 @@ namespace Calcpad.Core
         private PathRoots _pathRoots = new();
         public PathRoots PathRoots => _pathRoots;
         private readonly Dictionary<string, Macro> _macros = new(StringComparer.Ordinal);
+        private MacroCallMode _macroCalls;
+        /// <summary>Mode at the start of the document, before any <c>#settings</c>.</summary>
+        public MacroCallMode DefaultMacroCalls { get; set; }
+        private readonly Stack<MacroCallMode> _macroCallsStack = new();
+        private bool ParsesMacroCalls => _macroCalls switch
+        {
+            MacroCallMode.On => true,
+            MacroCallMode.Off => false,
+            _ => _macros.Count != 0
+        };
         public Func<string, Queue<string>, string> Include;
         public string SourceFilePath { get; set; }
         private readonly List<CalcpadError> _errorList = new();
         public IReadOnlyList<CalcpadError> Errors => _errorList;
+
+        /// <summary>Starts an output line that stands for a line MacroParser rejected: code, line text and message.</summary>
+        public const char ErrorLineMarker = '\u001F';
+
+        private static string ErrorLine(string code, ReadOnlySpan<char> lineContent, string message) =>
+            string.Concat(
+                $"{ErrorLineMarker}{code}{ErrorLineMarker}",
+                lineContent.ToString().Replace(ErrorLineMarker, ' '),
+                $"{ErrorLineMarker}{message}");
+
+        public static bool TryParseErrorLine(ReadOnlySpan<char> line, out string code, out string lineContent, out string message)
+        {
+            code = lineContent = message = null;
+            if (line.IsEmpty || line[0] != ErrorLineMarker)
+                return false;
+
+            line = line[1..];
+            var i = line.IndexOf(ErrorLineMarker);
+            var j = line.LastIndexOf(ErrorLineMarker);
+            if (i < 0 || j <= i)
+                return false;
+
+            code = line[..i].ToString();
+            lineContent = line[(i + 1)..j].ToString();
+            message = line[(j + 1)..].ToString();
+            return true;
+        }
+        public MacroTrace Trace { get; set; }
+
+        /// <summary>Records where each character of an expansion was read, for <see cref="MacroTraceOutputLine.SourceOffsets"/>.</summary>
+        public bool Debug { get; set; }
+        private bool _traceAborted;
+        private int _sourceOffset;
 
         private static Keywords GetKeyword(ReadOnlySpan<char> s)
         {
@@ -154,6 +283,10 @@ namespace Calcpad.Core
                 return Keywords.ProjectPath;
             if (s.StartsWith(LibraryPathKeyword, StringComparison.OrdinalIgnoreCase))
                 return Keywords.LibraryPath;
+            if (s.StartsWith(SettingsKeyword, StringComparison.OrdinalIgnoreCase))
+                return Keywords.Settings;
+            if (s.StartsWith(EndSettingsKeyword, StringComparison.OrdinalIgnoreCase))
+                return Keywords.EndSettings;
 
             return Keywords.None;
         }
@@ -188,19 +321,32 @@ namespace Calcpad.Core
             {
                 sb = new StringBuilder(sourceCode.Length);
                 _macros.Clear();
+                _macroCalls = DefaultMacroCalls;
+                _macroCallsStack.Clear();
                 _lineNumbers.Clear();
                 _includeStack.Clear();
                 _parsedLineNumber = 0;
                 _errorList.Clear();
                 _pathRoots = new PathRoots();
+                _traceAborted = false;
+                _sourceOffset = 0;
             }
             var macroBuilder = new StringBuilder(1000);
+            var macroOrigins = new List<int>();
+            int lineOffset = 0, contentOffset = 0;
             var macroName = string.Empty;
             var lineNumber = includeLine;
             var macroDefCount = 0;
+            var defLine = -1;
+            var defLineContent = string.Empty;
             var hasErrors = false;
             ReadOnlySpan<char> lineContent = "code";
             List<string> macroParameters = null;
+            var traceFile = includeLine == 0 ? null : SourceFilePath;
+            var fileLine = -1;
+            var traceSource = -1;
+            var defTraceSource = -1;
+            string traceText = null;
             List<string> macroDefaults = null;
             try
             {
@@ -213,32 +359,70 @@ namespace Calcpad.Core
                     }
 
                     lineContent = sourceLine.TrimStart();
+                    lineOffset = _sourceOffset;
+                    contentOffset = lineOffset + sourceLine.Length - lineContent.Length;
+                    _sourceOffset += sourceLine.Length + 1;
+                    ++fileLine;
+                    if (Trace is not null)
+                    {
+                        traceText = sourceLine.ToString();
+                        traceSource = IsIncludeLine(lineContent)
+                            ? -1
+                            : Trace.AddSource(traceText, lineNumber, traceFile, fileLine, lineOffset);
+                    }
                     if (lineContent.IsEmpty)
                     {
                         AppendLine(sourceLine);
                         continue;
                     }
-                    if (lineContent[0] == '#' && ParseKeyword(lineContent, sourceLine))
-                        continue;
-
-                    if (macroDefCount == 1)
+                    try
                     {
-                        macroBuilder.Append(sourceLine).AppendLine();
+                        if (lineContent[0] == '#' && ParseKeyword(lineContent, sourceLine))
+                            continue;
+                    }
+                    // Only this line is rejected, so the rest of the document is still checked
+                    catch (Exception ex)
+                    {
+                        if (traceSource < 0 && TryGetIncludePath(lineContent, out var start, out var length))
+                            TraceFailedInclude(lineContent.Slice(start, length).ToString());
+                        AppendError(lineContent, ex.Message, (ex as MathParserException)?.Code ?? "CPD-2200", (ex as MathParserException)?.Kind ?? CalcpadErrorKind.Structure);
                         continue;
                     }
 
-                    if (_macros.Count != 0)
+                    if (macroDefCount > 0)
+                    {
+                        macroBuilder.Append(sourceLine).AppendLine();
+                        if (Debug)
+                        {
+                            for (var k = 0; k < sourceLine.Length; ++k)
+                                macroOrigins.Add(lineOffset + k);
+                            while (macroOrigins.Count < macroBuilder.Length)
+                                macroOrigins.Add(-1);
+                        }
+                        continue;
+                    }
+
+                    if (ParsesMacroCalls)
                     {
                         try
                         {
-                            var insertCode = ApplyMacros(sourceLine);
-                            var insertLines = insertCode.EnumerateLines();
-                            foreach (var line in insertLines)
-                                AppendLine(line);
+                            var expanded = Trace is null ? null : new List<string>();
+                            var insertCode = ApplyMacros(sourceLine, Debug ? new Origins(null, lineOffset) : Origins.None, null, expanded);
+                            if (expanded is { Count: > 0 })
+                                AppendExpansion(insertCode, expanded);
+                            else
+                            {
+                                var insertLines = insertCode.Text.EnumerateLines();
+                                foreach (var line in insertLines)
+                                    AppendLine(line);
+                            }
                         }
                         catch (Exception ex)
                         {
-                            AppendError(lineContent, ex.Message);
+                            Trace?.OutputLines.Add(new() { Text = traceText, SourceIndex = traceSource });
+                            var mpe = ex as MathParserException;
+                            AppendError(lineContent, ex.Message, mpe?.Code ?? "CPD-2200", mpe?.Kind ?? CalcpadErrorKind.Structure,
+                                mpe?.Position ?? -1, mpe?.EndPosition ?? -1);
                         }
                         continue;
                     }
@@ -249,17 +433,35 @@ namespace Calcpad.Core
 
                 if (macroDefCount > 0)
                 {
-                    sb.Append(Messages.Macro_definition_block_not_closed_Missing_end_def);
+                    var message = Messages.Macro_definition_block_not_closed_Missing_end_def;
+                    sb.Append(ErrorLine("CPD-2206", defLineContent, message));
+                    if (addLineNumbers)
+                        sb.Append('\v').Append(defLine);
+                    sb.AppendLine();
+                    ++_parsedLineNumber;
                     hasErrors = true;
+                    Trace?.Errors.Add(new(defTraceSource, message, "CPD-2206"));
+                    _errorList.Add(new CalcpadError
+                    {
+                        SourceLine = defLine,
+                        OutputLine = _parsedLineNumber,
+                        Message = message,
+                        Source = CalcpadErrorSource.Macro,
+                        Code = "CPD-2206",
+                        Kind = CalcpadErrorKind.Structure,
+                    });
                 }
             }
             catch (Exception ex)
             {
-                AppendError(lineContent, ex.Message);
+                AppendError(lineContent, ex.Message, (ex as MathParserException)?.Code ?? "CPD-2200", (ex as MathParserException)?.Kind ?? CalcpadErrorKind.Structure);
+                _traceAborted = true;
             }
             finally
             {
                 outCode = sb.ToString();
+                if (includeLine == 0 && Trace is not null)
+                    Trace.IsComplete = !_traceAborted;
             }
             return hasErrors;
 
@@ -281,6 +483,16 @@ namespace Calcpad.Core
                     case Keywords.LibraryPath:
                         ParsePathRoot(lineContent, sourceLine);
                         return true;
+                    // Left in the output for ExpressionParser
+                    case Keywords.Settings when macroDefCount == 0:
+                        _macroCallsStack.Push(_macroCalls);
+                        if (ReadMacroCalls(lineContent[SettingsKeyword.Length..]) is MacroCallMode mode)
+                            _macroCalls = mode;
+                        return false;
+                    case Keywords.EndSettings when macroDefCount == 0:
+                        if (_macroCallsStack.Count > 0)
+                            _macroCalls = _macroCallsStack.Pop();
+                        return false;
                     default:
                         return false;
                 }
@@ -292,7 +504,7 @@ namespace Calcpad.Core
                 if (length == 0)
                 {
                     AppendError(lineContent, string.Format(Messages.Missing_path_value_0,
-                        isProject ? "#ProjectPath" : "#LibraryPath"));
+                        isProject ? "#ProjectPath" : "#LibraryPath"), "CPD-1106", CalcpadErrorKind.Syntax);
                     return;
                 }
 
@@ -300,17 +512,18 @@ namespace Calcpad.Core
                 var declaringDir = !string.IsNullOrEmpty(SourceFilePath)
                     ? Path.GetDirectoryName(SourceFilePath) : null;
                 if (!_pathRoots.TryDeclare(isProject, rawValue, declaringDir, out var error))
-                    AppendError(lineContent, error);
+                    AppendError(lineContent, error, "CPD-1106", CalcpadErrorKind.Values);
                 else
                     AppendLine(sourceLine);
             }
 
             void ParseInclude(ReadOnlySpan<char> lineContent)
             {
-                if (lineContent.Length <= IncludeKeyword.Length)
-                    AppendError(lineContent, Messages.Missing_source_file_for_include);
-
-                TryGetIncludePath(lineContent, out var start, out var length);
+                if (!TryGetIncludePath(lineContent, out var start, out var length))
+                {
+                    AppendError(lineContent, Messages.Missing_source_file_for_include, "CPD-1102", CalcpadErrorKind.Syntax);
+                    return;
+                }
                 var rawFileName = lineContent.Slice(start, length).ToString();
                 var nf1 = lineContent.LastIndexOf('#');
 
@@ -319,7 +532,7 @@ namespace Calcpad.Core
                 {
                     var nf2 = lineContent.LastIndexOf('}');
                     if (nf2 < 0)
-                        AppendError(lineContent, Messages.Brackets_not_closed);
+                        AppendError(lineContent, Messages.Brackets_not_closed, "CPD-1101", CalcpadErrorKind.Syntax);
                     else
                     {
                         SplitEnumerator split = lineContent[(nf1 + FieldsMarker.Length)..nf2].EnumerateSplits(';');
@@ -332,7 +545,8 @@ namespace Calcpad.Core
                     ? Path.GetDirectoryName(SourceFilePath) : null;
                 if (!_pathRoots.TryExpand(rawFileName, out var tokenExpanded, out var tokenError))
                 {
-                    AppendError(lineContent, tokenError);
+                    TraceFailedInclude(rawFileName);
+                    AppendError(lineContent, tokenError, "CPD-1106", CalcpadErrorKind.Names);
                     return;
                 }
                 var expanded = Environment.ExpandEnvironmentVariables(tokenExpanded);
@@ -343,22 +557,35 @@ namespace Calcpad.Core
 
                 if (!_includeStack.Add(resolvedPath))
                 {
-                    AppendError(lineContent, string.Format(Messages.Circular_include_detected_0, rawFileName));
+                    TraceFailedInclude(tokenExpanded);
+                    AppendError(lineContent, string.Format(Messages.Circular_include_detected_0, rawFileName), "CPD-1105", CalcpadErrorKind.Structure);
                     return;
                 }
                 try
                 {
                     if (fileExists)
                     {
+                        Trace?.Includes.Add(new(resolvedPath, tokenExpanded, lineNumber));
                         ParseWithSourcePath(Include(resolvedPath, fields), resolvedPath);
                         return;
                     }
-                    AppendError(lineContent, Messages.File_not_found);
+                    TraceFailedInclude(tokenExpanded);
+                    AppendError(lineContent, Messages.File_not_found, "CPD-1104", CalcpadErrorKind.Values);
                 }
                 finally
                 {
                     _includeStack.Remove(resolvedPath);
                 }
+            }
+
+            void TraceFailedInclude(string fileName)
+            {
+                if (Trace is null)
+                    return;
+
+                if (traceSource < 0)
+                    traceSource = Trace.AddSource(traceText, lineNumber, traceFile, fileLine, lineOffset);
+                Trace.OutputLines.Add(new() { Text = traceText, SourceIndex = traceSource, FailedInclude = fileName });
             }
 
             void ParseWithSourcePath(string content, string newSourcePath)
@@ -371,138 +598,173 @@ namespace Calcpad.Core
 
             void ParseDef(ReadOnlySpan<char> lineContent)
             {
-                var textSpan = new TextSpan(lineContent);
-                if (macroDefCount == 0)
+                if (macroDefCount > 0)
                 {
-                    int i = DefKeyword.Length, len = lineContent.Length;
-                    var c = EatSpace(lineContent, ref i);
+                    AppendError(lineContent, Messages.Invalid_inside_macro_definition, "CPD-2207", CalcpadErrorKind.Structure);
+                    if (!IsInlineDef(lineContent))
+                        ++macroDefCount;
+
+                    return;
+                }
+                var textSpan = new TextSpan(lineContent);
+                int i = DefKeyword.Length, len = lineContent.Length;
+                var c = EatSpace(lineContent, ref i);
+                textSpan.Reset(i);
+                while (i < len)
+                {
+                    c = lineContent[i];
+                    if (c == '$')
+                    {
+                        textSpan.Expand();
+                        macroName = textSpan.ToString();
+                        break;
+                    }
+                    if (!Validator.IsMacroLetter(c, textSpan.Length))
+                        break;
+
+                    textSpan.Expand();
+                    ++i;
+                }
+                if (macroName.Length == 0)
+                {
+                    InvalidMacroName(lineContent, textSpan, i);
+                    if (!IsInlineDef(lineContent))
+                        OpenDef(lineContent);
+
+                    return;
+                }
+                if (_macros.ContainsKey(macroName))
+                    AppendError(lineContent, string.Format(Messages.Duplicate_macro_name_0, macroName), "CPD-2201", CalcpadErrorKind.Structure);
+
+                c = EatSpace(lineContent, ref i);
+                if (c == '(')
+                {
+                    macroParameters = [];
+                    macroDefaults = [];
+                    var seenOptional = false;
+                    c = EatSpace(lineContent, ref i);
                     textSpan.Reset(i);
                     while (i < len)
                     {
                         c = lineContent[i];
+                        if (c == ' ')
+                        {
+                            if ((c = EatSpace(lineContent, ref i)) == '\0')
+                                break;
+
+                            continue;
+                        }
+                        string defaultValue = null;
                         if (c == '$')
                         {
                             textSpan.Expand();
-                            macroName = textSpan.ToString();
-                            break;
+                            c = EatSpace(lineContent, ref i);
+                            if (c == '=')
+                            {
+                                EatSpace(lineContent, ref i);
+                                var end = MathParser.IndexOfTopLevel(lineContent[i..], ';');
+                                if (end < 0)
+                                    end = len - i;
+
+                                defaultValue = lineContent.Slice(i, end).Trim().ToString();
+                                i += end;
+                                c = i < len ? lineContent[i] : '\0';
+                            }
                         }
-                        if (Validator.IsMacroLetter(c, textSpan.Length))
-                            textSpan.Expand();
+                        else if (c != ';' && c != ')')
+                        {
+                            if (Validator.IsMacroLetter(c, textSpan.Length))
+                                textSpan.Expand();
+                            else if (c != '\n')
+                                SymbolError(lineContent, c, textSpan.IsEmpty && char.IsDigit(c) ? "CPD-2208" : "CPD-2211");
+
+                            if (++i == len)
+                            {
+                                c = '\0';
+                                break;
+                            }
+                            continue;
+                        }
+                        var parameterName = textSpan.ToString();
+                        if (defaultValue is not null)
+                            seenOptional = true;
+                        else if (seenOptional)
+                            AppendError(lineContent, string.Format(Messages.Required_parameter_after_optional_0, parameterName), "CPD-2213", CalcpadErrorKind.Syntax);
+
+                        if (macroParameters.Contains(parameterName))
+                            AppendError(lineContent, string.Format(Messages.Duplicate_macro_parameter_names_0_and_1, parameterName, parameterName), "CPD-2212", CalcpadErrorKind.Syntax);
                         else
                         {
-                            SymbolError(lineContent, c);
-                            break;
-                        }
-                        ++i;
-                    }
-                    c = EatSpace(lineContent, ref i);
-                    if (c == '(')
-                    {
-                        macroParameters = [];
-                        macroDefaults = [];
-                        var seenOptional = false;
-                        c = EatSpace(lineContent, ref i);
-                        textSpan.Reset(i);
-                        while (i < len)
-                        {
-                            c = lineContent[i];
-                            if (c == ' ')
-                            {
-                                c = EatSpace(lineContent, ref i);
-                                continue;
-                            }
-                            string defaultValue = null;
-                            if (c == '$')
-                            {
-                                textSpan.Expand();
-                                c = EatSpace(lineContent, ref i);
-                                if (c == '=')
-                                {
-                                    EatSpace(lineContent, ref i);
-                                    var end = MathParser.IndexOfTopLevel(lineContent[i..], ';');
-                                    if (end < 0)
-                                        end = len - i;
-
-                                    defaultValue = lineContent.Slice(i, end).Trim().ToString();
-                                    i += end;
-                                    c = i < len ? lineContent[i] : '\0';
-                                }
-                            }
-                            else if (c != ';' && c != ')')
-                            {
-                                if (Validator.IsMacroLetter(c, textSpan.Length))
-                                    textSpan.Expand();
-                                else if (c != '\n')
-                                    SymbolError(lineContent, c);
-
-                                c = lineContent[++i];
-                                continue;
-                            }
-                            var parameterName = textSpan.ToString();
-                            if (defaultValue is not null)
-                                seenOptional = true;
-                            else if (seenOptional)
-                                throw Exceptions.RequiredParameterAfterOptional(parameterName);
-
                             macroParameters.Add(parameterName);
                             macroDefaults.Add(defaultValue);
-                            if (c == ')')
-                                break;
-
-                            c = EatSpace(lineContent, ref i);
-                            textSpan.Reset(i);
                         }
-                        c = EatSpace(lineContent, ref i);
-                    }
-                    else
-                        macroParameters = null;
+                        if (c == ')')
+                            break;
 
-                    if (c == '=')
-                    {
-                        c = EatSpace(lineContent, ref i);
-                        AddMacro(lineContent, macroName, new Macro(lineContent[i..].ToString(), macroParameters, macroDefaults));
-                        macroName = string.Empty;
-                        macroDefaults = null;
-                    }
-                    else
-                    {
-                        if (string.IsNullOrWhiteSpace(macroName))
-                        {
-                            macroName = textSpan.ToString();
-                            AppendError(lineContent, string.Format(Messages.Invalid_macro_name_0, macroName));
+                        if ((c = EatSpace(lineContent, ref i)) == '\0')
+                            break;
 
-                            macroName = string.Empty;
-                            textSpan.Reset(i);
-                        }
-                        ++macroDefCount;
+                        textSpan.Reset(i);
                     }
+                    if (c != ')')
+                        AppendError(lineContent, Messages.Brackets_not_closed, "CPD-2205", CalcpadErrorKind.Syntax);
+
+                    c = EatSpace(lineContent, ref i);
                 }
                 else
+                    macroParameters = null;
+
+                if (c == '=')
                 {
-                    AppendError(lineContent, Messages.Invalid_inside_macro_definition);
-                    ++macroDefCount;
+                    c = EatSpace(lineContent, ref i);
+                    AddMacro(macroName, lineContent[i..].ToString(), Debug ? new Origins(null, contentOffset + i) : Origins.None, macroParameters, macroDefaults, true);
+                    macroName = string.Empty;
+                    macroDefaults = null;
                 }
+                else
+                    OpenDef(lineContent);
+            }
+
+            void OpenDef(ReadOnlySpan<char> lineContent)
+            {
+                defTraceSource = traceSource;
+                defLine = lineNumber;
+                defLineContent = lineContent.ToString();
+                ++macroDefCount;
+            }
+
+            void InvalidMacroName(ReadOnlySpan<char> lineContent, TextSpan name, int i)
+            {
+                var c = i < lineContent.Length ? lineContent[i] : '\0';
+                if (c is not ('\0' or ' ' or '(' or '='))
+                    SymbolError(lineContent, c, name.IsEmpty && char.IsDigit(c) ? "CPD-2204" : "CPD-2210");
+                else
+                    AppendError(lineContent, string.Format(Messages.Invalid_macro_name_0, name.ToString()), name.IsEmpty ? "CPD-2205" : "CPD-2202", CalcpadErrorKind.Syntax);
             }
 
             void ParseEndDef(ReadOnlySpan<char> lineContent)
             {
                 if (macroDefCount < 1)
                 {
-                    AppendError(lineContent, Messages.There_is_no_matching_def);
+                    AppendError(lineContent, Messages.There_is_no_matching_def, "CPD-2206", CalcpadErrorKind.Structure);
+                    return;
                 }
-                else
+                if (--macroDefCount > 0)
+                    return;
+
+                macroBuilder.RemoveLastLineIfEmpty();
+                if (macroName.Length > 0)
                 {
-                    macroBuilder.RemoveLastLineIfEmpty();
-                    var macroContent = macroBuilder.ToString();
-                    AddMacro(lineContent, macroName, new Macro(macroContent, macroParameters, macroDefaults));
-                    macroName = string.Empty;
-                    macroDefaults = null;
-                    macroBuilder.Clear();
+                    var origins = Debug ? new Origins([.. macroOrigins[..macroBuilder.Length]], 0) : Origins.None;
+                    AddMacro(macroName, macroBuilder.ToString(), origins, macroParameters, macroDefaults, false);
                 }
-                --macroDefCount;
+                macroName = string.Empty;
+                macroDefaults = null;
+                macroBuilder.Clear();
+                macroOrigins.Clear();
             }
 
-            void AppendLine(ReadOnlySpan<char> line)
+            void AppendLine(ReadOnlySpan<char> line, bool trace = true)
             {
                 if (addLineNumbers)
                     sb.Append(line).Append('\v').Append(lineNumber).AppendLine();
@@ -510,34 +772,141 @@ namespace Calcpad.Core
                     sb.Append(line).AppendLine();
 
                 ++_parsedLineNumber;
+                if (trace && Trace is not null)
+                    Trace.OutputLines.Add(new() { Text = line.ToString(), SourceIndex = traceSource, OutputLine = _parsedLineNumber });
             }
 
-            void SymbolError(ReadOnlySpan<char> lineContent, char c)
+            void AppendExpansion(Mapped insertCode, List<string> expanded)
             {
-                AppendError(lineContent, string.Format(Messages.Invalid_symbol_0_in_macro_name, c));
+                var text = insertCode.Text.AsSpan();
+                var count = 0;
+                foreach (var _ in text.EnumerateLines())
+                    ++count;
+
+                int index = 0, start = 0;
+                foreach (var line in text.EnumerateLines())
+                {
+                    AppendLine(line, false);
+                    Trace.OutputLines.Add(new()
+                    {
+                        Text = line.ToString(),
+                        SourceIndex = traceSource,
+                        OutputLine = _parsedLineNumber,
+                        ExpandedMacros = expanded,
+                        SourceOffsets = Debug ? insertCode.Origins.ToArray(start, line.Length) : null,
+                        ContentIndex = index++,
+                        ContentCount = count
+                    });
+                    start += line.Length;
+                    if (start < text.Length)
+                        start += text[start] == '\r' && start + 1 < text.Length && text[start + 1] == '\n' ? 2 : 1;
+                }
             }
 
-            void AppendError(ReadOnlySpan<char> lineContent, string errorMessage)
+            void SymbolError(ReadOnlySpan<char> lineContent, char c, string code)
             {
-                var marker = addLineNumbers ? $"\v{lineNumber}" : string.Empty;
-                sb.AppendLine(string.Format(Messages.Error_in_0_on_line_1_2, HttpUtility.HtmlEncode(lineContent.ToString()), LineHtml(lineNumber), errorMessage) + marker);
+                AppendError(lineContent, string.Format(Messages.Invalid_symbol_0_in_macro_name, c), code, CalcpadErrorKind.Syntax);
+            }
+
+            void AppendError(ReadOnlySpan<char> lineContent, string errorMessage, string code, CalcpadErrorKind kind, int start = -1, int end = -1)
+            {
+                sb.Append(ErrorLine(code, lineContent, errorMessage));
+                if (addLineNumbers)
+                    sb.Append('\v').Append(lineNumber);
+                sb.AppendLine();
                 ++_parsedLineNumber;
                 hasErrors = true;
+                // #include lines have no source until they fail
+                if (Trace is not null && traceSource < 0)
+                    traceSource = Trace.AddSource(traceText, lineNumber, traceFile, fileLine, lineOffset);
+                Trace?.Errors.Add(new(traceSource, errorMessage, code, start, end));
                 _errorList.Add(new CalcpadError
                 {
                     SourceLine = lineNumber,
                     OutputLine = _parsedLineNumber,
                     Message = errorMessage,
                     Source = CalcpadErrorSource.Macro,
+                    Code = code,
+                    Kind = kind,
                 });
             }
 
-            void AddMacro(ReadOnlySpan<char> lineContent, string name, Macro macro)
+            void AddMacro(string name, string contents, Origins origins, List<string> parameters, List<string> defaults, bool isInline)
             {
-                if (!_macros.TryAdd(name, macro))
-                    AppendError(lineContent, string.Format(Messages.Duplicate_macro_name_0, name));
+                var isAdded = _macros.TryAdd(name, new Macro(contents, origins, parameters, defaults));
+                Trace?.Macros.Add(new()
+                {
+                    Name = name,
+                    Parameters = parameters is null ? [] : [.. parameters],
+                    Defaults = defaults is null ? [] : [.. defaults],
+                    Content = isInline ? [contents] : SplitLines(contents),
+                    SourceIndex = isInline ? traceSource : defTraceSource,
+                    EndSourceIndex = traceSource,
+                    IsInline = isInline,
+                    IsDuplicate = !isAdded
+                });
             }
-            static string LineHtml(int line) => $"[<a href=\"#0\" data-text=\"{line}\">{line}</a>]";
+        }
+
+        /// <summary>Drops #local sections and the <see cref="MetadataFooter"/> from included content.</summary>
+        /// <param name="keepLineCount">Blank filtered lines instead of removing them.</param>
+        public static string FilterIncludedContent(string content, bool keepLineCount = false)
+        {
+            if (string.IsNullOrEmpty(content))
+                return content;
+
+            var isLocal = false;
+            var lines = MetadataFooter.Remove(content, keepLineCount).Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+            var outputLines = new List<string>(lines.Length);
+            foreach (var line in lines)
+            {
+                bool keep;
+                if (Validator.IsKeyword(line, "#local"))
+                {
+                    isLocal = true;
+                    keep = false;
+                }
+                else if (Validator.IsKeyword(line, "#global"))
+                {
+                    isLocal = false;
+                    keep = false;
+                }
+                else
+                    keep = !isLocal;
+
+                if (keep)
+                    outputLines.Add(line);
+                else if (keepLineCount)
+                    outputLines.Add(string.Empty);
+            }
+            return string.Join(Environment.NewLine, outputLines);
+        }
+
+        private static bool IsIncludeLine(ReadOnlySpan<char> lineContent) =>
+            !lineContent.IsEmpty && lineContent[0] == '#' && GetKeyword(lineContent) == Keywords.Include;
+
+        private static List<string> SplitLines(string s)
+        {
+            var lines = new List<string>();
+            foreach (var line in s.EnumerateLines())
+                lines.Add(line.ToString());
+
+            return lines;
+        }
+
+        private static MacroCallMode? ReadMacroCalls(ReadOnlySpan<char> json)
+        {
+            json = json.Trim();
+            if (json.IndexOf("macroCalls", StringComparison.OrdinalIgnoreCase) < 0)
+                return null;
+            try
+            {
+                return SettingsDto.Parse(json.ToString())?.ParsedMacroCalls;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return null;
+            }
         }
 
         public static Queue<string> GetFields(ReadOnlySpan<char> s, char delimiter)
@@ -550,22 +919,23 @@ namespace Calcpad.Core
             return fields;
         }
 
-        private string ApplyMacros(ReadOnlySpan<char> lineContent, HashSet<string> currentlyExpanding = null)
+        private Mapped ApplyMacros(ReadOnlySpan<char> lineContent, Origins origins, HashSet<string> currentlyExpanding = null, List<string> expanded = null)
         {
             var index = lineContent.IndexOf("$");
             if (index < 0)
-                return lineContent.ToString();
+                return new(lineContent.ToString(), origins);
 
             index = lineContent.IndexOf(FieldsMarker);
-            var stringBuilder = new StringBuilder(200);
-            var macroArguments = new List<string>();
-            var keywordArguments = new Dictionary<string, string>(StringComparer.Ordinal);
+            var stringBuilder = new MappedBuilder(200, Debug);
+            var macroArguments = new List<Mapped>();
+            var keywordArguments = new Dictionary<string, Mapped>(StringComparer.Ordinal);
             var bracketCount = 0;
             var insideArgList = false;
             var seenKeyword = false;
-            var emptyMacro = new Macro(null, null, null);
+            var emptyMacro = new Macro(null, Origins.None, null, null);
             var macro = emptyMacro;
             string macroKey = null;
+            int callStart = -1, callEnd = -1, argsOpen = -1;
             Queue<string> fields = null;
             if (index >= 0)
             {
@@ -577,15 +947,21 @@ namespace Calcpad.Core
                 fields = GetFields(s[..n], ';');
             }
             var textSpan = new TextSpan(lineContent);
+            try
+            {
             for (int i = 0, len = lineContent.Length; i < len; ++i)
             {
                 var c = lineContent[i];
                 if (insideArgList)
                 {
+                    callEnd = i + 1;
                     if (c == '(')
                     {
                         if (bracketCount == 0)
+                        {
                             textSpan.Reset(i + 1);
+                            argsOpen = i;
+                        }
                         ++bracketCount;
                     }
                     else if (c == ')')
@@ -604,16 +980,17 @@ namespace Calcpad.Core
                         if (TryParseKeywordArgument(rawArgument, macro, out var name, out var value))
                         {
                             seenKeyword = true;
-                            if (!keywordArguments.TryAdd(name.ToString(), ApplyMacros(value, currentlyExpanding)))
-                                throw Exceptions.DuplicateArgument(name.ToString());
+                            lineContent.Overlaps(value, out var valueStart);
+                            if (!keywordArguments.TryAdd(name.ToString(), ApplyMacros(value, origins.Slice(valueStart), currentlyExpanding, expanded)))
+                                throw new MathParserException(string.Format(Messages.Duplicate_argument_0, name.ToString()), "CPD-3316", CalcpadErrorKind.Syntax);
                         }
                         else
                         {
                             if (seenKeyword)
-                                throw Exceptions.InvalidNumberOfArguments();
+                                throw new MathParserException(Messages.Invalid_number_of_arguments, "CPD-3304", CalcpadErrorKind.Names);
 
-                            var s = ApplyMacros(textSpan.Cut(), currentlyExpanding);
-                            macroArguments.Add(string.IsNullOrWhiteSpace(s) ? string.Empty : s);
+                            var s = ApplyMacros(textSpan.Cut(), origins.Slice(textSpan.Start), currentlyExpanding, expanded);
+                            macroArguments.Add(string.IsNullOrWhiteSpace(s.Text) ? new(string.Empty, Origins.None) : s);
                         }
                         textSpan.Reset(i + 1);
                         if (c == ')')
@@ -638,10 +1015,12 @@ namespace Calcpad.Core
                         }
                     }
 
+                    callStart = textSpan.Start + (macro.IsEmpty ? 0 : j);
+                    callEnd = i + 1;
                     if (macro.IsEmpty)
                         throw Exceptions.UndefinedMacro(macroName);
                     else if (j > 0)
-                        stringBuilder.Append(macroName[..j]);
+                        stringBuilder.Append(macroName.AsSpan(0, j), origins.Slice(textSpan.Start));
 
                     bracketCount = 0;
                     macroArguments.Clear();
@@ -654,10 +1033,12 @@ namespace Calcpad.Core
                 {
                     if (!macro.IsEmpty)
                     {
-                        var s = ExpandMacro(macro, macroArguments, keywordArguments, macroKey, ref currentlyExpanding);
-                        var sbLength = stringBuilder.Length;
-                        SetLineInputFields(s, stringBuilder, fields, false);
-                        if (stringBuilder.Length == sbLength)
+                        var s = ExpandMacro(macro, macroArguments, keywordArguments, macroKey, ref currentlyExpanding, expanded);
+                        var filled = fields is { Count: > 0 } ? new StringBuilder() : null;
+                        SetLineInputFields(s.Text, filled, fields, false);
+                        if (filled is { Length: > 0 })
+                            stringBuilder.Append(filled.ToString(), Origins.None);
+                        else
                             stringBuilder.Append(s);
 
                         textSpan.Reset(i);
@@ -674,34 +1055,57 @@ namespace Calcpad.Core
                     {
                         if (!textSpan.IsEmpty)
                         {
-                            stringBuilder.Append(textSpan.Cut());
+                            stringBuilder.Append(textSpan.Cut(), origins.Slice(textSpan.Start));
                             textSpan.Reset(i);
                         }
-                        stringBuilder.Append(c);
+                        stringBuilder.Append(c, origins[i]);
                     }
                 }
             }
             if (macro.IsEmpty)
             {
                 if (!textSpan.IsEmpty)
-                    stringBuilder.Append(textSpan.Cut());
+                    stringBuilder.Append(textSpan.Cut(), origins.Slice(textSpan.Start));
             }
             else if (!insideArgList)
             {
-                var s = ExpandMacro(macro, macroArguments, keywordArguments, macroKey, ref currentlyExpanding);
+                var s = ExpandMacro(macro, macroArguments, keywordArguments, macroKey, ref currentlyExpanding, expanded);
                 stringBuilder.Append(s);
             }
-            return stringBuilder.ToString();
+            else if (bracketCount > 0)
+            {
+                var ex = Exceptions.MissingRightBracket();
+                if (origins[argsOpen] is var open and >= 0)
+                {
+                    ex.Position = open;
+                    ex.EndPosition = open + 1;
+                }
+                throw ex;
+            }
+            }
+            catch (MathParserException ex) when (ex.Position < 0 && callStart >= 0 && callEnd > callStart)
+            {
+                int start = origins[callStart], last = origins[callEnd - 1];
+                if (start >= 0 && last >= start)
+                {
+                    ex.Position = start;
+                    ex.EndPosition = last + 1;
+                }
+                throw;
+            }
+            return stringBuilder.ToMapped();
         }
 
-        private string ExpandMacro(Macro macro, List<string> macroArguments, Dictionary<string, string> keywordArguments, string macroKey, ref HashSet<string> currentlyExpanding)
+        private Mapped ExpandMacro(Macro macro, List<Mapped> macroArguments, Dictionary<string, Mapped> keywordArguments, string macroKey, ref HashSet<string> currentlyExpanding, List<string> expanded)
         {
             if (currentlyExpanding != null && currentlyExpanding.Contains(macroKey))
                 throw Exceptions.CircularMacroReference(macroKey);
             currentlyExpanding ??= new HashSet<string>(StringComparer.Ordinal);
             currentlyExpanding.Add(macroKey);
             var arguments = macro.ResolveArguments(macroArguments, keywordArguments);
-            try { return ApplyMacros(macro.Run(arguments), currentlyExpanding); }
+            expanded?.Add(macroKey);
+            var body = macro.Run(arguments, Debug);
+            try { return ApplyMacros(body.Text, body.Origins, currentlyExpanding, expanded); }
             finally { currentlyExpanding.Remove(macroKey); }
         }
 
@@ -731,6 +1135,8 @@ namespace Calcpad.Core
             return false;
         }
 
+
+        private static bool IsInlineDef(ReadOnlySpan<char> s) => s[(s.IndexOf(')') + 1)..].Contains('=');
 
         private static char EatSpace(ReadOnlySpan<char> s, ref int index)
         {

@@ -112,5 +112,12 @@ namespace Calcpad.Tests
                 Assert.DoesNotMatch("<(span|b|i|sup|sub|var|em|small)\\b", math);
             }
         }
+
+        [Fact]
+        public void EndSettingsRestoresRenderer()
+        {
+            var html = Render(MathMl + "a = 1/2\n#end settings\nb = 1/2");
+            Assert.Equal(1, html.Split("<math>").Length - 1);
+        }
     }
 }

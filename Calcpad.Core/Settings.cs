@@ -7,6 +7,7 @@ namespace Calcpad.Core
     {
         Decimals,
         Degrees,
+        ReturnAngleUnits,
         Complex,
         Substitute,
         FormatEquations,
@@ -24,7 +25,18 @@ namespace Calcpad.Core
         PlotStep,
         Precision,
         Tol,
+        CalculatePost,
+        MacroCalls,
         MathRenderer
+    }
+
+    /// <summary>When <c>name$</c> is parsed as a macro call.</summary>
+    public enum MacroCallMode
+    {
+        /// <summary>Once a macro is defined.</summary>
+        Auto,
+        On,
+        Off
     }
 
     /// <summary>
@@ -34,6 +46,7 @@ namespace Calcpad.Core
     {
         public int? Decimals { get; set; }
         public int? Degrees { get; set; }
+        public bool? ReturnAngleUnits { get; set; }
         public bool? Complex { get; set; }
         public bool? Substitute { get; set; }
         public bool? FormatEquations { get; set; }
@@ -51,6 +64,17 @@ namespace Calcpad.Core
         public int? PlotStep { get; set; }
         public double? Precision { get; set; }
         public double? Tol { get; set; }
+        public bool? CalculatePost { get; set; }
+        public string MacroCalls { get; set; }
+
+        internal MacroCallMode? ParsedMacroCalls => MacroCalls?.ToLowerInvariant() switch
+        {
+            "auto" => MacroCallMode.Auto,
+            "on" => MacroCallMode.On,
+            "off" => MacroCallMode.Off,
+            _ => null
+        };
+
         public string MathRenderer { get; set; }
 
         internal MathRenderers? MathRendererValue => MathRenderer?.ToLowerInvariant() switch
@@ -78,6 +102,8 @@ namespace Calcpad.Core
             CheckRange(errors, SettingKey.Tol, "tol", Tol, 1e-15, 1e-2);
             if (ColorScale is not null && !Enum.TryParse<PlotSettings.ColorScales>(ColorScale, true, out _))
                 errors.Add(new(SettingKey.ColorScale, $"'colorScale' must be one of: {string.Join(", ", Enum.GetNames(typeof(PlotSettings.ColorScales)))}"));
+            if (MacroCalls is not null && ParsedMacroCalls is null)
+                errors.Add(new(SettingKey.MacroCalls, "'macroCalls' must be one of: auto, on, off"));
             if (MathRenderer is not null && MathRendererValue is null)
                 errors.Add(new(SettingKey.MathRenderer, "'mathRenderer' must be one of: html, mathml"));
         }
@@ -89,6 +115,9 @@ namespace Calcpad.Core
         public MathSettings Math { get; set; } = new();
         public PlotSettings Plot { get; set; } = new();
         public bool IsUs { get; set; } = true;
+        // When false, #post blocks are skipped in the input form
+        public bool CalculatePost { get; set; } = true;
+        public MacroCallMode MacroCalls { get; set; }
     }
 
     [Serializable()]
@@ -110,6 +139,7 @@ namespace Calcpad.Core
             }
         }
         public int Degrees { get; set; }
+        public bool ReturnAngleUnits { get; set; }
         public bool IsComplex { get; set; }
         public bool Substitute { get; set; }
         public bool FormatEquations { get; set; }
@@ -137,6 +167,7 @@ namespace Calcpad.Core
         {
             Decimals = 2;
             Degrees = 0;
+            ReturnAngleUnits = true;
             IsComplex = false;
             Substitute = true;
             FormatEquations = true;

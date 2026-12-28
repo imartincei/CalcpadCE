@@ -1,6 +1,6 @@
 <div class="calcpad-output">
  <!-- Multiline cubic-roots function returning all three roots of $x^3 + a x^2 + b x + c = 0$ via the [Cardano formula](https://en.wikipedia.org/wiki/Cubic_equation), with discriminant-based real/complex branching. -->
- <h3>Cubic Equation Roots Function</h3>
+ <h1>Cubic Equation Roots Function</h1>
  <p>
   For solving equations of type:
   <span class="eq">
@@ -25,6 +25,23 @@
   = 0
  </p>
  <p>
+ </p>
+ <p>
+  Coefficient a -
+  <span class="eq">
+   <var>a</var>
+   = -6
+  </span>
+  , Coefficient b -
+  <span class="eq">
+   <var>b</var>
+   = 11
+  </span>
+  , Coefficient c -
+  <span class="eq">
+   <var>c</var>
+   = -6
+  </span>
  </p>
  <p>
   <span class="eq">
@@ -190,6 +207,8 @@
      <var>θ</var>
      − 2 ·
      <var>π</var>
+     ·
+     <var>rad</var>
      <span class="dvl">
      </span>
      3
@@ -217,6 +236,8 @@
      <var>θ</var>
      + 2 ·
      <var>π</var>
+     ·
+     <var>rad</var>
      <span class="dvl">
      </span>
      3
@@ -335,6 +356,14 @@
     x
    </var>
    =
+   <var>cubicRoots</var>
+   (
+   <var>a</var>
+   ;
+   <var>b</var>
+   ;
+   <var>c</var>
+   )  =
    <var>cubicRoots</var>
    ( -6; 11; -6 )  =
    <b class="b0">[</b>

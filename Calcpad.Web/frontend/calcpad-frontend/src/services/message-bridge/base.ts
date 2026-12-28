@@ -7,8 +7,8 @@ import type { MetadataCommentData, MetadataCommentBlock, MetadataLayout, Setting
 import { buildSourceDefinitionResolver } from '../../text/source-definitions';
 import { findUiDirectiveBlock, serializeUiDirective } from '../../text/ui-directive';
 import type { UiDirectiveData } from '../../text/ui-directive';
-import type { ExportVariant } from '../../types/api';
-import { getDefaultSettings, buildApiSettings, coerceWriteMode, coerceLogLevel, writesAllowed } from '../../types/settings';
+import type { CalcpadError, ExportVariant } from '../../types/api';
+import { getDefaultSettings, buildApiSettings, coerceWriteMode, coerceLogLevel, writesAllowed, DEFAULT_COMPLETION_DELAY_MS } from '../../types/settings';
 import { setLogLevel } from '../log-level';
 import type { CalcpadSettings, WriteMode } from '../../types/settings';
 import { resolveStoredPdfSettings, resolveEffectivePdfSettings } from '../../types/pdf-settings';
@@ -16,13 +16,18 @@ import type { PdfSettings } from '../../types/pdf-settings';
 import { buildImageCommentLine, bytesToBase64 } from '../image-utils';
 import type { ImageStorageMode, PickedImage } from '../image-utils';
 import { extractPlotsFromHtml, type ExtractedPlot } from '../plot-extract';
-import { extractUiControls } from '../ui-overrides';
+import { extractUiControls, readUiOverrides, selectionLineRange } from '../ui-overrides';
 import { readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, stampFileInfoText, pdfDocumentTitle } from '../file-info';
-import type { UiControl } from '../ui-overrides';
+import { planMetadataFooter, toRangeEdits, type LineEdit } from '../metadata-footer';
+import { planUiOverridesToSource } from '../ui-source-sync';
+import type { LineRange, UiControl } from '../ui-overrides';
 import { COMPILED_MIME } from '../cpdz';
 import { DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT } from '../preview-limits';
 import { buildZip } from '../zip-writer';
 import type { ILogger } from '../../types/interfaces';
+import { CUSTOMIZATION_KEYS, customizationExtras, readCustomizations } from '../customizations';
+import type { UserCustomizations } from '../customizations';
+import { buildSettingToggle } from '../setting-actions';
 
 export interface ExportRequest {
     defaultName: string;
@@ -30,10 +35,11 @@ export interface ExportRequest {
     mime: string;
     extensions: string[];
     dialogTitle: string;
+    openDirectly?: boolean;
 }
 
 /** A sidebar form whose unapplied edits the host prompts about before closing a document. */
-export type DraftForm = 'properties' | 'info';
+export type DraftForm = 'properties' | 'info' | 'uiOverrides';
 
 export interface QuickPickOption<T> {
     label: string;
@@ -116,10 +122,17 @@ const BUILTIN_THEMES = [
  * `handlePlatformMessage`.
  */
 export abstract class BaseMessageBridge {
+    /** Receives the errors of a run of the active document, for the Problems panel. */
+    public onRunErrors?: (errors: CalcpadError[]) => void;
     protected apiClient: CalcpadApiClient;
     protected snippetService: CalcpadSnippetService;
     protected definitionsService: CalcpadDefinitionsService;
-    protected settings: CalcpadSettings;
+    private _settings!: CalcpadSettings;
+    protected get settings(): CalcpadSettings { return this._settings; }
+    protected set settings(value: CalcpadSettings) {
+        this._settings = value;
+        this.apiClient.setMacroCalls(value.macroCalls);
+    }
     protected _onInsertText: ((text: string) => void) | null = null;
     protected _onGoToLine: ((line: number) => boolean) | null = null;
     protected quickPick: QuickPickFn | null = null;
@@ -139,7 +152,38 @@ export abstract class BaseMessageBridge {
         this.snippetService = new CalcpadSnippetService(this.apiClient, log);
         this.definitionsService = new CalcpadDefinitionsService(this.apiClient);
         this.settings = getDefaultSettings();
+        this.snippetService.setCustomizationsProvider(() => this.getCustomizations());
         this.snippetService.loadSnippets();
+    }
+
+    getCustomizations(): UserCustomizations {
+        return readCustomizations(key => this.getExtraSetting(key));
+    }
+
+    private handleUpdateCustomizations(raw: unknown): void {
+        const source = (raw ?? {}) as Record<string, unknown>;
+        const next = readCustomizations(key => source[key] === undefined ? undefined : JSON.stringify(source[key]));
+        const extras = customizationExtras(next);
+        for (const key of CUSTOMIZATION_KEYS) {
+            if (this.getExtraSetting(key) !== extras[key]) this.setExtraSetting(key, extras[key]);
+        }
+    }
+
+    /** Toggles a boolean setting, or opens any other setting in the sidebar. */
+    async runSettingHotkey(id: string): Promise<void> {
+        const toggle = buildSettingToggle(id, {
+            getExtra: key => this.getExtraSetting(key),
+            settings: this.settings,
+            pdfSettings: resolveStoredPdfSettings(this.getStoredPdfOptions()),
+        });
+        if (!toggle) {
+            window.dispatchEvent(new CustomEvent('calcpad-show-sidebar'));
+            this.postToVue({ type: 'openSetting', id });
+            return;
+        }
+        this.handleMessage(toggle.message);
+        if (toggle.message.type === 'updatePdfSettings') this.handleGetPdfSettings();
+        else await this.handleGetSettings();
     }
 
     get api(): CalcpadApiClient { return this.apiClient; }
@@ -218,7 +262,7 @@ export abstract class BaseMessageBridge {
         this._documentSaver = saver;
     }
 
-    /** Host injects a sink for the Properties and Info tabs' unsaved-draft flags, per document. */
+    /** Host injects a sink for the Properties tab's unsaved-draft flags, per form and document. */
     setMetadataDirtySink(fn: (docKey: string, dirty: boolean, form: DraftForm) => void): void {
         this._metadataDirtySink = fn;
     }
@@ -235,15 +279,20 @@ export abstract class BaseMessageBridge {
      * the form itself was shown.
      */
     private async handleGetUiControls(): Promise<void> {
+        const controls = await this.resolveUiControls();
+        // A failed render leaves the panel unresolved rather than empty - "no controls"
+        // and "could not tell" must not read the same to a purge button.
+        if (!controls) return;
+        this._uiControlsSink?.(controls);
+        this.postToVue({ type: 'uiControls', controls });
+    }
+
+    /** The active document's controls, rendered afresh as a form; null when the render fails. */
+    async resolveUiControls(): Promise<UiControl[] | null> {
         const content = this.getActiveEditorContent();
         const { sourceFilePath } = await this.buildFileContext(content);
         const rendered = await this.renderForExport(content, buildApiSettings(this.settings), sourceFilePath, 'input');
-        // A failed render leaves the panel unresolved rather than empty - "no controls"
-        // and "could not tell" must not read the same to a purge button.
-        if (rendered == null) return;
-        const controls = extractUiControls(rendered);
-        this._uiControlsSink?.(controls);
-        this.postToVue({ type: 'uiControls', controls });
+        return rendered == null ? null : extractUiControls(rendered, content);
     }
 
     /** The `#UI` options an export of `variant` should render with. */
@@ -260,12 +309,14 @@ export abstract class BaseMessageBridge {
         };
     }
 
-    /** Send the active document's file info to the Vue sidebar's Info tab. */
-    refreshFileInfo(): void {
+    /** Send the active document's file info and saved #UI values to the Properties tab. */
+    refreshDocumentMetadata(): void {
         const model = this.getActiveMonacoEditor()?.getModel();
+        const text = model?.getValue();
         this.postToVue({
-            type: 'fileInfo',
-            info: model ? readFileInfo(model.getValue().split(/\r?\n/)) : null,
+            type: 'documentMetadata',
+            info: text !== undefined ? readFileInfo(text.split(/\r?\n/)) : null,
+            uiOverrides: text !== undefined ? readUiOverrides(text) ?? {} : {},
             hasDocument: !!model,
             docKey: model ? this.getMetadataDocKey() : '',
         });
@@ -289,6 +340,12 @@ export abstract class BaseMessageBridge {
         switch (message.type) {
             case 'getInsertData':
                 this.handleGetInsertData();
+                break;
+            case 'updateCustomizations':
+                this.handleUpdateCustomizations(message.customizations);
+                break;
+            case 'runSettingHotkey':
+                void this.runSettingHotkey(String(message.id ?? ''));
                 break;
             case 'showAlert':
                 void this.showAlert(message.title ?? 'CalcpadCE', message.message ?? '', message.kind ?? 'info');
@@ -343,6 +400,21 @@ export abstract class BaseMessageBridge {
                 this.setExtraSetting('previewUiOverrides', String(message.enabled));
                 this.postToVue({ type: 'previewUiOverridesChanged', enabled: !!message.enabled });
                 break;
+            case 'updatePreviewPdf':
+                this.setExtraSetting('previewPdf', String(!!message.enabled));
+                this.postToVue({ type: 'previewPdfChanged', enabled: !!message.enabled });
+                break;
+            case 'updateShowFileMetadata':
+                this.setExtraSetting('showFileMetadata', String(!!message.enabled));
+                this.postToVue({ type: 'showFileMetadataChanged', enabled: !!message.enabled });
+                break;
+            case 'updateShowUiOverrideHints':
+                this.setExtraSetting('uiOverrideHints', String(!!message.enabled));
+                this.postToVue({ type: 'showUiOverrideHintsChanged', enabled: !!message.enabled });
+                break;
+            case 'updateAutoSyncUiValues':
+                this.setExtraSetting('autoSyncUiValues', String(!!message.enabled));
+                break;
             case 'updateLinterMinSeverity':
                 this.setExtraSetting('linterMinSeverity', message.severity);
                 this.postToVue({ type: 'linterMinSeverityChanged', severity: message.severity });
@@ -375,13 +447,13 @@ export abstract class BaseMessageBridge {
                 this.handleGetPdfSettings();
                 break;
             case 'generatePdf':
-                this.handleGeneratePdf(message.variant);
+                this.handleGeneratePdf(message.variant, message.openDirectly);
                 break;
             case 'saveSourceHtml':
                 this.handleSaveSourceHtml(message.variant);
                 break;
             case 'saveDocx':
-                this.handleSaveDocx(message.variant);
+                this.handleSaveDocx(message.variant, message.openDirectly);
                 break;
             case 'saveCompiled':
                 this.saveCompiled();
@@ -416,26 +488,28 @@ export abstract class BaseMessageBridge {
                 break;
             case 'metadataDraftDirty':
                 this._metadataDirtySink?.(String(message.docKey ?? ''), !!message.dirty,
-                    message.form === 'info' ? 'info' : 'properties');
+                    message.form === 'info' || message.form === 'uiOverrides' ? message.form : 'properties');
                 break;
             case 'getUiControls':
                 this.handleGetUiControls();
                 break;
-            case 'getFileInfo':
-                this.refreshFileInfo();
+            case 'getDocumentMetadata':
+                this.refreshDocumentMetadata();
                 break;
             case 'updateFileInfo':
                 this.handleUpdateFileInfo(message.patch);
+                break;
+            case 'updateUiOverrides':
+                this.handleUpdateUiOverrides(message.overrides);
+                break;
+            case 'overrideUiDefaults':
+                void this.handleOverrideUiDefaults(message.keys);
                 break;
             case 'markFileReviewed':
                 void this.handleMarkFileReviewed();
                 break;
             case 'updateUserName':
                 this.setExtraSetting('userName', String(message.value ?? '').trim());
-                break;
-            case 'updateShowFileInfoLine':
-                this.setExtraSetting('showFileInfoLine', String(!!message.enabled));
-                this.postToVue({ type: 'showFileInfoLineChanged', enabled: !!message.enabled });
                 break;
             case 'goToLine':
                 this.handleGoToLine(message.line);
@@ -452,6 +526,10 @@ export abstract class BaseMessageBridge {
             case 'updateEditorFontFamily':
                 this.setExtraSetting('editorFontFamily', message.family ?? '');
                 this.postToVue({ type: 'editorFontFamilyChanged', family: message.family ?? '' });
+                break;
+            case 'updateCompletionDelayMs':
+                this.setExtraSetting('completionDelayMs', String(message.completionDelayMs));
+                this.postToVue({ type: 'completionDelayMsChanged', completionDelayMs: message.completionDelayMs });
                 break;
             // Only the calcpad-web/desktop host has a collapsible sidebar, and it is
             // what listens for this event.
@@ -588,6 +666,10 @@ export abstract class BaseMessageBridge {
             enableAutoRun: this.getExtraSetting('autoRun') !== 'false',
             enableAutoInputMode: this.getExtraSetting('autoInputMode') !== 'false',
             enablePreviewUiOverrides: this.previewAppliesUiOverrides(),
+            enablePreviewPdf: this.getExtraSetting('previewPdf') === 'true',
+            showFileMetadata: this.getExtraSetting('showFileMetadata') === 'true',
+            showUiOverrideHints: this.getExtraSetting('uiOverrideHints') === 'true',
+            autoSyncUiValues: this.getExtraSetting('autoSyncUiValues') === 'true',
             linterMinSeverity: this.getExtraSetting('linterMinSeverity') || 'information',
             logLevel: coerceLogLevel(this.getExtraSetting('logLevel')),
             maxOutputLines: Number(this.getExtraSetting('maxOutputLines')) || 1000,
@@ -595,9 +677,12 @@ export abstract class BaseMessageBridge {
             maxPreviewConsoleMessages: Number(this.getExtraSetting('maxPreviewConsoleMessages'))
                 || DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT,
             editorFontFamily: this.getExtraSetting('editorFontFamily') ?? 'JuliaMono',
+            completionDelayMs: Number(this.getExtraSetting('completionDelayMs') ?? DEFAULT_COMPLETION_DELAY_MS),
             userName: this.getExtraSetting('userName') ?? '',
-            showFileInfoLine: this.getExtraSetting('showFileInfoLine') === 'true',
             writeMode: this.writeMode(),
+            enableQuickTyping: this.getExtraSetting('quickTyping') !== 'false',
+            customizations: this.getCustomizations(),
+            hostHotkeys: [],
             ...extras,
         });
     }
@@ -624,6 +709,8 @@ export abstract class BaseMessageBridge {
             content,
             this.getVariablesOrigin(),
             sourceFilePath,
+            undefined,
+            this.getExtraSetting('autoRun') !== 'false',
         );
         this.postToVue({
             type: 'updateVariables',
@@ -637,7 +724,6 @@ export abstract class BaseMessageBridge {
                     description: m.description,
                     paramTypes: m.paramTypes,
                     paramDescriptions: m.paramDescriptions,
-                    defaults: m.defaults,
                 })),
                 variables: (response?.variables ?? []).map(v => ({
                     name: v.name,
@@ -659,7 +745,6 @@ export abstract class BaseMessageBridge {
                     description: f.description,
                     paramTypes: f.paramTypes,
                     paramDescriptions: f.paramDescriptions,
-                    defaults: f.defaults,
                 })),
                 customUnits: (response?.customUnits ?? []).map(u => ({
                     name: u.name,
@@ -711,7 +796,7 @@ export abstract class BaseMessageBridge {
      * Settings tab keeps editing the stored set alone — this merge is only for the
      * request that generates a PDF. The header title is the file info's title.
      */
-    protected getEffectivePdfOptions(content: string): PdfSettings {
+    getEffectivePdfOptions(content: string): PdfSettings {
         const lines = content.split(/\r?\n/);
         return resolveEffectivePdfSettings(
             this.getStoredPdfOptions(),
@@ -817,7 +902,7 @@ export abstract class BaseMessageBridge {
         });
     }
 
-    private async handleSaveDocx(variant: ExportVariant = 'report'): Promise<void> {
+    private async handleSaveDocx(variant: ExportVariant = 'report', openDirectly = false): Promise<void> {
         const render = variantRender(variant, this.previewAppliesUiOverrides());
         // A form and a code listing have no meaningful Word rendering, so the Export tab
         // doesn't offer them; guard anyway rather than emit a nonsense document.
@@ -837,6 +922,7 @@ export abstract class BaseMessageBridge {
             mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             extensions: ['docx'],
             dialogTitle: exportDialogTitle('Save', 'Word Document', variant),
+            openDirectly,
         });
     }
 
@@ -943,7 +1029,7 @@ export abstract class BaseMessageBridge {
             return;
         }
         const errors = result.errors ?? [];
-        this.postToVue({ type: 'updateConvertErrors', errors });
+        this.onRunErrors?.(errors);
         this.postToVue({
             type: 'writeFilesResult',
             ok: errors.length === 0,
@@ -1006,7 +1092,7 @@ export abstract class BaseMessageBridge {
         });
     }
 
-    private async handleGeneratePdf(variant: ExportVariant = 'report'): Promise<void> {
+    private async handleGeneratePdf(variant: ExportVariant = 'report', openDirectly = false): Promise<void> {
         if (!(await this.runPdfPreflight())) return;
 
         const content = this.getActiveEditorContent();
@@ -1025,6 +1111,7 @@ export abstract class BaseMessageBridge {
                     mime: 'application/pdf',
                     extensions: ['pdf'],
                     dialogTitle: exportDialogTitle('Export', 'PDF', variant),
+                    openDirectly,
                 });
                 if (savedPath) await this.onPdfSaved(savedPath);
                 return;
@@ -1040,7 +1127,7 @@ export abstract class BaseMessageBridge {
         const editor = this.getActiveMonacoEditor();
         if (editor) {
             editor.revealLineInCenter(line);
-            editor.setPosition({ lineNumber: line, column: 1 });
+            editor.setPosition({ lineNumber: line, column: 1 }, 'code.navigation');
             editor.focus();
         }
     }
@@ -1070,7 +1157,7 @@ export abstract class BaseMessageBridge {
             block = computeMetadataBlock(lines, pos.lineNumber - 1, buildSourceDefinitionResolver(lines));
             if (block) block.docKey = this.getMetadataDocKey();
         }
-        this.postToVue({ type: 'metadataContext', block });
+        this.postToVue({ type: 'metadataContext', block, selection: this.selectionLines(editor) });
         // Sent with the block so the panel's saved-values list follows the document the
         // cursor is actually in, rather than keeping the last one it asked about.
         this.refreshUiControls();
@@ -1180,33 +1267,67 @@ export abstract class BaseMessageBridge {
         const lines = model.getValue().split(/\r?\n/);
         const block = pos ? computeMetadataBlock(lines, pos.lineNumber - 1, buildSourceDefinitionResolver(lines)) : null;
         if (block) block.docKey = this.getMetadataDocKey();
-        this.postToVue({ type: 'metadataContext', block });
+        this.postToVue({ type: 'metadataContext', block, selection: this.selectionLines(editor) });
     }
 
-    /**
-     * Applies the Info tab's edit to the comment it read; a document without one has nothing to
-     * edit yet. Edited through the model, since a compiled worksheet's editor is read-only.
-     */
+    private selectionLines(editor: MonacoEditorLike | undefined): LineRange | null {
+        const sel = editor?.getSelection();
+        return sel ? selectionLineRange(sel.startLineNumber, sel.endLineNumber, sel.endColumn) : null;
+    }
+
+    /** Applies footer edits through the model, since a compiled worksheet's editor is read-only. */
+    private applyFooterEdits(edits: LineEdit[]): void {
+        const model = this.getActiveMonacoEditor()?.getModel();
+        if (!model || !edits.length) return;
+        const ranges = toRangeEdits(edits, model.getLineCount(), i => model.getLineMaxColumn(i + 1) - 1, model.getEOL());
+        model.pushStackElement();
+        model.pushEditOperations([], ranges.map(r => ({
+            range: {
+                startLineNumber: r.startLine + 1,
+                startColumn: r.startCharacter + 1,
+                endLineNumber: r.endLine + 1,
+                endColumn: r.endCharacter + 1,
+            },
+            text: r.text,
+        })), () => null);
+        model.pushStackElement();
+    }
+
+    /** Applies the Properties tab's file-info edit; a document without one has nothing to edit yet. */
     private handleUpdateFileInfo(patch: unknown): void {
         const model = this.getActiveMonacoEditor()?.getModel();
         if (!model) return;
         const lines = model.getValue().split(/\r?\n/);
         const current = readFileInfo(lines);
         if (!current) return;
+        this.applyFooterEdits(planFileInfoEdit(lines, { ...current, ...sanitizeFileInfoPatch(patch) }));
+        this.refreshDocumentMetadata();
+    }
 
-        const edit = planFileInfoEdit(lines, { ...current, ...sanitizeFileInfoPatch(patch) });
-        model.pushStackElement();
-        model.pushEditOperations([], [{
-            range: {
-                startLineNumber: edit.line + 1,
-                startColumn: 1,
-                endLineNumber: edit.endLine + 1,
-                endColumn: model.getLineMaxColumn(edit.endLine + 1),
-            },
-            text: edit.text,
-        }], () => null);
-        model.pushStackElement();
-        this.refreshFileInfo();
+    /** Writes the Properties tab's saved #UI values, and hands them to the in-memory store. */
+    private handleUpdateUiOverrides(raw: unknown): void {
+        const model = this.getActiveMonacoEditor()?.getModel();
+        if (!model || !raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+        const overrides = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, String(v)]));
+        this.applyFooterEdits(planMetadataFooter(model.getValue().split(/\r?\n/), { uiOverrides: overrides }));
+        this._uiOverridesSink?.(overrides);
+        this.refreshDocumentMetadata();
+    }
+
+    /** Moves saved values of plain `#UI` lines into the source; the controls are rendered afresh to match the text. */
+    private async handleOverrideUiDefaults(raw: unknown): Promise<void> {
+        const model = this.getActiveMonacoEditor()?.getModel();
+        if (!model || !Array.isArray(raw)) return;
+        const content = model.getValue();
+        const controls = await this.resolveUiControls();
+        const saved = readUiOverrides(content);
+        if (!controls || !saved || model.getValue() !== content) return;
+        this._uiControlsSink?.(controls);
+        const plan = planUiOverridesToSource(content.split(/\r?\n/), saved, controls, raw.map(String));
+        if (!plan.removed.length) return;
+        this.applyFooterEdits(plan.edits);
+        this._uiOverridesSink?.(readUiOverrides(model.getValue()) ?? {});
+        this.refreshDocumentMetadata();
     }
 
     /**
@@ -1220,7 +1341,7 @@ export abstract class BaseMessageBridge {
         if (saver?.isDirty() && !await saver.save()) return;
         this.handleUpdateFileInfo({ reviewedBy: userName, reviewedAt: new Date().toISOString() });
         await saver?.save();
-        this.refreshFileInfo();
+        this.refreshDocumentMetadata();
     }
 
     /** 0-based index of the line equal to `text`, closest to `near`; null if none. */
@@ -1247,6 +1368,7 @@ interface MonacoModelLike {
     getValue(): string;
     getLineCount(): number;
     getLineMaxColumn(line: number): number;
+    getEOL(): string;
     pushStackElement(): void;
     pushEditOperations(before: [], edits: { range: MonacoRangeLike; text: string }[], cursorComputer: () => null): unknown;
 }
@@ -1259,8 +1381,9 @@ interface MonacoRangeLike {
 interface MonacoEditorLike {
     getModel(): MonacoModelLike | null;
     getPosition(): { lineNumber: number; column: number } | null;
+    getSelection(): MonacoRangeLike | null;
     revealLineInCenter(line: number): void;
-    setPosition(pos: { lineNumber: number; column: number }): void;
+    setPosition(pos: { lineNumber: number; column: number }, source?: string): void;
     executeEdits(source: string, edits: { range: MonacoRangeLike; text: string }[]): void;
     focus(): void;
 }

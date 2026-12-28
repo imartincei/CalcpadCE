@@ -8,7 +8,9 @@ import {
     formatMacroCompletion,
     formatFunctionCompletion,
     formatVariableCompletion,
-    formatCustomUnitCompletion,
+    completableSnippets,
+    builtinSortText,
+    FAVORITE_COMPLETION_MARK,
     parseDirectiveLine,
     type CompletionData,
     type CompletionKind,
@@ -34,11 +36,17 @@ function settingSnippetValue(s: MetadataSettingKey): string {
     return `\${1:${s.def}}`;
 }
 
+const CUSTOM_SNIPPET_KINDS: Partial<Record<string, vscode.CompletionItemKind>> = {
+    Function: vscode.CompletionItemKind.Function,
+    Macro: vscode.CompletionItemKind.Class,
+    Variable: vscode.CompletionItemKind.Variable,
+    Unit: vscode.CompletionItemKind.Unit,
+};
+
 const VSCODE_KIND_MAP: Record<CompletionKind, vscode.CompletionItemKind> = {
     macro: vscode.CompletionItemKind.Class,
     function: vscode.CompletionItemKind.Function,
     variable: vscode.CompletionItemKind.Variable,
-    unit: vscode.CompletionItemKind.Unit,
     snippet: vscode.CompletionItemKind.Snippet,
 };
 
@@ -121,26 +129,21 @@ export class CalcpadCompletionProvider implements vscode.CompletionItemProvider 
                 for (const macro of definitions.macros) {
                     if (matches(macro.name)) completionItems.push(toVscodeCompletion(formatMacroCompletion(macro)));
                 }
-                for (const unit of definitions.customUnits) {
-                    if (matches(unit.name)) completionItems.push(toVscodeCompletion(formatCustomUnitCompletion(unit)));
-                }
             }
 
         } catch (error) {
             this.outputChannel.appendLine('[COMPLETION ERROR] ' + error, 'verbose');
         }
 
-        // Add built-in content from insert manager — only snippets that define a keyword
-        // (function, command, unit, constant, operator, setting, control keyword). UI-only
-        // entries like HTML tags, markdown syntax, symbols, and block templates are excluded.
-        const allInsertItems = this.insertManager.getAllItems().filter(item => !!item.keywordType);
-        for (const insertItem of allInsertItems) {
-            // Filter by search term if provided
+        // Keyword-defining built-ins and starred custom snippets; starred items sort first.
+        const snippets = completableSnippets(this.insertManager.getAllItems(), this.insertManager.getCustomizations());
+        for (const { item: insertItem, favorite } of snippets) {
             if (!word || this.matchesSearchTerm(insertItem, word)) {
                 const completionItem = this.convertInsertItemToCompletionItem(insertItem);
                 if (completionItem) {
-                    // Sort built-ins after user-defined content
-                    completionItem.sortText = `1_${completionItem.label}`;
+                    const label = completionItem.label as string;
+                    completionItem.sortText = builtinSortText(label, favorite);
+                    if (favorite) completionItem.label = { label, detail: FAVORITE_COMPLETION_MARK };
                     completionItems.push(completionItem);
                 }
             }
@@ -173,8 +176,12 @@ export class CalcpadCompletionProvider implements vscode.CompletionItemProvider 
         let kind = vscode.CompletionItemKind.Text;
         let insertText = item.tag;
         
+        const customKind = item.customId ? CUSTOM_SNIPPET_KINDS[item.keywordType ?? ''] : undefined;
+        if (customKind !== undefined) {
+            kind = customKind;
+            if (hasSnippetPlaceholders(item)) insertText = buildInsertSnippet(item);
         // Categorize based on tag content and category path
-        if (item.tag.includes('(') || item.categoryPath?.toLowerCase().includes('function')) {
+        } else if (item.tag.includes('(') || item.categoryPath?.toLowerCase().includes('function')) {
             kind = vscode.CompletionItemKind.Function;
             if (hasSnippetPlaceholders(item)) {
                 insertText = buildInsertSnippet(item);
@@ -203,8 +210,10 @@ export class CalcpadCompletionProvider implements vscode.CompletionItemProvider 
         completionItem.detail = item.categoryPath || 'Built-in';
         completionItem.documentation = buildBuiltinDocMarkdown(item);
         
-        // Use snippet string for functions, plain text for others
-        if (kind === vscode.CompletionItemKind.Function && insertText.includes('${')) {
+        if (kind !== vscode.CompletionItemKind.Function && hasSnippetPlaceholders(item)) {
+            insertText = buildInsertSnippet(item);
+        }
+        if (hasSnippetPlaceholders(item) && insertText.includes('${')) {
             completionItem.insertText = new vscode.SnippetString(insertText);
         } else {
             completionItem.insertText = insertText;
@@ -215,19 +224,7 @@ export class CalcpadCompletionProvider implements vscode.CompletionItemProvider 
 
     // ===== Metadata comment JSON autocomplete =====
 
-    /** Valid paramType values for custom functions */
-    private static readonly FUNCTION_PARAM_TYPES = ['value', 'vector', 'matrix', 'any'];
-
-    /** Valid paramType values for macros (TokenType names) */
-    private static readonly MACRO_PARAM_TYPES = [
-        'None', 'Const', 'Operator', 'Bracket', 'LineContinuation',
-        'Variable', 'LocalVariable', 'Function', 'Macro', 'MacroParameter',
-        'Units', 'Setting',
-        'Keyword', 'ControlBlockKeyword', 'EndKeyword', 'Command',
-        'Include', 'FilePath', 'DataExchangeKeyword',
-        'Comment', 'HtmlComment', 'Tag', 'HtmlContent', 'JavaScript', 'Css', 'Svg',
-        'Input', 'Format',
-    ];
+    private static readonly PARAM_TYPES = ['value', 'vector', 'matrix', 'any'];
 
     /**
      * Provide completions when inside a metadata comment JSON block.
@@ -441,29 +438,15 @@ export class CalcpadCompletionProvider implements vscode.CompletionItemProvider 
         return items;
     }
 
-    /**
-     * Get completion items for paramType values.
-     * Offers both function types and macro types.
-     */
+    /** Get completion items for paramType values. */
     private getParamTypeValueCompletions(range: vscode.Range): vscode.CompletionItem[] {
         const items: vscode.CompletionItem[] = [];
 
-        for (const type of CalcpadCompletionProvider.FUNCTION_PARAM_TYPES) {
+        for (const type of CalcpadCompletionProvider.PARAM_TYPES) {
             const item = new vscode.CompletionItem('"' + type + '"', vscode.CompletionItemKind.EnumMember);
-            item.detail = 'Function param type';
+            item.detail = 'Parameter type';
             item.insertText = '"' + type + '"';
             item.sortText = '0_' + type;
-            item.filterText = type;
-            item.range = range;
-            items.push(item);
-        }
-
-        for (const type of CalcpadCompletionProvider.MACRO_PARAM_TYPES) {
-            if (CalcpadCompletionProvider.FUNCTION_PARAM_TYPES.includes(type.toLowerCase())) continue;
-            const item = new vscode.CompletionItem('"' + type + '"', vscode.CompletionItemKind.EnumMember);
-            item.detail = 'Macro param type (TokenType)';
-            item.insertText = '"' + type + '"';
-            item.sortText = '1_' + type;
             item.filterText = type;
             item.range = range;
             items.push(item);

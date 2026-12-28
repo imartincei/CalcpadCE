@@ -7,6 +7,7 @@ export type {
     LintRequest,
     LintResponse,
     LintDiagnostic,
+    LintRelatedLocation,
     HighlightRequest,
     HighlightResponse,
     HighlightToken,
@@ -16,6 +17,7 @@ export type {
     MacroDefinition,
     FunctionDefinition,
     VariableDefinition,
+    VariableTypeChange,
     CustomUnitDefinition,
     SymbolLocation,
     SymbolKind,
@@ -24,6 +26,8 @@ export type {
     PrettifyRequest,
     PrettifyResponse,
     CalcpadError,
+    CalcpadErrorRange,
+    CalcpadFunctionFrame,
     CalcpadErrorSource,
     ConvertResult,
     UiConvertOptions,
@@ -103,6 +107,10 @@ export type { PdfBrowserStatus } from './api/pdf-browser';
 
 // --- Services ----------------------------------------------------------------
 export { CalcpadLintService } from './services/linter';
+export { IncludedLintStore, includePathKey } from './services/included-lint';
+export type { IncludedLintDiagnostic } from './services/included-lint';
+export { expandRunErrors } from './services/run-errors';
+export type { RunErrorMark, RunErrorLink } from './services/run-errors';
 export { CalcpadDefinitionsService } from './services/definitions';
 export { CalcpadSnippetService } from './services/snippets';
 export { setLogLevel, getLogLevel, shouldLog, DISPLAY_LOG_LEVEL, toDisplayLogLevel } from './services/log-level';
@@ -159,23 +167,57 @@ export {
     consoleRelayGuardScript,
 } from './services/preview-limits';
 export type { PreviewLimitNotice } from './services/preview-limits';
+export {
+    CUSTOMIZATION_KEYS, CUSTOM_SNIPPETS_CATEGORY, QUICK_TYPE_MAX_LENGTH, DEFAULT_KEYBINDINGS, DEFAULT_QUICK_TYPES,
+    readCustomizations, customizationExtras, snippetKey, newCustomSnippetId, applySnippetCustomizations,
+    quickTypesFor, buildQuickTypeMap, removeQuickType, validateQuickType, customSnippetFromDefinition, snippetDraftForSymbol, snippetDraftAt, snippetDraftFromText,
+    CUSTOM_SNIPPET_TYPES, sanitizeCustomSnippet,
+} from './services/customizations';
+export type { CustomSnippet, UserCustomizations, SnippetLike, QuickTypeError, DefinitionKind, DefinitionLike, CustomSnippetType } from './services/customizations';
+export {
+    hotkeyFromEvent, normalizeHotkey, formatHotkey, toVSCodeKey, toPortableHotkey, validateHotkey, reservedHotkeys, isMacPlatform,
+} from './services/hotkeys';
+export type { HotkeyBinding } from './services/hotkeys';
+export {
+    KEYBINDING_COMMANDS, SETTING_KEYBINDING_PREFIX, RUN_SETTING_HOTKEY_COMMAND, keybindingCommand, defaultKeybinding,
+    buildHotkeyMap, hotkeyMapFromSetting, findKeybindingConflict,
+} from './services/keybindings';
+export type { KeybindingCommand, KeybindingConflict } from './services/keybindings';
+export { SETTING_TOGGLES, isToggleSetting, buildSettingToggle } from './services/setting-actions';
+export type { SettingToggleContext, SettingToggleResult } from './services/setting-actions';
 
 export type { ScrollAnchor, PreviewScrollState } from './services/scroll-anchor';
 export { scrollAnchorScript, parseScrollState } from './services/scroll-anchor';
+
+// --- Print Preview -------------------------------------------------------------
+export { pdfViewerHtml, pdfPreviewErrorHtml } from './services/pdf-viewer';
+export type { PdfViewerOptions } from './services/pdf-viewer';
 
 // --- Plot Extraction + ZIP ---------------------------------------------------
 export { extractPlotsFromHtml } from './services/plot-extract';
 export type { ExtractedPlot } from './services/plot-extract';
 export { buildZip } from './services/zip-writer';
 export type { ZipEntry } from './services/zip-writer';
-export { UiOverrideStore, readUiOverrides, writeUiOverrides, extractUiControls, classifyUiOverrides } from './services/ui-overrides';
-export { UiPauseStore, hasPauseSteps } from './services/ui-pause';
+export { UiOverrideStore, readUiOverrides, writeUiOverrides, extractUiControls, classifyUiOverrides, selectionLineRange, rowInRange } from './services/ui-overrides';
+export { computeUiOverrideHints, shiftUiControls, uiOverrideHintTitle, UiOverrideHintTracker } from './services/ui-override-hints';
 export {
-    FILE_INFO_KEY, FILE_INFO_FIELDS, findFileInfoBlock, findFileInfoSpan, readFileInfo, sanitizeFileInfoPatch,
-    planFileInfoEdit, applyFileInfoEdit, writeFileInfo, stampFileInfo, planFileInfoStamp, fileStem,
+    parseUiLine, applyUiValue, isSourceUiControl, effectiveUiOverrideKey, uiOverrideKeysFor,
+    planUiOverridesToSource, planUiValueToSource, uiControlsWithEditedValues,
+} from './services/ui-source-sync';
+export type { UiAssignment, UiLine, UiSourcePlan } from './services/ui-source-sync';
+export { UiPauseStore, hasPauseSteps } from './services/ui-pause';
+export { UiEditHistory } from './services/ui-history';
+export {
+    FILE_INFO_KEY, FILE_INFO_FIELDS, findFileInfoBlock, readFileInfo, sanitizeFileInfoPatch,
+    planFileInfoEdit, writeFileInfo, stampFileInfo, planFileInfoStamp, fileStem,
     stampFileInfoText, patchFileInfoText, savedSinceReview, onlyReviewChanged, pdfDocumentTitle,
 } from './services/file-info';
-export type { FileInfo, FileInfoStamp, FileInfoEdit } from './services/file-info';
+export type { FileInfo, FileInfoStamp } from './services/file-info';
+export {
+    UI_OVERRIDES_KEY, METADATA_ANCHOR, METADATA_HIDDEN_TEXT, findMetadataFooter, findMetadataFooterSpan, findMetadataHiddenSpan, findStrayUiOverrides, planMetadataFooter,
+    applyLineEdits, toRangeEdits, keepSelectionOutOfSpan,
+} from './services/metadata-footer';
+export type { LineEdit, RangeEdit, MetadataFooter, FooterChanges, LinePosition } from './services/metadata-footer';
 export {
     isCompiledPath,
     inlineImageSources,
@@ -193,7 +235,9 @@ export {
     pathResolve,
     pathExtension,
 } from './services/paths';
-export type { UiOverrides, UiValueChange, UiControl, UiOverrideRow } from './services/ui-overrides';
+export type { UiOverrides, UiValueChange, UiControl, UiOverrideRow, LineRange } from './services/ui-overrides';
+export type { UiOverrideHint, UiOverrideHintLabels, SourceEdit, UiOverrideHintTrackerOptions } from './services/ui-override-hints';
+export type { UiHistoryState } from './services/ui-history';
 
 // --- Message Bridge (base class) --------------------------------------------
 export { BaseMessageBridge, variantRender } from './services/message-bridge/base';
@@ -236,8 +280,12 @@ export {
     formatMacroCompletion,
     formatFunctionCompletion,
     formatVariableCompletion,
-    formatCustomUnitCompletion,
+    getVariableTypeAt,
     formatBuiltinSnippetCompletion,
+    isCompletableBuiltin,
+    completableSnippets,
+    builtinSortText,
+    FAVORITE_COMPLETION_MARK,
 } from './text/completion-format';
 export {
     INDENT_INCREASE_PATTERNS,
@@ -282,8 +330,7 @@ export type {
     PdfCommentValues,
 } from './text/metadata-comment';
 export {
-    FUNCTION_PARAM_TYPES,
-    MACRO_PARAM_TYPES,
+    PARAM_TYPES,
     LINT_CODES,
     findMetadataCommentBlock,
     computeMetadataBlock,

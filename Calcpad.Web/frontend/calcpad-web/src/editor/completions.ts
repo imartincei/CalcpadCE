@@ -1,8 +1,9 @@
 import * as monaco from 'monaco-editor';
 import {
+    completableSnippets,
     completionRangeStart,
+    FAVORITE_COMPLETION_MARK,
     formatBuiltinSnippetCompletion,
-    formatCustomUnitCompletion,
     formatFunctionCompletion,
     formatMacroCompletion,
     formatVariableCompletion,
@@ -13,11 +14,10 @@ import { parseDirectiveLine } from 'calcpad-frontend';
 
 /**
  * Register a CompletionItemProvider that surfaces:
- *   1. User-defined macros, functions, variables, and custom units (including
- *      those pulled in via #include) from the cached definitions for the
- *      active document.
- *   2. Built-in snippets (functions, commands, units, constants, etc.) from
- *      the snippet service.
+ *   1. User-defined macros, functions, and variables (including those pulled
+ *      in via #include) from the cached definitions for the active document.
+ *   2. Built-in snippets (functions, commands, constants, etc.) from the
+ *      snippet service. Units are excluded.
  */
 export function registerCompletionProvider(bridge: EditorBridge): monaco.IDisposable {
     const provider: monaco.languages.CompletionItemProvider = {
@@ -45,15 +45,10 @@ export function registerCompletionProvider(bridge: EditorBridge): monaco.IDispos
                 for (const macro of defs.macros) suggestions.push(toMonaco(formatMacroCompletion(macro), range));
                 for (const func of defs.functions) suggestions.push(toMonaco(formatFunctionCompletion(func), range));
                 for (const variable of defs.variables) suggestions.push(toMonaco(formatVariableCompletion(variable), range));
-                for (const unit of defs.customUnits) suggestions.push(toMonaco(formatCustomUnitCompletion(unit), range));
             }
 
-            // Only snippets that define a keyword (function, command, unit, constant,
-            // operator, setting, control keyword). UI-only entries like HTML tags,
-            // markdown syntax, symbols, and block templates are excluded.
-            for (const item of bridge.snippets.getAllItems()) {
-                if (!item.keywordType) continue;
-                suggestions.push(toMonaco(formatBuiltinSnippetCompletion(item), range));
+            for (const { item, favorite } of completableSnippets(bridge.snippets.getAllItems(), bridge.snippets.getCustomizations())) {
+                suggestions.push(toMonaco(formatBuiltinSnippetCompletion(item, favorite), range));
             }
 
             return { suggestions };
@@ -67,13 +62,12 @@ const KIND_MAP: Record<CompletionKind, monaco.languages.CompletionItemKind> = {
     macro: monaco.languages.CompletionItemKind.Class,
     function: monaco.languages.CompletionItemKind.Function,
     variable: monaco.languages.CompletionItemKind.Variable,
-    unit: monaco.languages.CompletionItemKind.Unit,
     snippet: monaco.languages.CompletionItemKind.Snippet,
 };
 
 function toMonaco(data: CompletionData, range: monaco.IRange): monaco.languages.CompletionItem {
     return {
-        label: data.label,
+        label: data.favorite ? { label: data.label, detail: FAVORITE_COMPLETION_MARK } : data.label,
         kind: KIND_MAP[data.kind],
         insertText: data.insertText,
         insertTextRules: data.isSnippet

@@ -7,12 +7,13 @@
       :placeholder="placeholder"
       :aria-label="placeholder"
       class="search-input"
+      @keydown.enter.exact="submitSearch"
     />
     <button
       v-if="model"
       type="button"
       class="icon search-clear-btn"
-      title="Clear search"
+      :title="t('Clear search')"
       @click="clearSearch"
     >
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -28,14 +29,32 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
+
+const { t } = useI18n()
 
 defineProps<{
   placeholder: string
 }>()
 
 const model = defineModel<string>({ required: true })
+const emit = defineEmits<{ submit: [] }>()
 const searchInput = ref<HTMLInputElement | null>(null)
+
+const submitSearch = (event: KeyboardEvent) => {
+  if (event.isComposing) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) emit('submit')
+}
+
+const focus = () => {
+  searchInput.value!.focus()
+  searchInput.value!.select()
+}
+
+defineExpose({ focus })
 
 const clearSearch = () => {
   model.value = ''
@@ -58,7 +77,6 @@ const clearSearch = () => {
   border: 1px solid var(--vscode-input-border);
   color: var(--vscode-input-foreground);
   border-radius: 3px;
-  font-size: var(--calcpad-font-size-md);
   font-family: var(--vscode-font-family);
 }
 

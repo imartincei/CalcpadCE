@@ -2,8 +2,9 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
-import { parseHeadings, DEFAULT_PDF_SETTINGS, extractPlotsFromHtml, buildZip, serializeMetadataComment, serializeSettingsDirective, hasMetadataContent, computeMetadataBlock, buildSourceDefinitionResolver, findUiDirectiveBlock, serializeUiDirective, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, coerceWriteMode, coerceLogLevel, stripCpdSnippetWrapper, readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch } from 'calcpad-frontend';
-import type { ParseMode, CalcpadError, ExtractedPlot, MetadataCommentBlock, MetadataCommentData, MetadataLayout, SettingsValues, UiDirectiveData, UiControl } from 'calcpad-frontend';
+import { parseHeadings, DEFAULT_PDF_SETTINGS, extractPlotsFromHtml, buildZip, serializeMetadataComment, serializeSettingsDirective, hasMetadataContent, computeMetadataBlock, buildSourceDefinitionResolver, findUiDirectiveBlock, serializeUiDirective, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, coerceWriteMode, coerceLogLevel, stripCpdSnippetWrapper, readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, readUiOverrides, planMetadataFooter, planUiOverridesToSource, toRangeEdits, selectionLineRange } from 'calcpad-frontend';
+import type { ParseMode, ExtractedPlot, MetadataCommentBlock, MetadataCommentData, MetadataLayout, SettingsValues, UiDirectiveData, UiControl, LineEdit, HotkeyBinding, CustomSnippet } from 'calcpad-frontend';
+import { readCustomizations, customizationExtras, CUSTOMIZATION_KEYS, buildSettingToggle } from 'calcpad-frontend';
 import { CalcpadSettingsManager } from './calcpadSettings';
 import { CalcpadInsertManager } from './calcpadInsertManager';
 import { VSCodeLogger } from './adapters';
@@ -12,6 +13,13 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'calcpadVueUI';
 
     private _view?: vscode.WebviewView;
+    private _webviewReady = false;
+    private _pendingInsertSearch = false;
+    private _pendingPanelMessage: Record<string, unknown> | null = null;
+    /** Keybindings were saved, reset or switched with a preset. */
+    public onKeybindingsChanged?: () => void;
+    /** Hotkeys VS Code and other extensions already bind, for the panel's conflict check. */
+    public getHostHotkeys?: () => HotkeyBinding[];
     private _outputChannel: VSCodeLogger;
     private _cachedPlots: ExtractedPlot[] = [];
     private _cachedHtml: string = '';
@@ -26,6 +34,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     public onPreviewThemeChanged?: () => void | Promise<void>;
     public onSettingsChanged?: () => void | Promise<void>;
     public onLogLevelChanged?: (level: string) => void;
+    public onAutoRunChanged?: () => void;
     /**
      * Renders the active document as an input form and reports the controls it produced,
      * or null when it could not be rendered. The extension owns the api client and the
@@ -34,8 +43,9 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     public resolveUiControls?: () => Promise<UiControl[] | null>;
     /** Entered #UI values the panel rewrote, so the extension's in-memory ones follow. */
     public onUiOverridesEdited?: (documentUri: string, overrides: Record<string, string>) => void;
-    public onShowFileInfoLineChanged?: () => void;
-    /** The compiled worksheet being worked in, which has no text editor for the Info tab to read. */
+    public onShowFileMetadataChanged?: () => void;
+    public onUiOverrideHintsChanged?: () => void;
+    /** The compiled worksheet being worked in, which has no text editor for the Properties tab to read. */
     public getCompiledSource?: () => { uri: vscode.Uri; text: string } | undefined;
     public updateCompiledFileInfo?: (uri: vscode.Uri, patch: unknown) => void;
     /** Saves a compiled worksheet with unsaved changes; false when it couldn't be saved. */
@@ -66,6 +76,14 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         _token: vscode.CancellationToken,
     ) {
         this._view = webviewView;
+        this._webviewReady = false;
+        webviewView.onDidChangeVisibility(() => {
+            if (!webviewView.visible) this._webviewReady = false;
+        });
+        webviewView.onDidDispose(() => {
+            this._view = undefined;
+            this._webviewReady = false;
+        });
         this._outputChannel.appendLine('Resolving Vue webview view', 'verbose');
 
         webviewView.webview.options = {
@@ -80,360 +98,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         this._outputChannel.appendLine('Webview HTML set', 'verbose');
 
         // Handle messages from the webview
-        webviewView.webview.onDidReceiveMessage(async (data) => {
-            this._outputChannel.appendLine(`Received message: ${data.type}`, 'verbose');
-            switch (data.type) {
-                case 'insertText': {
-                    const insertEditor = vscode.window.activeTextEditor;
-                    if (insertEditor) {
-                        const position = insertEditor.selection.active;
-                        // Markup snippets are written for Calcpad mode; an #html/#markdown
-                        // block takes the same content unwrapped and unquoted.
-                        const mode = this.getParseMode?.(insertEditor.document, position.line) ?? 'cpd';
-                        const text = mode === 'cpd' ? data.text : stripCpdSnippetWrapper(data.text);
-                        await insertEditor.edit(editBuilder => {
-                            editBuilder.insert(position, text);
-                        });
-                    }
-                    break;
-                }
-
-                case 'insertImage':
-                    vscode.commands.executeCommand('vscode-calcpad.insertImage');
-                    break;
-
-                case 'getSettings':
-                    await this._settingsManager.ready;
-                    webviewView.webview.postMessage(await this._buildSettingsResponse());
-                    break;
-
-                case 'updateSettings':
-                    this._settingsManager.updateSettings(data.settings);
-                    void this.onSettingsChanged?.();
-                    break;
-
-                case 'resetSettings':
-                    await this._settingsManager.resetSettings();
-                    webviewView.webview.postMessage({
-                        type: 'settingsReset',
-                        settings: this._settingsManager.getSettings(),
-                    });
-                    webviewView.webview.postMessage(await this._buildSettingsResponse());
-                    break;
-
-                case 'saveNamedConfig': {
-                    const result = await this._settingsManager.savePreset(data.name);
-                    if (!result.ok) {
-                        webviewView.webview.postMessage({
-                            type: 'saveNamedConfigError',
-                            message: result.message,
-                        });
-                    } else {
-                        webviewView.webview.postMessage(await this._buildSettingsResponse());
-                    }
-                    break;
-                }
-
-                case 'showAlert': {
-                    const text = String(data.message ?? '');
-                    if (data.kind === 'error') { void vscode.window.showErrorMessage(text); }
-                    else if (data.kind === 'warning') { void vscode.window.showWarningMessage(text); }
-                    else { void vscode.window.showInformationMessage(text); }
-                    break;
-                }
-
-                case 'switchConfig':
-                    await this._settingsManager.loadPreset(data.name);
-                    webviewView.webview.postMessage(await this._buildSettingsResponse());
-                    break;
-
-                case 'openSettingsFolder':
-                    await this._settingsManager.openSettingsFolder();
-                    break;
-
-                case 'updatePreviewTheme':
-                    this._settingsManager.setExtra('previewTheme', data.theme);
-                    void this.onPreviewThemeChanged?.();
-                    break;
-
-                case 'updateColorTheme':
-                    await vscode.workspace.getConfiguration('workbench').update('colorTheme', data.theme, vscode.ConfigurationTarget.Global);
-                    break;
-
-                case 'updateCommentFormat':
-                    this._settingsManager.setExtra('commentFormat', data.format);
-                    break;
-
-                case 'updateFormattingHotkeys':
-                    this._settingsManager.setExtra('formattingHotkeys', data.enabled);
-                    break;
-
-                case 'updateQuickTyping':
-                    this._settingsManager.setExtra('quickTyping', data.enabled);
-                    break;
-
-                case 'updatePreviewCursorSync':
-                    this._settingsManager.setExtra('previewCursorSync', data.enabled);
-                    break;
-
-                case 'updateAutoRun':
-                    this._settingsManager.setExtra('autoRun', data.enabled);
-                    break;
-
-                case 'updateAutoInputMode':
-                    this._settingsManager.setExtra('autoInputMode', data.enabled);
-                    break;
-
-                // Changes what an open preview renders, so it is re-run rather than
-                // left showing the values the previous setting asked for.
-                case 'updatePreviewUiOverrides':
-                    this._settingsManager.setExtra('previewUiOverrides', data.enabled);
-                    void this.onSettingsChanged?.();
-                    break;
-
-                case 'updateDarkBackground':
-                    this._settingsManager.setExtra('darkBackground', data.color);
-                    break;
-
-                case 'updateLinterMinSeverity':
-                    this._settingsManager.setExtra('linterMinSeverity', data.severity);
-                    break;
-
-                case 'updateLogLevel':
-                    this._settingsManager.setExtra('logLevel', data.level);
-                    this.onLogLevelChanged?.(data.level);
-                    break;
-
-                case 'updateWriteMode':
-                    this._settingsManager.setExtra('writeMode', coerceWriteMode(data.mode));
-                    break;
-
-                case 'writeFilesNow':
-                    vscode.commands.executeCommand('vscode-calcpad.writeDataFiles');
-                    break;
-
-                // Decides whether an open preview is shown at all, so raising it has to
-                // re-render — a document blocked under the old value is showing the notice
-                // rather than a render, and nothing else would replace it.
-                case 'updateMaxPreviewSize':
-                    this._settingsManager.setExtra('maxPreviewSizeMB', data.value);
-                    void this.onSettingsChanged?.();
-                    break;
-
-                // Baked into the scripts a render injects, so it only takes effect on the
-                // next one.
-                case 'updateMaxPreviewConsoleMessages':
-                    this._settingsManager.setExtra('maxPreviewConsoleMessages', data.value);
-                    void this.onSettingsChanged?.();
-                    break;
-
-                case 'updatePdfSettings': {
-                    const current = this._settingsManager.getExtraObject<Record<string, unknown>>('pdfSettings', {});
-                    this._settingsManager.setExtra('pdfSettings', { ...current, ...data.settings });
-                    break;
-                }
-
-                case 'resetPdfSettings': {
-                    this._settingsManager.setExtra('pdfSettings', {});
-                    const resetPdfSettings = { ...DEFAULT_PDF_SETTINGS };
-                    webviewView.webview.postMessage({
-                        type: 'pdfSettingsReset',
-                        settings: resetPdfSettings,
-                    });
-                    break;
-                }
-
-                case 'openLogsFolder': {
-                    // Resolve the same logs directory the server manager uses.
-                    // Folder may not exist yet on a fresh install — create it so the
-                    // OS file explorer has something to open instead of erroring.
-                    const logsDir = path.join(this._context.extensionPath, 'bin', 'logs');
-                    try { fs.mkdirSync(logsDir, { recursive: true }); } catch { /* best-effort */ }
-                    try {
-                        await vscode.env.openExternal(vscode.Uri.file(logsDir));
-                        this._outputChannel.appendLine(`Opened logs folder: ${logsDir}`, 'verbose');
-                    } catch (err) {
-                        const msg = err instanceof Error ? err.message : String(err);
-                        this._outputChannel.appendLine(`Failed to open logs folder: ${msg}`, 'warning');
-                        vscode.window.showErrorMessage(`Could not open logs folder: ${msg}`);
-                    }
-                    break;
-                }
-
-                case 'getPdfSettings': {
-                    const stored = this._settingsManager.getExtraObject<Partial<typeof DEFAULT_PDF_SETTINGS>>('pdfSettings', {});
-                    const pdfSettings = { ...DEFAULT_PDF_SETTINGS, ...stored };
-                    webviewView.webview.postMessage({
-                        type: 'pdfSettingsResponse',
-                        settings: pdfSettings,
-                    });
-                    break;
-                }
-
-                // The Export tab names which rendering it wants; the PDF tab's Generate
-                // button sends none, and the commands default to the report.
-                case 'generatePdf':
-                    vscode.commands.executeCommand('vscode-calcpad.printToPdf', data.variant);
-                    break;
-
-                case 'saveSourceHtml':
-                    vscode.commands.executeCommand('vscode-calcpad.saveSourceHtml', data.variant);
-                    break;
-
-                case 'saveDocx':
-                    vscode.commands.executeCommand('vscode-calcpad.saveDocx', data.variant);
-                    break;
-
-                case 'saveCompiled':
-                    vscode.commands.executeCommand('vscode-calcpad.saveAsCompiled');
-                    break;
-
-                case 'savePortable':
-                    vscode.commands.executeCommand('vscode-calcpad.exportPortable');
-                    break;
-
-                case 'getPlots':
-                    await this._handleGetPlots();
-                    break;
-
-                case 'savePlot':
-                    await this._handleSavePlot(data.index);
-                    break;
-
-                case 'savePlotsZip':
-                    await this._handleSavePlotsZip();
-                    break;
-
-                case 'getInsertData':
-                    this._sendInitialData();
-                    break;
-
-                case 'getVariables':
-                    // Trigger a refresh of variables from the current document
-                    const editor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
-                    if (editor && (editor.document.languageId === 'calcpad' || editor.document.languageId === 'plaintext')) {
-                        vscode.commands.executeCommand('calcpad.refreshVariables');
-                    }
-                    break;
-
-                case 'getHeadings':
-                    {
-                        const headingsEditor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
-                        if (headingsEditor && (headingsEditor.document.languageId === 'calcpad' || headingsEditor.document.languageId === 'plaintext')) {
-                            const text = headingsEditor.document.getText();
-                            const headings = parseHeadings(text);
-                            webviewView.webview.postMessage({
-                                type: 'updateHeadings',
-                                headings
-                            });
-                        } else {
-                            webviewView.webview.postMessage({
-                                type: 'updateHeadings',
-                                headings: []
-                            });
-                        }
-                    }
-                    break;
-
-                // While a worksheet is being filled in, the panel the user is working in is
-                // the input form, not the source editor, and a focused webview leaves
-                // `activeTextEditor` undefined. So the rendered views are scrolled too, and
-                // the cursor moves without pulling focus off the form.
-                case 'goToLine':
-                    {
-                        const goToEditor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
-                        if (typeof data.line !== 'number') break;
-                        if (goToEditor) {
-                            const lineIndex = Math.min(Math.max(0, data.line - 1), goToEditor.document.lineCount - 1);
-                            const lineEnd = goToEditor.document.lineAt(lineIndex).range.end;
-                            goToEditor.selection = new vscode.Selection(lineEnd, lineEnd);
-                            goToEditor.revealRange(goToEditor.document.lineAt(lineIndex).range, vscode.TextEditorRevealType.InCenter);
-                            if (!this._inputMode) {
-                                vscode.window.showTextDocument(goToEditor.document, goToEditor.viewColumn);
-                            }
-                        }
-                        if (this._inputMode) {
-                            vscode.commands.executeCommand('vscode-calcpad.focusPreviewToLine', data.line);
-                        }
-                    }
-                    break;
-
-                case 'refreshDocument':
-                    this._outputChannel.appendLine('[Vue UI] Run preview requested', 'verbose');
-                    vscode.commands.executeCommand('calcpad.runPreview');
-                    break;
-
-                case 'prettifyDocument':
-                    this._outputChannel.appendLine('[Vue UI] Prettify document requested', 'verbose');
-                    vscode.commands.executeCommand('vscode-calcpad.prettifyDocument');
-                    break;
-
-                case 'getPrettifySettings': {
-                    webviewView.webview.postMessage({
-                        type: 'prettifySettingsResponse',
-                        indentStyle: this._settingsManager.getExtra('prettifyIndentStyle', 'tab'),
-                        indentSize: this._settingsManager.getExtraNumber('prettifyIndentSize', 4),
-                        trimTrailingWhitespace: this._settingsManager.getExtraBool('prettifyTrimTrailingWhitespace', true),
-                    });
-                    break;
-                }
-
-                case 'updatePrettifyIndentStyle':
-                    this._settingsManager.setExtra('prettifyIndentStyle', data.value);
-                    break;
-
-                case 'updatePrettifyIndentSize':
-                    this._settingsManager.setExtra('prettifyIndentSize', data.value);
-                    break;
-
-                case 'updatePrettifyTrim':
-                    this._settingsManager.setExtra('prettifyTrimTrailingWhitespace', data.value);
-                    break;
-
-                case 'getMetadataContext':
-                    this.updateMetadataContext(this._computeMetadataBlock());
-                    break;
-
-                case 'updateMetadata':
-                    await this._handleUpdateMetadata(data);
-                    break;
-
-                case 'getFileInfo':
-                    this.refreshFileInfo();
-                    break;
-
-                case 'updateFileInfo':
-                    await this._handleUpdateFileInfo(data.patch);
-                    break;
-
-                case 'markFileReviewed':
-                    await this._markFileReviewed();
-                    break;
-
-                case 'updateUserName':
-                    this._settingsManager.setExtra('userName', String(data.value ?? '').trim());
-                    break;
-
-                case 'updateShowFileInfoLine':
-                    this._settingsManager.setExtra('showFileInfoLine', !!data.enabled);
-                    this.onShowFileInfoLineChanged?.();
-                    break;
-
-                case 'getUiControls':
-                    {
-                        // A failed render leaves the panel unresolved rather than empty:
-                        // "no controls" and "could not tell" must not read the same to a
-                        // purge button.
-                        const controls = await this.resolveUiControls?.();
-                        if (controls) this.updateUiControls(controls);
-                    }
-                    break;
-
-                case 'debug':
-                    this._outputChannel.appendLine(`[Vue Debug] ${data.message}`, 'verbose');
-                    break;
-            }
-        });
+        webviewView.webview.onDidReceiveMessage(data => this._onMessage(data));
 
         // Send initial data
         this._sendInitialData();
@@ -453,6 +118,403 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
                 tocTimer = setTimeout(() => this._sendHeadings(), 800);
             }
         });
+    }
+
+    /** Handles a panel message; also runs hotkey toggles while the panel isn't open. */
+    private async _onMessage(data: any): Promise<void> {
+        const webview = this._view?.webview ?? { postMessage: async (_message: unknown) => false };
+        this._outputChannel.appendLine(`Received message: ${data.type}`, 'verbose');
+        switch (data.type) {
+            case 'insertText': {
+                const insertEditor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
+                if (insertEditor) {
+                    const position = insertEditor.selection.active;
+                    // Markup snippets are written for Calcpad mode; an #html/#markdown
+                    // block takes the same content unwrapped and unquoted.
+                    const mode = this.getParseMode?.(insertEditor.document, position.line) ?? 'cpd';
+                    const text = mode === 'cpd' ? data.text : stripCpdSnippetWrapper(data.text);
+                    await insertEditor.edit(editBuilder => {
+                        editBuilder.insert(position, text);
+                    });
+                    await vscode.window.showTextDocument(insertEditor.document, insertEditor.viewColumn);
+                }
+                break;
+            }
+
+            case 'insertImage':
+                vscode.commands.executeCommand('vscode-calcpad.insertImage');
+                break;
+
+            case 'getSettings':
+                await this._settingsManager.ready;
+                webview.postMessage(await this._buildSettingsResponse());
+                break;
+
+            case 'updateSettings':
+                this._settingsManager.updateSettings(data.settings);
+                void this.onSettingsChanged?.();
+                break;
+
+            case 'resetSettings':
+                await this._settingsManager.resetSettings();
+                webview.postMessage({
+                    type: 'settingsReset',
+                    settings: this._settingsManager.getSettings(),
+                });
+                webview.postMessage(await this._buildSettingsResponse());
+                this.onKeybindingsChanged?.();
+                break;
+
+            case 'updateCustomizations': {
+                const source = (data.customizations ?? {}) as Record<string, unknown>;
+                const next = readCustomizations(key => source[key] === undefined ? undefined : JSON.stringify(source[key]));
+                const extras = customizationExtras(next);
+                for (const key of CUSTOMIZATION_KEYS) {
+                    if (this._settingsManager.getExtra(key) !== extras[key]) this._settingsManager.setExtra(key, extras[key]);
+                }
+                this.onKeybindingsChanged?.();
+                break;
+            }
+
+            case 'saveNamedConfig': {
+                const result = await this._settingsManager.savePreset(data.name);
+                if (!result.ok) {
+                    webview.postMessage({
+                        type: 'saveNamedConfigError',
+                        message: result.message,
+                    });
+                } else {
+                    webview.postMessage(await this._buildSettingsResponse());
+                }
+                break;
+            }
+
+            case 'showAlert': {
+                const text = String(data.message ?? '');
+                if (data.kind === 'error') { void vscode.window.showErrorMessage(text); }
+                else if (data.kind === 'warning') { void vscode.window.showWarningMessage(text); }
+                else { void vscode.window.showInformationMessage(text); }
+                break;
+            }
+
+            case 'switchConfig':
+                await this._settingsManager.loadPreset(data.name);
+                webview.postMessage(await this._buildSettingsResponse());
+                this.onKeybindingsChanged?.();
+                break;
+
+            case 'openSettingsFolder':
+                await this._settingsManager.openSettingsFolder();
+                break;
+
+            case 'updatePreviewTheme':
+                this._settingsManager.setExtra('previewTheme', data.theme);
+                void this.onPreviewThemeChanged?.();
+                break;
+
+            case 'updateColorTheme':
+                await vscode.workspace.getConfiguration('workbench').update('colorTheme', data.theme, vscode.ConfigurationTarget.Global);
+                break;
+
+            case 'updateCommentFormat':
+                this._settingsManager.setExtra('commentFormat', data.format);
+                break;
+
+            case 'updateFormattingHotkeys':
+                this._settingsManager.setExtra('formattingHotkeys', data.enabled);
+                break;
+
+            case 'updateQuickTyping':
+                this._settingsManager.setExtra('quickTyping', data.enabled);
+                break;
+
+            case 'updatePreviewCursorSync':
+                this._settingsManager.setExtra('previewCursorSync', data.enabled);
+                break;
+
+            case 'updateAutoRun':
+                this._settingsManager.setExtra('autoRun', data.enabled);
+                this.onAutoRunChanged?.();
+                break;
+
+            case 'updateAutoInputMode':
+                this._settingsManager.setExtra('autoInputMode', data.enabled);
+                break;
+
+            case 'updateShowFileMetadata':
+                this._settingsManager.setExtra('showFileMetadata', !!data.enabled);
+                this.onShowFileMetadataChanged?.();
+                break;
+
+            case 'updateShowUiOverrideHints':
+                this._settingsManager.setExtra('uiOverrideHints', !!data.enabled);
+                this.onUiOverrideHintsChanged?.();
+                break;
+
+            case 'updateAutoSyncUiValues':
+                this._settingsManager.setExtra('autoSyncUiValues', !!data.enabled);
+                break;
+
+            // Changes what an open preview renders, so it is re-run rather than
+            // left showing the values the previous setting asked for.
+            case 'updatePreviewUiOverrides':
+                this._settingsManager.setExtra('previewUiOverrides', data.enabled);
+                void this.onSettingsChanged?.();
+                break;
+
+            case 'updatePreviewPdf':
+                this._settingsManager.setExtra('previewPdf', !!data.enabled);
+                void this.onSettingsChanged?.();
+                break;
+
+            case 'updateDarkBackground':
+                this._settingsManager.setExtra('darkBackground', data.color);
+                break;
+
+            case 'updateLinterMinSeverity':
+                this._settingsManager.setExtra('linterMinSeverity', data.severity);
+                break;
+
+            case 'updateLogLevel':
+                this._settingsManager.setExtra('logLevel', data.level);
+                this.onLogLevelChanged?.(data.level);
+                break;
+
+            case 'updateWriteMode':
+                this._settingsManager.setExtra('writeMode', coerceWriteMode(data.mode));
+                break;
+
+            case 'writeFilesNow':
+                vscode.commands.executeCommand('vscode-calcpad.writeDataFiles');
+                break;
+
+            // Decides whether an open preview is shown at all, so raising it has to
+            // re-render — a document blocked under the old value is showing the notice
+            // rather than a render, and nothing else would replace it.
+            case 'updateMaxPreviewSize':
+                this._settingsManager.setExtra('maxPreviewSizeMB', data.value);
+                void this.onSettingsChanged?.();
+                break;
+
+            // Baked into the scripts a render injects, so it only takes effect on the
+            // next one.
+            case 'updateMaxPreviewConsoleMessages':
+                this._settingsManager.setExtra('maxPreviewConsoleMessages', data.value);
+                void this.onSettingsChanged?.();
+                break;
+
+            case 'updatePdfSettings': {
+                const current = this._settingsManager.getExtraObject<Record<string, unknown>>('pdfSettings', {});
+                this._settingsManager.setExtra('pdfSettings', { ...current, ...data.settings });
+                break;
+            }
+
+            case 'resetPdfSettings': {
+                this._settingsManager.setExtra('pdfSettings', {});
+                const resetPdfSettings = { ...DEFAULT_PDF_SETTINGS };
+                webview.postMessage({
+                    type: 'pdfSettingsReset',
+                    settings: resetPdfSettings,
+                });
+                break;
+            }
+
+            case 'openLogsFolder': {
+                // Resolve the same logs directory the server manager uses.
+                // Folder may not exist yet on a fresh install — create it so the
+                // OS file explorer has something to open instead of erroring.
+                const logsDir = path.join(this._context.extensionPath, 'bin', 'logs');
+                try { fs.mkdirSync(logsDir, { recursive: true }); } catch { /* best-effort */ }
+                try {
+                    await vscode.env.openExternal(vscode.Uri.file(logsDir));
+                    this._outputChannel.appendLine(`Opened logs folder: ${logsDir}`, 'verbose');
+                } catch (err) {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    this._outputChannel.appendLine(`Failed to open logs folder: ${msg}`, 'warning');
+                    vscode.window.showErrorMessage(`Could not open logs folder: ${msg}`);
+                }
+                break;
+            }
+
+            case 'getPdfSettings': {
+                const stored = this._settingsManager.getExtraObject<Partial<typeof DEFAULT_PDF_SETTINGS>>('pdfSettings', {});
+                const pdfSettings = { ...DEFAULT_PDF_SETTINGS, ...stored };
+                webview.postMessage({
+                    type: 'pdfSettingsResponse',
+                    settings: pdfSettings,
+                });
+                break;
+            }
+
+            // The Export tab names which rendering it wants; the PDF tab's Generate
+            // button sends none, and the commands default to the report.
+            case 'generatePdf':
+                vscode.commands.executeCommand('vscode-calcpad.printToPdf', data.variant);
+                break;
+
+            case 'saveSourceHtml':
+                vscode.commands.executeCommand('vscode-calcpad.saveSourceHtml', data.variant);
+                break;
+
+            case 'saveDocx':
+                vscode.commands.executeCommand('vscode-calcpad.saveDocx', data.variant);
+                break;
+
+            case 'saveCompiled':
+                vscode.commands.executeCommand('vscode-calcpad.saveAsCompiled');
+                break;
+
+            case 'savePortable':
+                vscode.commands.executeCommand('vscode-calcpad.exportPortable');
+                break;
+
+            case 'getPlots':
+                await this._handleGetPlots();
+                break;
+
+            case 'savePlot':
+                await this._handleSavePlot(data.index);
+                break;
+
+            case 'savePlotsZip':
+                await this._handleSavePlotsZip();
+                break;
+
+            case 'getInsertData':
+                this._webviewReady = true;
+                if (this._pendingInsertSearch) this.focusInsertSearch();
+                this._flushPendingPanelMessage();
+                this._sendInitialData();
+                break;
+
+            case 'getVariables':
+                // Trigger a refresh of variables from the current document
+                const editor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
+                if (editor && (editor.document.languageId === 'calcpad' || editor.document.languageId === 'plaintext')) {
+                    vscode.commands.executeCommand('calcpad.refreshVariables');
+                }
+                break;
+
+            case 'getHeadings':
+                {
+                    const headingsEditor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
+                    if (headingsEditor && (headingsEditor.document.languageId === 'calcpad' || headingsEditor.document.languageId === 'plaintext')) {
+                        const text = headingsEditor.document.getText();
+                        const headings = parseHeadings(text);
+                        webview.postMessage({
+                            type: 'updateHeadings',
+                            headings
+                        });
+                    } else {
+                        webview.postMessage({
+                            type: 'updateHeadings',
+                            headings: []
+                        });
+                    }
+                }
+                break;
+
+            // While a worksheet is being filled in, the panel the user is working in is
+            // the input form, not the source editor, and a focused webview leaves
+            // `activeTextEditor` undefined. So the rendered views are scrolled too, and
+            // the cursor moves without pulling focus off the form.
+            case 'goToLine':
+                {
+                    const goToEditor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
+                    if (typeof data.line !== 'number') break;
+                    if (goToEditor) {
+                        const lineIndex = Math.min(Math.max(0, data.line - 1), goToEditor.document.lineCount - 1);
+                        const lineEnd = goToEditor.document.lineAt(lineIndex).range.end;
+                        goToEditor.selection = new vscode.Selection(lineEnd, lineEnd);
+                        goToEditor.revealRange(goToEditor.document.lineAt(lineIndex).range, vscode.TextEditorRevealType.InCenter);
+                        if (!this._inputMode) {
+                            vscode.window.showTextDocument(goToEditor.document, goToEditor.viewColumn);
+                        }
+                    }
+                    if (this._inputMode) {
+                        vscode.commands.executeCommand('vscode-calcpad.focusPreviewToLine', data.line);
+                    }
+                }
+                break;
+
+            case 'refreshDocument':
+                this._outputChannel.appendLine('[Vue UI] Run preview requested', 'verbose');
+                vscode.commands.executeCommand('calcpad.runPreview');
+                break;
+
+            case 'prettifyDocument':
+                this._outputChannel.appendLine('[Vue UI] Prettify document requested', 'verbose');
+                vscode.commands.executeCommand('vscode-calcpad.prettifyDocument');
+                break;
+
+            case 'getPrettifySettings': {
+                webview.postMessage({
+                    type: 'prettifySettingsResponse',
+                    indentStyle: this._settingsManager.getExtra('prettifyIndentStyle', 'tab'),
+                    indentSize: this._settingsManager.getExtraNumber('prettifyIndentSize', 4),
+                    trimTrailingWhitespace: this._settingsManager.getExtraBool('prettifyTrimTrailingWhitespace', true),
+                });
+                break;
+            }
+
+            case 'updatePrettifyIndentStyle':
+                this._settingsManager.setExtra('prettifyIndentStyle', data.value);
+                break;
+
+            case 'updatePrettifyIndentSize':
+                this._settingsManager.setExtra('prettifyIndentSize', data.value);
+                break;
+
+            case 'updatePrettifyTrim':
+                this._settingsManager.setExtra('prettifyTrimTrailingWhitespace', data.value);
+                break;
+
+            case 'getMetadataContext':
+                this.updateMetadataContext(this._computeMetadataBlock(), this._metadataEditor());
+                break;
+
+            case 'updateMetadata':
+                await this._handleUpdateMetadata(data);
+                break;
+
+            case 'getDocumentMetadata':
+                this.refreshDocumentMetadata();
+                break;
+
+            case 'updateFileInfo':
+                await this._handleUpdateFileInfo(data.patch);
+                break;
+
+            case 'updateUiOverrides':
+                await this._handleUpdateUiOverrides(data.overrides);
+                break;
+
+            case 'overrideUiDefaults':
+                await this._overrideUiDefaults(data.keys);
+                break;
+
+            case 'markFileReviewed':
+                await this._markFileReviewed();
+                break;
+
+            case 'updateUserName':
+                this._settingsManager.setExtra('userName', String(data.value ?? '').trim());
+                break;
+
+            case 'getUiControls':
+                {
+                    // A failed render leaves the panel unresolved rather than empty:
+                    // "no controls" and "could not tell" must not read the same to a
+                    // purge button.
+                    const controls = await this.resolveUiControls?.();
+                    if (controls) this.updateUiControls(controls);
+                }
+                break;
+
+            case 'debug':
+                this._outputChannel.appendLine(`[Vue Debug] ${data.message}`, 'verbose');
+                break;
+        }
     }
 
     private _getInstalledThemes(): Array<{ label: string; id: string; kind: 'dark' | 'light' }> {
@@ -512,6 +574,10 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
             enableAutoRun: sm.getExtraBool('autoRun', true),
             enableAutoInputMode: sm.getExtraBool('autoInputMode', true),
             enablePreviewUiOverrides: sm.getExtraBool('previewUiOverrides', false),
+            enablePreviewPdf: sm.getExtraBool('previewPdf', false),
+            showFileMetadata: sm.getExtraBool('showFileMetadata', false),
+            showUiOverrideHints: sm.getExtraBool('uiOverrideHints', false),
+            autoSyncUiValues: sm.getExtraBool('autoSyncUiValues', false),
             darkBackground: sm.getExtra('darkBackground', '#1e1e1e'),
             linterMinSeverity: sm.getExtra('linterMinSeverity', 'information'),
             logLevel: coerceLogLevel(sm.getExtra('logLevel', 'warning')),
@@ -520,10 +586,50 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
             maxPreviewConsoleMessages: sm.getExtraNumber(
                 'maxPreviewConsoleMessages', DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT),
             userName: sm.getExtra('userName', ''),
-            showFileInfoLine: sm.getExtraBool('showFileInfoLine', false),
             activeConfig: sm.getActivePresetName(),
             availableConfigs: await sm.listPresets(),
+            customizations: readCustomizations(key => sm.getExtra(key)),
+            hostHotkeys: this.getHostHotkeys?.() ?? [],
         };
+    }
+
+    /** A setting hotkey: toggles a boolean setting, or opens the setting in the panel. */
+    public async runSettingHotkey(id: string): Promise<void> {
+        const sm = this._settingsManager;
+        const toggle = buildSettingToggle(id, {
+            getExtra: key => sm.getExtras()[key],
+            settings: sm.getSettings(),
+            pdfSettings: { ...DEFAULT_PDF_SETTINGS, ...sm.getExtraObject<Partial<typeof DEFAULT_PDF_SETTINGS>>('pdfSettings', {}) },
+        });
+        if (!toggle) {
+            await this._sendToPanel({ type: 'openSetting', id });
+            return;
+        }
+        await this._onMessage(toggle.message);
+        if (this._view) {
+            if (toggle.message.type === 'updatePdfSettings') await this._onMessage({ type: 'getPdfSettings' });
+            else void this._view.webview.postMessage(await this._buildSettingsResponse());
+        }
+        vscode.window.setStatusBarMessage(`CalcpadCE: ${toggle.label} ${toggle.enabled ? 'on' : 'off'}`, 3000);
+    }
+
+    /** Opens the Insert tab's snippet editor filled in with a draft. */
+    public async openSnippetDraft(snippet: Omit<CustomSnippet, 'id'>): Promise<void> {
+        await this._sendToPanel({ type: 'openSnippetDraft', snippet });
+    }
+
+    /** Shows the panel and posts a message once it is ready. */
+    private async _sendToPanel(message: Record<string, unknown>): Promise<void> {
+        this._pendingPanelMessage = message;
+        this._view?.show(false);
+        if (!this._view) await vscode.commands.executeCommand(`${CalcpadVueUIProvider.viewType}.focus`);
+        this._flushPendingPanelMessage();
+    }
+
+    private _flushPendingPanelMessage(): void {
+        if (!this._pendingPanelMessage || !this._webviewReady || !this._view) return;
+        void this._view.webview.postMessage(this._pendingPanelMessage);
+        this._pendingPanelMessage = null;
     }
 
     public setCachedHtml(html: string): void {
@@ -621,28 +727,27 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    public updateConvertErrors(errors: CalcpadError[]) {
-        this._view?.webview.postMessage({ type: 'updateConvertErrors', errors });
-    }
-
     /** Report the outcome of a "Write to Disk" run to the Export tab. */
     public writeFilesResult(ok: boolean, message: string) {
         this._view?.webview.postMessage({ type: 'writeFilesResult', ok, message });
     }
 
-    /** Push the metadata comment (or null) the cursor currently sits in to the panel. */
-    public updateMetadataContext(block: MetadataCommentBlock | null) {
-        this._view?.webview.postMessage({ type: 'metadataContext', block });
+    /** Push the metadata comment (or null) the cursor currently sits in, and the selected lines, to the panel. */
+    public updateMetadataContext(block: MetadataCommentBlock | null, editor?: vscode.TextEditor) {
+        const sel = editor?.selection;
+        const selection = sel ? selectionLineRange(sel.start.line + 1, sel.end.line + 1, sel.end.character + 1) : null;
+        this._view?.webview.postMessage({ type: 'metadataContext', block, selection });
     }
 
-    /** Push the source editor's file info to the panel's Info tab. */
-    public refreshFileInfo() {
+    /** Push the source editor's file info and saved #UI values to the Properties tab. */
+    public refreshDocumentMetadata() {
         const compiled = this.getCompiledSource?.();
         const document = compiled ? undefined : this._calcpadSourceEditor()?.document;
         const text = compiled?.text ?? document?.getText();
         this._view?.webview.postMessage({
-            type: 'fileInfo',
+            type: 'documentMetadata',
             info: text !== undefined ? readFileInfo(text.split(/\r?\n/)) : null,
+            uiOverrides: text !== undefined ? readUiOverrides(text) ?? {} : {},
             hasDocument: text !== undefined,
             docKey: (compiled?.uri ?? document?.uri)?.toString() ?? '',
         });
@@ -655,12 +760,50 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
             : undefined;
     }
 
-    /** Applies the Info tab's edit to the comment it read; a document without one has nothing to edit yet. */
+    private async _applyFooterEdits(editor: vscode.TextEditor, edits: LineEdit[]): Promise<void> {
+        if (!edits.length) return;
+        const document = editor.document;
+        const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+        const ranges = toRangeEdits(edits, document.lineCount, i => document.lineAt(i).text.length, eol);
+        await editor.edit(editBuilder => {
+            for (const r of ranges)
+                editBuilder.replace(new vscode.Range(r.startLine, r.startCharacter, r.endLine, r.endCharacter), r.text);
+        });
+    }
+
+    /** Writes the Properties tab's saved #UI values into the footer, and hands them to the in-memory store. */
+    private async _handleUpdateUiOverrides(raw: unknown): Promise<void> {
+        const editor = this.getCompiledSource?.() ? undefined : this._calcpadSourceEditor();
+        if (!editor || !raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+        const overrides = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, String(v)]));
+        await this._applyFooterEdits(editor, planMetadataFooter(editor.document.getText().split(/\r?\n/), { uiOverrides: overrides }));
+        this.onUiOverridesEdited?.(editor.document.uri.toString(), overrides);
+        this.refreshDocumentMetadata();
+    }
+
+    /** Moves saved values of plain `#UI` lines into the source; the controls are rendered afresh to match the text. */
+    private async _overrideUiDefaults(raw: unknown): Promise<void> {
+        const editor = this.getCompiledSource?.() ? undefined : this._calcpadSourceEditor();
+        if (!editor || !Array.isArray(raw)) return;
+        const document = editor.document;
+        const version = document.version;
+        const controls = await this.resolveUiControls?.();
+        const saved = readUiOverrides(document.getText());
+        if (!controls || !saved || document.version !== version) return;
+        this.updateUiControls(controls);
+        const plan = planUiOverridesToSource(document.getText().split(/\r?\n/), saved, controls, raw.map(String));
+        if (!plan.removed.length) return;
+        await this._applyFooterEdits(editor, plan.edits);
+        this.onUiOverridesEdited?.(document.uri.toString(), readUiOverrides(document.getText()) ?? {});
+        this.refreshDocumentMetadata();
+    }
+
+    /** Applies the Properties tab's file-info edit; a document without one has nothing to edit yet. */
     private async _handleUpdateFileInfo(patch: unknown): Promise<void> {
         const compiled = this.getCompiledSource?.();
         if (compiled) {
             this.updateCompiledFileInfo?.(compiled.uri, patch);
-            this.refreshFileInfo();
+            this.refreshDocumentMetadata();
             return;
         }
         const editor = this._calcpadSourceEditor();
@@ -670,11 +813,8 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         const current = readFileInfo(lines);
         if (!current) return;
 
-        const edit = planFileInfoEdit(lines, { ...current, ...sanitizeFileInfoPatch(patch) });
-        await editor.edit(editBuilder => {
-            editBuilder.replace(document.lineAt(edit.line).range.with({ end: document.lineAt(edit.endLine).range.end }), edit.text);
-        });
-        this.refreshFileInfo();
+        await this._applyFooterEdits(editor, planFileInfoEdit(lines, { ...current, ...sanitizeFileInfoPatch(patch) }));
+        this.refreshDocumentMetadata();
     }
 
     /**
@@ -691,7 +831,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
             if (!await this.saveCompiled?.(compiled.uri)) return;
             this.updateCompiledFileInfo?.(compiled.uri, review());
             await this.saveCompiled?.(compiled.uri);
-            this.refreshFileInfo();
+            this.refreshDocumentMetadata();
             return;
         }
 
@@ -700,7 +840,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         if (document.isDirty && !await document.save()) return;
         await this._handleUpdateFileInfo(review());
         await document.save();
-        this.refreshFileInfo();
+        this.refreshDocumentMetadata();
     }
 
     /** Tell the panel to drop a document's unapplied Properties form. */
@@ -717,12 +857,16 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         this._view?.webview.postMessage({ type: 'uiControls', controls });
     }
 
+    private _metadataEditor(): vscode.TextEditor | undefined {
+        const editor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
+        const lang = editor?.document.languageId;
+        return lang === 'calcpad' || lang === 'plaintext' ? editor : undefined;
+    }
+
     /** Detect the single-line metadata comment at the source editor's cursor. */
     private _computeMetadataBlock(): MetadataCommentBlock | null {
-        const editor = this.getSourceEditor?.() ?? vscode.window.activeTextEditor;
-        if (!editor || (editor.document.languageId !== 'calcpad' && editor.document.languageId !== 'plaintext')) {
-            return null;
-        }
+        const editor = this._metadataEditor();
+        if (!editor) return null;
         const lines = editor.document.getText().split(/\r?\n/);
         const line = editor.selection.active.line;
         const docKey = editor.document.uri.toString();
@@ -732,8 +876,22 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     }
 
     /** Ask the panel to switch to a given tab id. */
+    /** Opens Properties on the UI Overrides section, picking out the saved values `keys` names. */
+    public revealUiOverrides(keys: string[]) {
+        this._view?.webview.postMessage({ type: 'revealUiOverrides', keys });
+    }
+
     public focusTab(tab: string) {
         this._view?.webview.postMessage({ type: 'focusTab', tab });
+    }
+
+    public focusInsertSearch(): void {
+        this._pendingInsertSearch = true;
+        this._view?.show(false);
+        if (this._webviewReady) {
+            this._view!.webview.postMessage({ type: 'focusInsertSearch' });
+            this._pendingInsertSearch = false;
+        }
     }
 
     /**
@@ -857,7 +1015,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         const docKey = editor.document.uri.toString();
         const block = computeMetadataBlock(lines, editor.selection.active.line, buildSourceDefinitionResolver(lines));
         if (block) block.docKey = docKey;
-        this.updateMetadataContext(block);
+        this.updateMetadataContext(block, editor);
     }
 
     /** 0-based index of the line equal to `text`, closest to `near`; null if none. */
@@ -896,7 +1054,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
 </head>
 <body>
     <div id="app">
-        <div style="padding: 20px; text-align: center; color: var(--vscode-descriptionForeground); font-size: var(--calcpad-font-size-md);">
+        <div style="padding: 20px; text-align: center; color: var(--vscode-descriptionForeground);">
             Loading Vue.js CalcpadCE UI...
             <br><small>If this message persists, check the developer console for errors</small>
         </div>

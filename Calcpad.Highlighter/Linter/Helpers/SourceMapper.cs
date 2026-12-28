@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Calcpad.Highlighter.ContentResolution;
 using Calcpad.Highlighter.Linter.Models;
@@ -70,10 +71,10 @@ namespace Calcpad.Highlighter.Linter.Helpers
             var stage2Line = stage3.Stage3ToStage2Map.TryGetValue(stage3Line, out var s2) ? s2 : stage3Line;
             var stage1Line = stage2.Stage2ToStage1Map.TryGetValue(stage2Line, out var s1) ? s1 : stage2Line;
 
-            // Macro-expanded lines: the Stage 3 columns index into the substituted macro body,
-            // which shares no layout with the call site, so highlight the whole call site line
-            // instead of a range that would land on unrelated text (or past the end of the line).
-            if (stage3.MacroExpansions != null && stage3.MacroExpansions.ContainsKey(stage3Line))
+            // Macro-expanded lines map through the expansion's source columns; text from the macro
+            // body has no place at the call site, so the whole call site line is highlighted.
+            if (stage3.MacroExpansions != null && stage3.MacroExpansions.TryGetValue(stage3Line, out var expansion) &&
+                !TryProjectToCallSite(expansion, stage3.IncludeMap.GetValueOrDefault(stage3Line), ref column, ref endColumn))
             {
                 return MapWholeLineToOriginal(stage1Line, stage1);
             }
@@ -93,6 +94,116 @@ namespace Calcpad.Highlighter.Linter.Helpers
                 EndColumn = endColumn,
                 AdditionalRanges = null
             };
+        }
+
+        /// <summary>Maps columns on a Stage 2 line to the original source; a negative column covers the whole line.</summary>
+        public static MappedPosition MapStage2PositionToOriginal(int stage2Line, int column, int endColumn, Stage2Context stage2, Stage1Context stage1)
+        {
+            var stage1Line = stage2.Stage2ToStage1Map.TryGetValue(stage2Line, out var s1) ? s1 : stage2Line;
+            if (column < 0)
+                return MapWholeLineToOriginal(stage1Line, stage1);
+
+            if (stage1.LineContinuationSegments.TryGetValue(stage1Line, out var segments) && segments.Count > 1)
+                return MapPositionWithContinuations(column, endColumn, segments);
+
+            return new MappedPosition
+            {
+                Line = stage1.SourceMap.TryGetValue(stage1Line, out var orig) ? orig : stage1Line,
+                Column = column,
+                EndColumn = endColumn
+            };
+        }
+
+        /// <summary>Prefixes the included file and line to a diagnostic moved to its #include line, and records its place there. A negative column covers the whole line.</summary>
+        internal static void MarkIncluded(LinterDiagnostic diagnostic, SourceInfo source, int column, int endColumn)
+        {
+            var prefix = $"{System.IO.Path.GetFileName(source.SourceFile)} line {source.OriginalLine + 1}: ";
+            diagnostic.Message = prefix + diagnostic.Message;
+            diagnostic.IncludeMessageStart = prefix.Length;
+            if (source.FilePath is null || source.OriginalLine < 0)
+                return;
+
+            var origin = new IncludeOrigin { FilePath = source.FilePath, Line = source.OriginalLine, Column = -1, EndColumn = -1 };
+            if (column >= 0 && source.Segments is { Count: > 1 } segments)
+            {
+                var mapped = MapPositionWithContinuations(column, Math.Max(endColumn, column + 1), segments);
+                (origin.Line, origin.Column, origin.EndColumn) = (mapped.Line, mapped.Column, mapped.EndColumn);
+            }
+            else if (column >= 0)
+                (origin.Column, origin.EndColumn) = (column, Math.Max(endColumn, column + 1));
+            diagnostic.IncludeOrigins = [origin];
+        }
+
+        private static bool TryProjectToCallSite(MacroExpansionInfo expansion, SourceInfo source, ref int column, ref int endColumn)
+        {
+            var columns = expansion.SourceColumns;
+            if (columns is null || source is { Source: not "local" })
+                return false;
+
+            int start = int.MaxValue, end = -1;
+            var hasBodyText = false;
+            for (int i = Math.Max(column, 0), to = Math.Min(Math.Max(endColumn, column + 1), columns.Count); i < to; i++)
+            {
+                if (columns[i] < 0)
+                {
+                    hasBodyText = true;
+                    continue;
+                }
+
+                start = Math.Min(start, columns[i]);
+                end = Math.Max(end, columns[i] + 1);
+            }
+            // An argument with text from the macro body widens to the call
+            if (hasBodyText && end >= 0 && TryFindCall(expansion, start, end, out var callStart, out var callEnd))
+            {
+                start = callStart;
+                end = callEnd;
+            }
+            if (end < 0)
+                return false;
+
+            column = start;
+            endColumn = end;
+            return true;
+        }
+
+        // The macro call on the call site line that contains [start, end)
+        private static bool TryFindCall(MacroExpansionInfo expansion, int start, int end, out int callStart, out int callEnd)
+        {
+            callStart = callEnd = -1;
+            var line = expansion.CallSiteLine;
+            if (line is null)
+                return false;
+
+            foreach (var name in expansion.MacroNames)
+            {
+                for (var at = line.IndexOf(name, StringComparison.Ordinal); at >= 0; at = line.IndexOf(name, at + 1, StringComparison.Ordinal))
+                {
+                    var stop = CallEnd(line, at + name.Length);
+                    if (start >= at && end <= stop)
+                    {
+                        (callStart, callEnd) = (at, stop);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static int CallEnd(string line, int afterName)
+        {
+            if (afterName >= line.Length || line[afterName] != '(')
+                return afterName;
+
+            var depth = 0;
+            for (var i = afterName; i < line.Length; i++)
+            {
+                if (line[i] == '(')
+                    depth++;
+                else if (line[i] == ')' && --depth == 0)
+                    return i + 1;
+            }
+            return line.TrimEnd().Length;
         }
 
         /// <summary>

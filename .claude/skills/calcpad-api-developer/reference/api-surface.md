@@ -33,7 +33,7 @@ public class Parser
 }
 ```
 
-`Convert` chooses its output by extension. `outputFileName` may be a full path, empty (defaults to `.html` beside the input), or just `"html"` / `"htm"` / `"docx"` / `"pdf"` to mean "same name, this extension". Anything else returns `false`. It sets the process's current directory to the input file's folder so relative `#include` and `#read` paths resolve. When macro expansion fails, it writes a syntax-highlighted listing of the unwrapped code instead of a report, and still returns `true`.
+`Convert` chooses its output by extension. `outputFileName` may be a full path, empty (defaults to `.html` beside the input), or just `"html"` / `"htm"` / `"docx"` / `"pdf"` to mean "same name, this extension". Anything else returns `false`. It sets the process's current directory to the input file's folder so relative `#include` and `#read` paths resolve. A line that macro expansion rejects (a failed call or `#include`) shows as an error in the report, and the rest still runs.
 
 ## Settings Classes
 
@@ -49,6 +49,7 @@ public class MathSettings
 {
     public int Decimals { get; set; }                  // clamped to 0..15, default 2
     public int Degrees { get; set; }                   // TrigUnits: Deg=0, Rad=1, Grad=2. Default Deg
+    public bool ReturnAngleUnits { get; set; }         // default true
     public bool IsComplex { get; set; }                // default false
     public bool Substitute { get; set; }               // default true
     public bool FormatEquations { get; set; }          // default true
@@ -140,6 +141,7 @@ internal static Calcpad.Core.MathSettings ConvertMathSettings(MathSettings setti
     {
         Decimals = settings.Decimals,
         Degrees = settings.Degrees,
+        ReturnAngleUnits = settings.ReturnAngleUnits,
         IsComplex = settings.IsComplex,
         Substitute = settings.Substitute,
         FormatEquations = settings.FormatEquations,

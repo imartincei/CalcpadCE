@@ -2,9 +2,10 @@ import type {
     MacroDefinition,
     FunctionDefinition,
     VariableDefinition,
-    CustomUnitDefinition,
 } from '../types/api';
 import type { InsertItem } from '../types/snippets';
+import { applySnippetCustomizations } from '../services/customizations';
+import type { UserCustomizations } from '../services/customizations';
 import {
     buildInsertSnippet,
     formatInsertLabel,
@@ -17,7 +18,7 @@ import {
  * presence of `isSnippet` to its own CompletionItem / CompletionItemKind /
  * SnippetString equivalents.
  */
-export type CompletionKind = 'macro' | 'function' | 'variable' | 'unit' | 'snippet';
+export type CompletionKind = 'macro' | 'function' | 'variable' | 'snippet';
 
 export interface CompletionData {
     label: string;
@@ -29,10 +30,15 @@ export interface CompletionData {
     /** Markdown documentation. */
     documentation: string;
     sortText: string;
+    favorite?: boolean;
 }
 
+const SORT_FAVORITE = '00_';
 const SORT_USER = '0_';
 const SORT_BUILTIN = '1_';
+
+/** Shown after a starred item's label. */
+export const FAVORITE_COMPLETION_MARK = ' ★';
 
 /** Pulls a 0-indexed word start back over a preceding `#`, which the word pattern excludes. */
 export function completionRangeStart(lineText: string, wordStart: number): number {
@@ -65,7 +71,6 @@ export function buildParameterizedDoc(
     paramTypes: string[] | undefined,
     paramDescriptions: string[] | undefined,
     sourceFile: string | undefined,
-    defaults: (string | null)[] | undefined,
 ): string {
     let doc = `**${heading}**`;
     if (sourceFile) doc += `\n\nSource: \`${sourceFile}\``;
@@ -74,23 +79,16 @@ export function buildParameterizedDoc(
     if (params && params.length > 0) {
         const hasTypes = !!paramTypes && paramTypes.length > 0;
         const hasDescs = !!paramDescriptions && paramDescriptions.length > 0;
-        const hasDefaults = !!defaults && defaults.length > 0;
 
-        if (hasTypes || hasDescs || hasDefaults) {
+        if (hasTypes || hasDescs) {
             doc += '\n\n**Parameters:**';
             for (let i = 0; i < params.length; i++) {
                 const name = params[i];
                 const type = hasTypes && i < paramTypes!.length ? paramTypes![i] : undefined;
                 const desc = hasDescs && i < paramDescriptions!.length ? paramDescriptions![i] : undefined;
-                const def = hasDefaults && i < defaults!.length ? defaults![i] : undefined;
                 let line = `\n- \`${name}\``;
                 if (type) line += ` *(${type})*`;
                 if (desc) line += ` — ${desc}`;
-                if (def !== undefined && def !== null) {
-                    line += ` *(default: ${def})*`;
-                } else if (hasDefaults) {
-                    line += ` *(required)*`;
-                }
                 doc += line;
             }
         } else {
@@ -120,7 +118,7 @@ export function formatMacroCompletion(macro: MacroDefinition): CompletionData {
         documentation: buildParameterizedDoc(
             'User-defined macro', macro.description,
             macro.parameters, macro.paramTypes, macro.paramDescriptions,
-            source, macro.defaults,
+            source,
         ),
         sortText: SORT_USER + macro.name,
     };
@@ -137,7 +135,7 @@ export function formatFunctionCompletion(func: FunctionDefinition): CompletionDa
         documentation: buildParameterizedDoc(
             'User-defined function', func.description,
             func.parameters, func.paramTypes, func.paramDescriptions,
-            source, func.defaults,
+            source,
         ),
         sortText: SORT_USER + func.name,
     };
@@ -160,32 +158,55 @@ export function formatVariableCompletion(variable: VariableDefinition): Completi
     };
 }
 
-export function formatCustomUnitCompletion(unit: CustomUnitDefinition): CompletionData {
-    let doc = '**Custom unit**\n\nDefinition: `' + (unit.expression || '') + '`';
-    if (unit.source !== 'local' && unit.sourceFile) {
-        doc += '\n\nSource: `' + unit.sourceFile + '`';
+/** The variable's type on a 0-based line: the last change at or before it, else the first. */
+export function getVariableTypeAt(variable: VariableDefinition, line: number): string {
+    const changes = variable.typeChanges;
+    if (!changes) return variable.type;
+    let type = changes[0].type;
+    for (const change of changes) {
+        if (change.line > line) break;
+        type = change.type;
     }
-    return {
-        label: unit.name,
-        kind: 'unit',
-        insertText: unit.name,
-        isSnippet: false,
-        detail: 'Custom Unit = ' + (unit.expression || ''),
-        documentation: doc,
-        sortText: SORT_USER + unit.name,
-    };
+    return type;
 }
 
-export function formatBuiltinSnippetCompletion(item: InsertItem): CompletionData {
+/** Built-ins offered as completions: keyword-defining snippets, excluding units. */
+export function isCompletableBuiltin(item: InsertItem): boolean {
+    return !!item.keywordType && item.keywordType !== 'Unit';
+}
+
+/** Sorts starred snippets ahead of everything else. */
+export function builtinSortText(label: string, favorite: boolean): string {
+    return (favorite ? SORT_FAVORITE : SORT_BUILTIN) + label;
+}
+
+/** Completable built-ins plus custom snippets, each flagged when starred. */
+export function completableSnippets(
+    items: InsertItem[],
+    customizations: UserCustomizations | null,
+): { item: InsertItem; favorite: boolean }[] {
+    if (!customizations) return items.filter(isCompletableBuiltin).map(item => ({ item, favorite: false }));
+    const favorites = new Set(customizations.favoriteSnippets);
+    return applySnippetCustomizations(items, customizations)
+        .map(item => ({ item, favorite: favorites.has(item.key!) }))
+        .filter(({ item }) => !!item.customId || isCompletableBuiltin(item));
+}
+
+const CUSTOM_COMPLETION_KINDS: Partial<Record<string, CompletionKind>> = {
+    Function: 'function', Macro: 'macro', Variable: 'variable',
+};
+
+export function formatBuiltinSnippetCompletion(item: InsertItem, favorite = false): CompletionData {
     const asSnippet = hasSnippetPlaceholders(item);
     const label = formatInsertLabel(item);
     return {
         label,
-        kind: 'snippet',
+        kind: (item.customId && CUSTOM_COMPLETION_KINDS[item.keywordType ?? '']) || 'snippet',
         insertText: asSnippet ? buildInsertSnippet(item) : item.tag,
         isSnippet: asSnippet,
         detail: item.categoryPath || 'Built-in',
         documentation: item.description,
-        sortText: SORT_BUILTIN + label,
+        sortText: builtinSortText(label, favorite),
+        favorite,
     };
 }

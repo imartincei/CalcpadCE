@@ -58,16 +58,6 @@ namespace Calcpad.Core
                         .Append(s)
                         .Append(assignment)
                         .Append(RenderRpn(cf.Rpn, false, writer, out _));
-                    if (_parser.ShowWarnings && _parser._functionDefinitionIndex < _functions.Count - 1)
-                    {
-                        string warning = Messages.Function_redefined;
-                        if (format == OutputWriter.OutputFormat.Text)
-                            _stringBuilder.Append(warning);
-                        else if (format == OutputWriter.OutputFormat.Html)
-                            _stringBuilder.Append($"<b class=\"err\" title = \"{warning}\"> !!!</b>");
-                        else if (format == OutputWriter.OutputFormat.MathMl)
-                            _stringBuilder.Append($"<mtext class=\"err\" title=\"{warning}\"> !!!</mtext>");
-                    }
                 }
                 else
                 {
@@ -697,6 +687,9 @@ namespace Calcpad.Core
                     var cfParameterCount = t.ParameterCount - 1;
                     if (cfParameterCount < 0)
                     {
+                        if (t.Index < 0)
+                            throw SyntaxAnalyser.AtName(Exceptions.InvalidFunction(t.Content), t);
+
                         var cf = _functions[t.Index];
                         cfParameterCount = cf.ParameterCount - 1;
                     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Calcpad.Core;
 
@@ -76,6 +77,21 @@ namespace Calcpad.Highlighter.HtmlComment
         private static readonly Regex CssLength =
             new(@"^\d*\.?\d+(cm|mm|in|pt|pc|px)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        public static bool IsLength(string value) => value is not null && CssLength.IsMatch(value);
+
+        public static bool IsDateTimeFormat(string value)
+        {
+            try
+            {
+                _ = new DateTime(2000, 1, 1).ToString(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+
         public string Format { get; set; }
         public string Orientation { get; set; }
         public string MarginTop { get; set; }
@@ -100,6 +116,9 @@ namespace Calcpad.Highlighter.HtmlComment
             CheckMargin(errors, PdfSettingKey.MarginRight, "marginRight", MarginRight);
             CheckMargin(errors, PdfSettingKey.MarginBottom, "marginBottom", MarginBottom);
             CheckMargin(errors, PdfSettingKey.MarginLeft, "marginLeft", MarginLeft);
+            if (!IsDateTimeFormat(DateTimeFormat))
+                errors.Add(new(PdfSettingKey.DateTimeFormat,
+                    "'dateTimeFormat' must be a .NET date/time format string, e.g. M/d/yyyy h:mm tt"));
             CheckOneOf(errors, PdfSettingKey.HeaderFooterLines, "headerFooterLines", HeaderFooterLines, HeaderFooterLineModes);
             if (LineColor is not null && !HexColor.IsMatch(LineColor))
                 errors.Add(new(PdfSettingKey.LineColor, "'lineColor' must be a hex color, e.g. #b3b3b3"));

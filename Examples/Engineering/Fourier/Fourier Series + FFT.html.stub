@@ -1,7 +1,7 @@
 <div class="calcpad-output">
  <!-- Side-by-side comparison of the same function expanded by classical Fourier-coefficient integration and by the discrete FFT.
 <p>Highlights where the two reconstructions agree and how the sample count $n$ controls FFT-based aliasing. -->
- <h3>Fourier series expansion (classic)</h3>
+ <h1>Fourier series expansion (classic)</h1>
  <p>
   Number of iterations -
   <span class="eq">
@@ -14,6 +14,14 @@
   <span class="eq">
    <var>l</var>
    = 10
+  </span>
+ </p>
+ <p>
+  Number of samples -
+  <span class="eq">
+   <var>n</var>
+   <sub>s</sub>
+   = 32
   </span>
  </p>
  <p>
@@ -326,15 +334,8 @@ circle.Series2 {fill:YellowGreen;}
    </polygon>
   </g>
  </svg>
- <h3>Fourier series expansion (FFT)</h3>
+ <h1>Fourier series expansion (FFT)</h1>
  <hr/>
- <p>
-  Number of samples -
-  <span class="eq">
-   <var>n</var>
-   = 32
-  </span>
- </p>
  <p>
   Sampling step -
   <span class="eq">
@@ -345,6 +346,7 @@ circle.Series2 {fill:YellowGreen;}
     <span class="dvl">
     </span>
     <var>n</var>
+    <sub>s</sub>
    </span>
    =
    <span class="dvc">
@@ -367,6 +369,7 @@ circle.Series2 {fill:YellowGreen;}
    <b>range</b>
    ( 0;
    <var>n</var>
+   <sub>s</sub>
    ; 1 )  ·
    <var>dx</var>
    =
@@ -476,6 +479,7 @@ circle.Series2 {fill:YellowGreen;}
     <span class="dvl">
     </span>
     <var>n</var>
+    <sub>s</sub>
    </span>
    =
    <span class="dvc">
@@ -506,8 +510,8 @@ circle.Series2 {fill:YellowGreen;}
     <span class="dvl">
     </span>
     <var>n</var>
+    <sub>s</sub>
    </span>
-   <b class="err" title=" Warning! Function redefined.">!!!</b>
   </span>
   - cosine coefficients,
   <span class="eq">
@@ -527,8 +531,8 @@ circle.Series2 {fill:YellowGreen;}
     <span class="dvl">
     </span>
     <var>n</var>
+    <sub>s</sub>
    </span>
-   <b class="err" title=" Warning! Function redefined.">!!!</b>
   </span>
   -sine coefficients
  </p>
@@ -569,6 +573,7 @@ circle.Series2 {fill:YellowGreen;}
    <span class="dvr">
     <small>
      <var>n</var>
+     <sub>s</sub>
     </small>
     <span class="nary">∑</span>
     <small>

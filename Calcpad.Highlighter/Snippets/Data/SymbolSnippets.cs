@@ -5,8 +5,8 @@ using Calcpad.Highlighter.Snippets.Models;
 namespace Calcpad.Highlighter.Snippets.Data
 {
     /// <summary>
-    /// Snippet definitions for Greek characters and other special symbols. QuickType values
-    /// match the QUICK_TYPE_MAP in calcpad-frontend (quick-type.ts).
+    /// Snippet definitions for Greek characters and other special symbols. The frontends read
+    /// quick types from `extras.quickTypes` in calcpad-frontend's settings.default.json, not QuickType.
     /// </summary>
     public static class SymbolSnippets
     {
@@ -513,6 +513,38 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Label = "ℓ length",
                 Category = "Symbols/Special",
                 QuickType = "len"
+            },
+            new SnippetItem
+            {
+                Insert = "≥",
+                Description = "Greater than or equal to",
+                Label = "≥ greater than or equal",
+                Category = "Symbols/Special",
+                QuickType = "gte"
+            },
+            new SnippetItem
+            {
+                Insert = "≤",
+                Description = "Less than or equal to",
+                Label = "≤ less than or equal",
+                Category = "Symbols/Special",
+                QuickType = "lte"
+            },
+            new SnippetItem
+            {
+                Insert = "≈",
+                Description = "Approximately equal to",
+                Label = "≈ approximately equal",
+                Category = "Symbols/Special",
+                QuickType = "aeq"
+            },
+            new SnippetItem
+            {
+                Insert = "±",
+                Description = "Plus or minus",
+                Label = "± plus or minus",
+                Category = "Symbols/Special",
+                QuickType = "pm"
             }
         ];
 

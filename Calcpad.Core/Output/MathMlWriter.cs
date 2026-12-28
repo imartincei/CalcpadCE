@@ -121,7 +121,7 @@ namespace Calcpad.Core
         internal override string FormatOperator(char c) => c switch
         {
             '/' or '÷' => "<mo>/</mo>",
-            '*' => "<mo>·</mo>",
+            '*' => $"<mo>{MultiplySymbol}</mo>",
             '<' => "<mo>&lt;</mo>",
             '>' => "<mo>&gt;</mo>",
             '-' => "<mo>−</mo>",

@@ -15,6 +15,18 @@ namespace Calcpad.Highlighter.Snippets.Data
             // ============================================
             new SnippetItem
             {
+                Insert = "'<h1>text</h1>",
+                Description = "Heading level 1",
+                Category = "HTML"
+            },
+            new SnippetItem
+            {
+                Insert = "'<h2>text</h2>",
+                Description = "Heading level 2",
+                Category = "HTML"
+            },
+            new SnippetItem
+            {
                 Insert = "'<h3>text</h3>",
                 Description = "Heading level 3",
                 Category = "HTML"
@@ -113,6 +125,12 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Description = "Horizontal rule / divider",
                 Category = "HTML"
             },
+            new SnippetItem
+            {
+                Insert = "'<p style=\"break-before:page;\"></p>",
+                Description = "Page break (for printing / PDF)",
+                Category = "HTML"
+            },
 
             // ============================================
             // HTML CONTAINERS
@@ -168,21 +186,21 @@ namespace Calcpad.Highlighter.Snippets.Data
             },
             new SnippetItem
             {
-                Insert = "'<!--{\"desc\": \"text\", \"paramTypes\": [\"Scalar\"], \"paramDesc\": [\"text\"]}-->",
+                Insert = "'<!--{\"desc\": \"text\", \"paramTypes\": [\"value\"], \"paramDesc\": [\"text\"]}-->",
                 Description = "Full metadata comment with description, parameter types, and parameter descriptions",
                 Label = "Full parameter metadata",
                 Category = "Metadata Properties"
             },
             new SnippetItem
             {
-                Insert = "'<!--{\"paramTypes\": [\"Scalar\"], \"paramDesc\": [\"text\"]}-->",
+                Insert = "'<!--{\"paramTypes\": [\"value\"], \"paramDesc\": [\"text\"]}-->",
                 Description = "Metadata comment with parameter types and descriptions",
                 Label = "Parameter types + descriptions",
                 Category = "Metadata Properties"
             },
             new SnippetItem
             {
-                Insert = "'<!--{\"paramTypes\": [\"Scalar\"]}-->",
+                Insert = "'<!--{\"paramTypes\": [\"value\"]}-->",
                 Description = "Metadata comment with parameter types only",
                 Label = "Parameter types only",
                 Category = "Metadata Properties"

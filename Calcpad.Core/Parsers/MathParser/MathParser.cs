@@ -74,6 +74,8 @@ namespace Calcpad.Core
         internal bool HasInputFields;
         // If MathParser has input, the line is not cached in ExpressionParser
         internal int Line;
+        // First source line of a statement continued over several lines
+        internal int StatementLine;
         internal VariableSubstitutionOptions VariableSubstitution { get; set; }
         internal Unit Units { get; private set; }
         internal bool IsCanceled { get; private set; }
@@ -81,7 +83,6 @@ namespace Calcpad.Core
         internal bool IsPlotting { get; set; }
         internal bool IsCalculation { get; set; }
         internal bool Split { get; set; }
-        internal bool ShowWarnings { get; set; } = true;
         internal bool Phasor { get; set; } = false;
         public int Degrees { get => _calc.Degrees;  set => _calc.Degrees = value; }
         internal double PlotSVG => GetSettingsVariable("PlotSVG", double.NaN);
@@ -154,6 +155,12 @@ namespace Calcpad.Core
                 _solver.IsComplex = isComplex;
                 _vectorCalc.SetCalculator(_calc);
                 _matrixCalc.SetCalculator(_calc);
+                if (isComplex)
+                    AddComplexVariables();
+                else
+                    RemoveComplexVariables();
+
+                ClearCache();
             }
         }
 
@@ -469,27 +476,71 @@ namespace Calcpad.Core
             _variables.Add("e", new Variable(new RealValue(Math.E)));
             _variables.Add("pi", new Variable(pi));
             _variables.Add("π", new Variable(pi) { IsReadOnly = true });
-            ;
             if (_settings.IsComplex)
+                AddComplexVariables();
+        }
+
+        private static readonly string[] ComplexVariableNames = ["i", "ei", "πi"];
+        private Variable[] _complexVariables;
+
+        private static Variable[] CreateComplexVariables() =>
+        [
+            new(Core.Complex.ImaginaryOne),
+            new(Math.E * Core.Complex.ImaginaryOne),
+            new(Math.PI * Core.Complex.ImaginaryOne)
+        ];
+
+        private void AddComplexVariables()
+        {
+            _complexVariables = CreateComplexVariables();
+            for (int k = 0; k < ComplexVariableNames.Length; ++k)
+                _variables.TryAdd(ComplexVariableNames[k], _complexVariables[k]);
+        }
+
+        private void RemoveComplexVariables()
+        {
+            if (_complexVariables is null)
+                return;
+
+            // Keep constants the user reassigned
+            var defaults = CreateComplexVariables();
+            for (int k = 0; k < ComplexVariableNames.Length; ++k)
             {
-                _variables.Add("i", new Variable(Core.Complex.ImaginaryOne));
-                _variables.Add("ei", new Variable(Math.E * Core.Complex.ImaginaryOne));
-                _variables.Add("πi", new Variable(Math.PI * Core.Complex.ImaginaryOne));
+                var name = ComplexVariableNames[k];
+                if (_variables.TryGetValue(name, out var v) &&
+                    ReferenceEquals(v, _complexVariables[k]) &&
+                    v.Value.Equals(defaults[k].Value))
+                    _variables.Remove(name);
             }
+            _complexVariables = null;
         }
 
         public void Parse(ReadOnlySpan<char> expression, bool allowAssignment = true)
         {
+            if (ReadNames is null)
+                ParseExpression(expression, allowAssignment);
+            else
+                ParseRecordingNames(expression, allowAssignment);
+        }
+
+        private void ParseExpression(ReadOnlySpan<char> expression, bool allowAssignment)
+        {
             _result = RealValue.Zero;
             _isCalculated = false;
             _functionDefinitionIndex = -1;
-            var input = ResolveCallArguments(_input.GetInput(expression, allowAssignment));
-            new SyntaxAnalyser(_functions).Check(input, IsCalculation && IsEnabled, out var isFunctionDefinition);
+            var input = ResolveCallArguments(_input.GetInput(expression, allowAssignment, true));
+            new SyntaxAnalyser(_functions).Check(input, IsCalculation && IsEnabled,
+                IsCalculation && (IsEnabled || ReadNames is not null), out var isFunctionDefinition);
             _input.OrderOperators(input, isFunctionDefinition || _isSolver > 0 || IsPlotting, _assignmentIndex);
             if (isFunctionDefinition)
             {
                 if (_isSolver > 0)
-                    throw Exceptions.FunctionDefinitionInSolver();
+                {
+                    var ex = Exceptions.FunctionDefinitionInSolver();
+                    ex.Position = expression.Length - expression.TrimStart().Length;
+                    ex.EndPosition = expression.TrimEnd().Length;
+                    throw ex;
+                }
 
                 _rpn = null;
                 AddFunction(input);
@@ -505,14 +556,18 @@ namespace Calcpad.Core
             _functionDefinitionIndex = -1;
             if (cacheId >= 0 && cacheId < _equationCache.Count)
             {
-                _targetUnits = _equationCache[cacheId].TargetUnits;
-                _rpn = _equationCache[cacheId].Rpn;
+                var equation = _equationCache[cacheId];
+                if (equation.IsStale)
+                    return false;
+
+                _targetUnits = equation.TargetUnits;
+                _rpn = equation.Rpn;
                 return true;
             }
             return false;
         }
 
-        public int WriteEquationToCache(bool isVisible = true)
+        public int WriteEquationToCache(bool isVisible = true, int cacheId = -1)
         {
             if (_rpn is null)
                 return -1;
@@ -521,7 +576,12 @@ namespace Calcpad.Core
             if (!isVisible)
                 f = _compiler.Compile(_rpn, true);
 
-            var equation = new Equation(_rpn, _targetUnits, f);
+            var equation = new Equation(_rpn, _targetUnits, f, this);
+            if (cacheId >= 0 && cacheId < _equationCache.Count)
+            {
+                _equationCache[cacheId] = equation;
+                return cacheId;
+            }
             _equationCache.Add(equation);
             return _equationCache.Count - 1;
         }
@@ -553,7 +613,7 @@ namespace Calcpad.Core
             if (_functionDefinitionIndex < 0)
             {
                 bool isAssignment = _rpn[0].Type == TokenTypes.Variable && IsAssignment(_rpn[^1].Content);
-                _calc.ReturnAngleUnits = GetSettingsVariable("ReturnAngleUnits", 0) != 0d;
+                _calc.ReturnAngleUnits = GetSettingsVariable("ReturnAngleUnits", _settings.ReturnAngleUnits ? 1d : 0d) != 0d;
                 Func<IValue> f = null;
                 if (!isVisible && cacheId >= 0 && cacheId < _equationCache.Count)
                     f = _equationCache[cacheId].Function;
@@ -619,6 +679,14 @@ namespace Calcpad.Core
                 throw Exceptions.ResultNotReal(Core.Complex.Format(value.Complex, _settings.Decimals, Phasor, OutputWriter.OutputFormat.Text));
         }
 
+        private IScalarValue CheckConstant(IScalarValue value)
+        {
+            if (value is ComplexValue c && !c.IsReal && !_settings.IsComplex)
+                throw Exceptions.ComplexNumberInRealMode();
+
+            return value;
+        }
+
         private void AddFunction(Queue<Token> input)
         {
             var t = input.Dequeue();
@@ -644,6 +712,7 @@ namespace Calcpad.Core
                         if (t.Type == TokenTypes.Variable)
                         {
                             parameters.Add(t.Content);
+                            BindName(t.Content);
                             if (input.Count != 0 &&
                                 input.Peek().Type == TokenTypes.Operator &&
                                 input.Peek().Content == "=")
@@ -717,6 +786,8 @@ namespace Calcpad.Core
                         if (index >= 0)
                             cf.Clear();
 
+                        cf.Name = name;
+                        cf.SourceLine = StatementLine > 0 && StatementLine <= Line ? StatementLine : Line;
                         _functionDefinitionIndex = _functions.Add(name, cf);
                         return;
                     }
@@ -762,7 +833,7 @@ namespace Calcpad.Core
                 return null;
 
             var input = ResolveCallArguments(_input.GetInput(expression, false));
-            new SyntaxAnalyser(_functions).Check(input, IsEnabled, out _);
+            new SyntaxAnalyser(_functions).Check(input, IsEnabled, IsEnabled, out _);
             _input.OrderOperators(input, true, 0);
             var rpn = Input.GetRpn(input);
             BindParameters(parameters, rpn);

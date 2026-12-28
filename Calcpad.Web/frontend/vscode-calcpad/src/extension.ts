@@ -1,14 +1,18 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as os from 'os';
-import { pdfResponseError, isBrowserNotFound, isBrowserLaunchFailed, installPdfBrowser, CalcpadApiClient, combineSignals, resolveEffectivePdfSettings, pdfSettingsFromDocument, parseConvertErrorHeader, parseConvertPauseHeader, findMetadataCommentBlock, serializeMetadataComment, computeMetadataBlock, buildSourceDefinitionResolver, extractBodyHtml, UiOverrideStore, UiPauseStore, hasPauseSteps, writeUiOverrides, extractUiControls, variantRender, inlineImageSources, createReferenceResolver, isCompiledPath, documentHasUiDirectives, COMPILED_EXTENSION, MAX_COMPILED_IMAGE_TOTAL_BYTES, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, MAX_HTML_MIRROR_CHARS, MAX_INLINE_IMAGE_TOTAL_BYTES, previewSizeLimitChars, previewLimitNoticeHtml, formatSize, truncateForOutput, consoleRelayGuardScript, coerceLogLevel, setLogLevel, getLogLevel, ConnectionMonitor , getParseModeAt, findFileInfoSpan, planFileInfoStamp, stampFileInfoText, onlyReviewChanged, pdfDocumentTitle } from 'calcpad-frontend';
-import type { PdfSettings as FrontendPdfSettings, ExportVariant, UiControl, UiOverrides, CalcpadError } from 'calcpad-frontend';
+import { pdfResponseError, isBrowserNotFound, isBrowserLaunchFailed, installPdfBrowser, CalcpadApiClient, combineSignals, resolveEffectivePdfSettings, pdfSettingsFromDocument, parseConvertErrorHeader, parseConvertPauseHeader, findMetadataCommentBlock, serializeMetadataComment, computeMetadataBlock, buildSourceDefinitionResolver, extractBodyHtml, UiOverrideStore, UiPauseStore, UiEditHistory, hasPauseSteps, writeUiOverrides, extractUiControls, variantRender, inlineImageSources, createReferenceResolver, isCompiledPath, documentHasUiDirectives, COMPILED_EXTENSION, MAX_COMPILED_IMAGE_TOTAL_BYTES, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, MAX_HTML_MIRROR_CHARS, MAX_INLINE_IMAGE_TOTAL_BYTES, previewSizeLimitChars, previewLimitNoticeHtml, formatSize, truncateForOutput, consoleRelayGuardScript, coerceLogLevel, setLogLevel, getLogLevel, ConnectionMonitor , getParseModeAt, toRangeEdits, readUiOverrides, planMetadataFooter, planUiValueToSource, uiOverrideKeysFor, uiControlsWithEditedValues, planFileInfoStamp, stampFileInfoText, onlyReviewChanged, pdfDocumentTitle, pdfViewerHtml, pdfPreviewErrorHtml } from 'calcpad-frontend';
+import type { PdfSettings as FrontendPdfSettings, ExportVariant, UiControl, UiOverrides, CalcpadError, LineEdit, SourceEdit } from 'calcpad-frontend';
 import { CalcpadServerLinter } from './calcpadServerLinter';
+import { CalcpadRunDiagnostics } from './calcpadRunDiagnostics';
 import { CalcpadSemanticTokensProvider, semanticTokensLegend } from './calcpadSemanticTokensProvider';
 import { CalcpadVueUIProvider } from './calcpadVueUIProvider';
 import { CalcpadSettingsManager } from './calcpadSettings';
 import { OperatorReplacer } from './operatorReplacer';
 import { QuickTyper } from './quickTyper';
+import { collectVSCodeHotkeys, syncKeybindings } from './keybindingSync';
+import { readCustomizations, RUN_SETTING_HOTKEY_COMMAND, snippetDraftAt, snippetDraftFromText } from 'calcpad-frontend';
+import type { HotkeyBinding } from 'calcpad-frontend';
 import { CalcpadCompletionProvider } from './calcpadCompletionProvider';
 import { CalcpadIncludeCompletionProvider } from './calcpadIncludeCompletionProvider';
 import { CalcpadInsertManager } from './calcpadInsertManager';
@@ -27,6 +31,8 @@ import { DotnetRuntimeManager } from './dotnetRuntimeManager';
 import { VSCodeLogger, VSCodeFileSystem } from './adapters';
 import { expandEnvVars } from './calcpadLocationResolver';
 import { installJuliaMonoCommand, maybePromptInstall } from './installFont';
+import { MetadataFooterView } from './metadataFooterView';
+import { UiOverrideHintsProvider, REVEAL_UI_OVERRIDES_COMMAND } from './uiOverrideHints';
 import { renderIntoShell, setShellLoading, getFrameAgentScript, frameStateFor, handleFrameStateMessage, lastRenderedHtml, copyPreviewSelection } from './previewFrame';
 
 // The wrapped ("regular") and unwrapped previews are independent panels that can
@@ -45,10 +51,13 @@ let uiPanel: vscode.WebviewPanel | undefined = undefined;
 let uiReportPanel: vscode.WebviewPanel | undefined = undefined;
 const uiOverrides = new UiOverrideStore();
 const uiOverridesDirty = new Set<string>();
+// Undo/redo of entered values, per document tab.
+const uiHistory = new UiEditHistory();
 // The #pause step each input form is on, shared with the compiled-worksheet editor.
 const uiPause = new UiPauseStore();
 // Controls each document's last input-form render produced, keyed like the store above.
 const uiControls = new Map<string, UiControl[]>();
+let uiOverrideHints: UiOverrideHintsProvider | undefined;
 // Document the input form is currently showing, so its values can be prompted
 // about and dropped when the form closes.
 let uiPanelDocKey: string | undefined = undefined;
@@ -97,7 +106,7 @@ function syncInputMode(): void {
         && input.viewType.endsWith(CalcpadCompiledEditorProvider.reportViewType);
     const sourceless = !!compiled || compiledReport;
     vueUiProvider?.setInputMode(!!uiPanel || sourceless, sourceless);
-    syncUiPauseContext();
+    syncUiFormContext();
 }
 
 /** The document whose #pause steps the Previous/Next buttons act on. */
@@ -105,12 +114,22 @@ function activeUiPauseDocKey(): string | undefined {
     return activeCompiledUri()?.toString() ?? (uiPanel ? uiPanelDocKey : undefined);
 }
 
-function syncUiPauseContext(): void {
+function syncUiFormContext(): void {
     const docKey = activeUiPauseDocKey();
     const state = docKey ? uiPause.state(docKey) : undefined;
     void vscode.commands.executeCommand('setContext', 'calcpad.uiPauseActive', hasPauseSteps(state));
     void vscode.commands.executeCommand('setContext', 'calcpad.uiPauseHasPrevious', !!state && state.previous !== null);
     void vscode.commands.executeCommand('setContext', 'calcpad.uiPauseHasNext', !!state && state.next !== null);
+    const history = docKey ? uiHistory.state(docKey) : undefined;
+    void vscode.commands.executeCommand('setContext', 'calcpad.uiCanUndo', !!history?.undo);
+    void vscode.commands.executeCommand('setContext', 'calcpad.uiCanRedo', !!history?.redo);
+}
+
+/** Asked of the form's frame, which flushes pending grid edits before posting it back. */
+function requestUiHistory(op: 'uiUndo' | 'uiRedo'): void {
+    const compiled = activeCompiledUri();
+    const panel = compiled ? compiledEditor?.formPanel(compiled) : uiPanel;
+    void panel?.webview.postMessage({ type: 'cpdUiHistory', op });
 }
 
 async function stepUiPause(direction: 'next' | 'previous'): Promise<void> {
@@ -187,6 +206,55 @@ async function saveUiValuesFor(document: vscode.TextDocument): Promise<number | 
     return Object.keys(overrides).length;
 }
 
+function autoSyncUiValues(document: vscode.TextDocument): boolean {
+    return CalcpadSettingsManager.getInstance().getExtraBool('autoSyncUiValues', false) && !isCompiledPath(document.fileName);
+}
+
+async function applyLineEdits(document: vscode.TextDocument, edits: LineEdit[]): Promise<boolean> {
+    if (!edits.length) return true;
+    const edit = new vscode.WorkspaceEdit();
+    edit.set(document.uri, metadataTextEdits(document, edits));
+    return vscode.workspace.applyEdit(edit);
+}
+
+/** With auto-sync on, writes a form value into its `#UI` line. False when it stays an override. */
+async function syncUiValueToSource(document: vscode.TextDocument, key: string, value: string): Promise<boolean> {
+    if (!autoSyncUiValues(document)) return false;
+    const docKey = document.uri.toString();
+    const controls = uiOverrideHints?.tracker.controlsFor(docKey) ?? uiControls.get(docKey);
+    const control = controls?.find(c => c.key === key);
+    if (!controls || !control) return false;
+    const text = document.getText();
+    const plan = planUiValueToSource(text.split(/\r?\n/), control, value, readUiOverrides(text) ?? {}, controls);
+    const entered = uiOverrideKeysFor(uiOverrides.toRecord(docKey) ?? {}, control, controls);
+    if (!plan || !entered || !await applyLineEdits(document, plan.edits)) return false;
+    uiOverrides.forget(docKey, [...plan.removed, ...entered], document.getText());
+    return true;
+}
+
+/** With auto-sync on, typing into a `#UI` line's value drops the overrides that shadowed it. */
+function clearEditedUiOverrides(document: vscode.TextDocument, before: UiControl[], edits: SourceEdit[]): void {
+    if (!autoSyncUiValues(document)) return;
+    const edited = uiControlsWithEditedValues(before, edits,
+        l => l >= 1 && l <= document.lineCount ? document.lineAt(l - 1).text : undefined);
+    if (!edited.length) return;
+    // Not from inside the change event.
+    setTimeout(async () => {
+        const docKey = document.uri.toString();
+        const saved = readUiOverrides(document.getText()) ?? {};
+        const entered = uiOverrides.toRecord(docKey) ?? {};
+        const savedKeys = new Set(edited.flatMap(c => uiOverrideKeysFor(saved, c, before) ?? []));
+        const enteredKeys = edited.flatMap(c => uiOverrideKeysFor(entered, c, before) ?? []);
+        if (!savedKeys.size && !enteredKeys.length) return;
+        if (savedKeys.size) {
+            const keep = Object.fromEntries(Object.entries(saved).filter(([k]) => !savedKeys.has(k)));
+            if (!await applyLineEdits(document, planMetadataFooter(document.getText().split(/\r?\n/), { uiOverrides: keep }))) return;
+        }
+        uiOverrides.forget(docKey, [...savedKeys, ...enteredKeys], document.getText());
+        vueUiProvider?.refreshDocumentMetadata();
+    }, 0);
+}
+
 // Version stamped into file info on save; set on activation.
 let extensionVersion = '';
 /** Injected by rollup.config.js from tools/version.mjs; absent when compiled by tsc alone. */
@@ -194,29 +262,6 @@ declare const __CALCPAD_VERSION__: string | undefined;
 
 function fileInfoStamper(): { userName: string; programVersion: string } {
     return { userName: CalcpadSettingsManager.getInstance().getExtra('userName', ''), programVersion: extensionVersion };
-}
-
-// VS Code has no API for hiding a line, so the file-info comment's text is collapsed behind a placeholder.
-let fileInfoDecoration: vscode.TextEditorDecorationType | undefined = undefined;
-
-function refreshFileInfoDecorations(editors: readonly vscode.TextEditor[] = vscode.window.visibleTextEditors): void {
-    if (!fileInfoDecoration) return;
-    const show = CalcpadSettingsManager.getInstance().getExtraBool('showFileInfoLine', false);
-    for (const editor of editors) {
-        const document = editor.document;
-        if (document.languageId !== 'calcpad') continue;
-        const span = show ? null : findFileInfoSpan(i => document.lineAt(i).text, document.lineCount);
-        const options: vscode.DecorationOptions[] = [];
-        for (let line = span?.start ?? 0; span && line <= span.end; line++) {
-            options.push({
-                range: document.lineAt(line).range,
-                renderOptions: line === span.start
-                    ? { before: { contentText: '⋯ file info hidden (see Info tab)', color: new vscode.ThemeColor('editorCodeLens.foreground'), fontStyle: 'italic' } }
-                    : undefined,
-            });
-        }
-        editor.setDecorations(fileInfoDecoration, options);
-    }
 }
 
 /**
@@ -239,15 +284,18 @@ async function savedTextOf(document: vscode.TextDocument): Promise<string | unde
 
 async function fileInfoStampEdits(document: vscode.TextDocument): Promise<vscode.TextEdit[]> {
     const saved = await savedTextOf(document);
-    const edit = planFileInfoStamp(document.getText().split(/\r?\n/), {
+    const edits = planFileInfoStamp(document.getText().split(/\r?\n/), {
         ...fileInfoStamper(),
         fileName: document.isUntitled ? '' : document.fileName,
         reviewOnly: saved !== undefined && onlyReviewChanged(saved, document.getText()),
     });
+    return metadataTextEdits(document, edits);
+}
+
+function metadataTextEdits(document: vscode.TextDocument, edits: LineEdit[]): vscode.TextEdit[] {
     const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
-    return [edit.isNew
-        ? vscode.TextEdit.insert(new vscode.Position(0, 0), edit.text + eol)
-        : vscode.TextEdit.replace(document.lineAt(edit.line).range.with({ end: document.lineAt(edit.endLine).range.end }), edit.text)];
+    return toRangeEdits(edits, document.lineCount, i => document.lineAt(i).text.length, eol).map(r =>
+        vscode.TextEdit.replace(new vscode.Range(r.startLine, r.startCharacter, r.endLine, r.endCharacter), r.text));
 }
 
 /**
@@ -275,8 +323,9 @@ async function discardUiValues(docKey: string | undefined, allowCancel = false):
     }
     uiOverrides.clear(docKey);
     uiOverridesDirty.delete(docKey);
+    uiHistory.clear(docKey);
     uiPause.clear(docKey);
-    syncUiPauseContext();
+    syncUiFormContext();
     return true;
 }
 
@@ -320,6 +369,7 @@ async function refreshPreviewPanels(document: vscode.TextDocument): Promise<void
     if (uiReportPanel) await updatePreviewContent(uiReportPanel, text, document.uri, false, undefined, false, true);
 }
 let linter: CalcpadServerLinter;
+let runDiagnostics: CalcpadRunDiagnostics | undefined;
 let definitionsService: CalcpadDefinitionsService;
 let serverManager: CalcpadServerManager | undefined;
 let outputChannel: VSCodeLogger;
@@ -329,6 +379,14 @@ let extensionContext: vscode.ExtensionContext;
 let vueUiProvider: CalcpadVueUIProvider | undefined;
 // Set in activate(); the module-level export commands need it outside that scope.
 let sharedApiClient: CalcpadApiClient | undefined;
+// Set in activate(); reruns lint and definitions after a preview run.
+let refreshDocumentAnalysis: ((document: vscode.TextDocument) => void) | undefined;
+
+// Auto-run makes lint and definitions use the run's trace, so they wait for it.
+const useTrace = () => CalcpadSettingsManager.getInstance().getExtraBool('autoRun', true);
+const runFollows = (document: vscode.TextDocument) => useTrace()
+    && !!(wrappedPanel || unwrappedPanel || uiPanel || uiReportPanel)
+    && vscode.window.activeTextEditor?.document === document;
 
 const NO_SERVER_MESSAGE = 'No CalcpadCE server available — the bundled server did not start '
     + 'and no remote server URL is configured.';
@@ -389,15 +447,16 @@ const PREVIEW_BUSY_DELAY_MS = 400;
  */
 function updateMetadataContext(editor: vscode.TextEditor | undefined): void {
     let block = null;
-    if (editor && (editor.document.languageId === 'calcpad' || editor.document.languageId === 'plaintext')) {
-        const lines = editor.document.getText().split(/\r?\n/);
-        const line = editor.selection.active.line;
-        const docKey = editor.document.uri.toString();
+    const calcpadEditor = editor && (editor.document.languageId === 'calcpad' || editor.document.languageId === 'plaintext') ? editor : undefined;
+    if (calcpadEditor) {
+        const lines = calcpadEditor.document.getText().split(/\r?\n/);
+        const line = calcpadEditor.selection.active.line;
+        const docKey = calcpadEditor.document.uri.toString();
         block = computeMetadataBlock(lines, line, buildSourceDefinitionResolver(lines));
         if (block) block.docKey = docKey;
     }
     vscode.commands.executeCommand('setContext', 'calcpad.inMetadataComment', block !== null && !block.isNew);
-    vueUiProvider?.updateMetadataContext(block);
+    vueUiProvider?.updateMetadataContext(block, calcpadEditor);
     // Sent with the block so the panel's saved-values list follows the document the
     // cursor is actually in, rather than keeping the last one it asked about.
     vueUiProvider?.updateUiControls(editor ? uiControls.get(editor.document.uri.toString()) ?? null : null);
@@ -458,6 +517,36 @@ function getPdfSettings(documentContent?: string, sourceFileUri?: vscode.Uri): F
         : '';
 
     return resolveEffectivePdfSettings(stored, pdfSettingsFromDocument(lines), pdfDocumentTitle(lines, fileName));
+}
+
+let pdfjsSources: Promise<{ libSource: string; workerSource: string }> | undefined;
+
+/** pdf.js, copied into dist/pdfjs by the rollup build. */
+function loadPdfjsSources(): Promise<{ libSource: string; workerSource: string }> {
+    const dir = vscode.Uri.joinPath(extensionContext.extensionUri, 'dist', 'pdfjs');
+    const read = async (name: string) =>
+        new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(dir, name)));
+    pdfjsSources ??= Promise.all([read('pdf.min.mjs'), read('pdf.worker.min.mjs')])
+        .then(([libSource, workerSource]) => ({ libSource, workerSource }))
+        .catch((err) => { pdfjsSources = undefined; throw err; });
+    return pdfjsSources;
+}
+
+/** The PDF export of `html` in a pdf.js viewer, or null when a newer render superseded it. */
+async function pdfPreviewHtml(html: string, content: string, sourceFileUri: vscode.Uri, docKey: string): Promise<string | null> {
+    const theme = getEffectivePreviewTheme();
+    try {
+        if (!sharedApiClient) throw new Error(NO_SERVER_MESSAGE);
+        const [pdf, sources] = await Promise.all([
+            sharedApiClient.pdf(html, getPdfSettings(content, sourceFileUri), { key: `previewPdf:${docKey}` }),
+            loadPdfjsSources(),
+        ]);
+        return pdf ? pdfViewerHtml({ pdf, theme, ...sources }) : null;
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        outputChannel.appendLine(`[PDF preview] ${message}`, 'warning');
+        return pdfPreviewErrorHtml(message, theme);
+    }
 }
 
 function getEffectivePreviewTheme(): 'light' | 'dark' {
@@ -896,7 +985,17 @@ function getLineLinkScript(scrollToLine?: number, includeLinks: boolean = true):
  * no `activeTextEditor` whose folder local images could be resolved against (a
  * compiled worksheet carries its images inline anyway).
  */
-async function updatePreviewContent(panel: vscode.WebviewPanel, content: string, sourceFileUri: vscode.Uri, unwrapped: boolean = false, scrollToLine?: number, enableUi: boolean = false, forPrint: boolean = false, standalone: boolean = false) {
+async function updatePreviewContent(...args: Parameters<typeof renderPreviewContent>): Promise<void> {
+    const [, content, sourceFileUri] = args;
+    try {
+        await renderPreviewContent(...args);
+    } finally {
+        const document = vscode.workspace.textDocuments.find(d => d.uri.toString() === sourceFileUri.toString());
+        if (useTrace() && document?.getText() === content) refreshDocumentAnalysis?.(document);
+    }
+}
+
+async function renderPreviewContent(panel: vscode.WebviewPanel, content: string, sourceFileUri: vscode.Uri, unwrapped: boolean = false, scrollToLine?: number, enableUi: boolean = false, forPrint: boolean = false, standalone: boolean = false) {
     const docKey = sourceFileUri.toString();
     // The plain preview shows the document as written, unless the setting asks it to
     // render the entered values too — a debugging view of the filled-in form.
@@ -934,14 +1033,14 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
                 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
                 <title>CalcpadCE Preview${unwrapped ? ' Unwrapped' : ''}</title>
                 <style>
-                    body { color: ${c.fg}; background: ${c.bg}; padding: 20px; font-family: var(--vscode-font-family); }
-                    h3 { text-align: center; }
+                    body { color: ${c.fg}; background: ${c.bg}; padding: 20px; font: var(--vscode-font-size)/1.5 var(--vscode-font-family); }
+                    h3 { text-align: center; font-size: inherit; }
                     p { text-align: center; }
-                    table { margin: 1em auto; border-collapse: collapse; text-align: left; font-size: 0.9em; }
+                    table { margin: 1em auto; border-collapse: collapse; text-align: left; }
                     th, td { padding: 4px 12px; }
-                    th { text-align: right; font-weight: normal; opacity: 0.7; }
-                    td { font-family: var(--vscode-editor-font-family, monospace); }
-                    h4 { text-align: center; margin-top: 1.5em; margin-bottom: 0.3em; }
+                    th { text-align: right; font-weight: normal; }
+                    kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: inherit; padding: 1px 4px; border: 1px solid; border-radius: 3px; }
+                    h4 { text-align: center; font-size: inherit; margin-top: 1.5em; margin-bottom: 0.3em; }
                     a { color: ${c.link}; }
                 </style>
             </head>
@@ -950,17 +1049,17 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
                 <p>Start typing to see the preview.</p>
                 <h4>Formatting Hotkeys</h4>
                 <table>
-                    <tr><th>Bold</th><td>Ctrl+B</td></tr>
-                    <tr><th>Italic</th><td>Ctrl+I</td></tr>
-                    <tr><th>Underline</th><td>Ctrl+U</td></tr>
-                    <tr><th>Subscript</th><td>Ctrl+=</td></tr>
-                    <tr><th>Superscript</th><td>Ctrl+Shift+=</td></tr>
-                    <tr><th>Heading 1-6</th><td>Ctrl+1 ... Ctrl+6</td></tr>
-                    <tr><th>Paragraph</th><td>Ctrl+L</td></tr>
-                    <tr><th>Line Break</th><td>Ctrl+R</td></tr>
-                    <tr><th>Bulleted List</th><td>Ctrl+Shift+L</td></tr>
-                    <tr><th>Numbered List</th><td>Ctrl+Shift+N</td></tr>
-                    <tr><th>Toggle Comment</th><td>Ctrl+Q</td></tr>
+                    <tr><th>Bold</th><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td></tr>
+                    <tr><th>Italic</th><td><kbd>Ctrl</kbd>+<kbd>I</kbd></td></tr>
+                    <tr><th>Underline</th><td><kbd>Ctrl</kbd>+<kbd>U</kbd></td></tr>
+                    <tr><th>Subscript</th><td><kbd>Ctrl</kbd>+<kbd>=</kbd></td></tr>
+                    <tr><th>Superscript</th><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd></td></tr>
+                    <tr><th>Heading 1-6</th><td><kbd>Ctrl</kbd>+<kbd>1</kbd> ... <kbd>Ctrl</kbd>+<kbd>6</kbd></td></tr>
+                    <tr><th>Paragraph</th><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td></tr>
+                    <tr><th>Line Break</th><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td></tr>
+                    <tr><th>Bulleted List</th><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td></tr>
+                    <tr><th>Numbered List</th><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td></tr>
+                    <tr><th>Toggle Comment</th><td><kbd>Ctrl</kbd>+<kbd>Q</kbd></td></tr>
                 </table>
                 <h4>Resources</h4>
                 <p><a href="https://github.com/imartincei/CalcpadCE">CalcpadCE on GitHub</a></p>
@@ -987,10 +1086,12 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
         outputChannel.appendLine(`Making API call to ${endpoint}...`, 'verbose');
 
         const theme = getEffectivePreviewTheme();
+        // Rendered as an export would be, so the pages match the exported PDF.
+        const pdfView = !enableUi && !unwrapped && settingsManager.getExtraBool('previewPdf', false);
         const requestBody = JSON.stringify({
             content: content,
             settings: settings,
-            theme: theme,
+            theme: pdfView ? undefined : theme,
             forceUnwrappedCode: unwrapped,
             sourceFilePath: sourceFileUri.fsPath,
             enableUi: enableUi,
@@ -998,10 +1099,10 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
             uiOverrides: applyOverrides ? uiOverridesFor(docKey, content) : undefined,
             // The report is a print layout, but on screen beside the editor, so it
             // keeps the line links that forPrint would otherwise suppress.
-            includeLineAnchors: forPrint ? true : undefined,
+            includeLineAnchors: pdfView ? false : forPrint ? true : undefined,
             // The input form has no source editor for "on line [N]" to point at, and
             // neither does the report while it's shown behind that form.
-            hideErrorLines: forPrint && uiPanel !== undefined ? true : undefined,
+            hideErrorLines: !pdfView && forPrint && uiPanel !== undefined ? true : undefined,
             stepPauses: enableUi,
             pauseAfter: enableUi ? uiPause.pauseAfter(docKey) : undefined,
             write: settingsManager.mayWrite(forPrint, enableUi)
@@ -1036,10 +1137,11 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
         }
         outputChannel.appendLine('API call successful', 'verbose');
 
-        vueUiProvider?.updateConvertErrors(parseConvertErrorHeader(response));
+        // A PDF view renders without line anchors, so Core records no errors.
+        if (!pdfView) runDiagnostics?.update(sourceFileUri, parseConvertErrorHeader(response));
         if (enableUi) {
             uiPause.update(docKey, parseConvertPauseHeader(response));
-            syncUiPauseContext();
+            syncUiFormContext();
         }
 
         // Use the entire API response as the webview HTML
@@ -1071,7 +1173,8 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
         // The controls this document really has, which is what tells the Properties tab
         // whether a saved #UI value still applies to anything.
         if (enableUi) {
-            uiControls.set(docKey, extractUiControls(apiResponse));
+            uiControls.set(docKey, extractUiControls(apiResponse, content));
+            uiOverrideHints?.tracker.setControls(docKey, uiControls.get(docKey)!);
             vueUiProvider?.updateUiControls(uiControls.get(docKey) ?? null);
         }
 
@@ -1088,6 +1191,15 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
         const documentDir = activeEditor && !activeEditor.document.isUntitled
             ? path.dirname(activeEditor.document.uri.fsPath) : '';
         const imageCache = await buildImageCache(apiResponse, documentDir, MAX_INLINE_IMAGE_TOTAL_BYTES);
+
+        if (pdfView) {
+            const viewerHtml = await pdfPreviewHtml(applyImageCache(apiResponse, imageCache), content, sourceFileUri, docKey);
+            if (viewerHtml === null) return;
+            const pdfFrameState = frameStateFor(panel, docKey);
+            renderIntoShell(panel, viewerHtml.replace('</head>', getFrameAgentScript({ scroll: pdfFrameState.scroll }) + '</head>'),
+                { background: previewBackground() });
+            return;
+        }
 
         // Inject JavaScript for error link navigation and console interception. The relay cap
         // goes to both blocks that install the guard, since only the first to run sets it.
@@ -1120,6 +1232,7 @@ async function updatePreviewContent(panel: vscode.WebviewPanel, content: string,
         const agentScript = getFrameAgentScript({
             scroll: scrollToLine === undefined ? frameState.scroll : undefined,
             uiPosition: frameState.uiPosition,
+            uiHistory: enableUi ? uiHistory.state(docKey) : undefined,
             maxConsoleMessages,
         });
         // Consumed once, matching the #UI script's own semantics: a stale position must
@@ -1422,7 +1535,7 @@ async function writeDataFiles() {
             ? 'Ran the document; #write and #append are up to date.'
             : `Ran with ${errors.length} error${errors.length === 1 ? '' : 's'} — some output may be missing.`;
         vueUiProvider?.writeFilesResult(ok, message);
-        vueUiProvider?.updateConvertErrors(errors);
+        runDiagnostics?.update(source.uri, errors);
         if (ok)
             vscode.window.showInformationMessage(message);
         else
@@ -1704,11 +1817,31 @@ function handlePreviewMessage(message: any, kind: PreviewKind) {
         case 'uiValueChange': {
             const sourceEditor = previewSourceEditor;
             if (!sourceEditor || kind !== 'ui') break;
+            const document = sourceEditor.document;
+            const docKey = document.uri.toString();
+            const varName = String(message.varName);
+            const newValue = String(message.newValue);
+            void (async () => {
+                if (!await syncUiValueToSource(document, varName, newValue)) {
+                    if (!uiHistory.set(docKey, uiOverrides, docKey, varName, newValue)) return;
+                    uiOverridesDirty.add(docKey);
+                }
+                // Refreshes the form (so the control keeps the entered value) and the
+                // report panel beside it (so the result updates).
+                void refreshPreviewPanels(document);
+            })();
+            break;
+        }
+        case 'uiUndo':
+        case 'uiRedo': {
+            const sourceEditor = previewSourceEditor;
+            if (!sourceEditor || kind !== 'ui') break;
             const docKey = sourceEditor.document.uri.toString();
-            if (!uiOverrides.set(docKey, String(message.varName), String(message.newValue))) break;
+            const applied = message.type === 'uiUndo'
+                ? uiHistory.undo(docKey, uiOverrides, docKey)
+                : uiHistory.redo(docKey, uiOverrides, docKey);
+            if (!applied) break;
             uiOverridesDirty.add(docKey);
-            // Refreshes the form (so the control keeps the entered value) and the
-            // report panel beside it (so the result updates).
             void refreshPreviewPanels(sourceEditor.document);
             break;
         }
@@ -1886,6 +2019,10 @@ export async function activate(context: vscode.ExtensionContext) {
         // Create shared API client (uses remote URL initially, switches to local when server starts)
         const apiClient = new CalcpadApiClient(settingsManager.getServerUrl(), serverDebugChannel);
         sharedApiClient = apiClient;
+        const syncMacroCalls = () => apiClient.setMacroCalls(settingsManager.getSettings().macroCalls);
+        syncMacroCalls();
+        void settingsManager.ready.then(syncMacroCalls);
+        context.subscriptions.push(settingsManager.onDidChangeSettings(syncMacroCalls));
 
         // Continuous liveness, surfaced as the coloured dot in the CalcpadCE view title. The
         // server manager pushes lifecycle transitions in; the poll is the backstop for what it
@@ -1996,17 +2133,15 @@ export async function activate(context: vscode.ExtensionContext) {
                         // Not every branch below reaches monitorRemoteOnly, and a render waiting
                         // on a URL should not sit out its timeout once the answer is known.
                         settleServerUrl?.();
-                        // Keep `serverManager` around when Windows blocked the exe —
-                        // the user can unblock the file and click refresh to retry.
-                        // Discarding it here would leave refresh with nothing to call.
+                        // `serverManager` is kept so refresh can retry once the cause (blocked
+                        // exe, bad settings, network) is fixed. Only a fallback to a remote
+                        // server drops it, so Run doesn't keep respawning the local one.
                         const blocked = /Windows blocked the executable|EACCES|EPERM/i.test(message);
-                        if (!blocked) {
-                            serverManager = undefined;
-                        }
 
                         if (message.startsWith('Invalid server settings:')) {
                             vscode.window.showErrorMessage(`CalcpadCE: ${message}`);
                             if (serverMode !== 'local' && settingsManager.getRemoteServerUrl()) {
+                                serverManager = undefined;
                                 monitorRemoteOnly('bundled server failed');
                             }
                         } else if (blocked) {
@@ -2036,6 +2171,7 @@ export async function activate(context: vscode.ExtensionContext) {
                                 });
                             } else {
                                 outputChannel.appendLine(`Falling back to remote API at ${remoteUrl}`, 'information');
+                                serverManager = undefined;
                                 // The manager reported 'stopped' on its way out, which suspends
                                 // polling; the remote server is a different one to watch.
                                 monitorRemoteOnly('bundled server failed');
@@ -2060,6 +2196,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
         outputChannel.appendLine('Initializing linter...', 'verbose');
         linter = new CalcpadServerLinter(apiClient, serverDebugChannel);
+        runDiagnostics = new CalcpadRunDiagnostics();
 
         outputChannel.appendLine('Initializing definitions service...', 'verbose');
         definitionsService = new CalcpadDefinitionsService(apiClient, serverDebugChannel);
@@ -2129,7 +2266,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
         // Initialize hover provider (Hover Tooltips)
         outputChannel.appendLine('Initializing hover provider...', 'verbose');
-        const hoverProviderDisposable = CalcpadHoverProvider.register(definitionsService, insertManager, outputChannel);
+        const hoverProviderDisposable = CalcpadHoverProvider.register(definitionsService, insertManager, outputChannel,
+            (uri, position, sourceFile) => linter.includedErrorAt(uri, position, sourceFile));
 
         // Initialize the compiled worksheet editor (.cpdz opens as an input form, with
         // the report available beside it). Both of its panels are standalone: there is no
@@ -2138,21 +2276,27 @@ export async function activate(context: vscode.ExtensionContext) {
         compiledEditor = CalcpadCompiledEditorProvider.register(
             apiClient,
             uiOverrides,
+            uiHistory,
             uiPause,
             (panel, text, uri, kind) => updatePreviewContent(
                 panel, text, uri, false, undefined, kind === 'form', kind === 'report', true),
             outputChannel,
         );
         compiledEditor.fileInfoStamp = fileInfoStamper;
-        compiledEditor.onDidWrite = () => vueUiProvider?.refreshFileInfo();
+        compiledEditor.onDidWrite = () => vueUiProvider?.refreshDocumentMetadata();
 
     // Unified document processing function
     let isProcessingDocument = false;
+    // A request made mid-run is replayed after it rather than dropped.
+    let pendingDocument: vscode.TextDocument | undefined;
     async function processDocument(document: vscode.TextDocument) {
         if (document.languageId !== 'calcpad' && document.languageId !== 'plaintext') {
             return;
         }
-        if (isProcessingDocument) return;
+        if (isProcessingDocument) {
+            pendingDocument = document;
+            return;
+        }
 
         isProcessingDocument = true;
         try {
@@ -2160,15 +2304,19 @@ export async function activate(context: vscode.ExtensionContext) {
         } finally {
             isProcessingDocument = false;
         }
+        const next = pendingDocument;
+        pendingDocument = undefined;
+        if (next) await processDocument(next);
     }
+    refreshDocumentAnalysis = document => void processDocument(document);
 
     async function _doProcessDocument(document: vscode.TextDocument) {
         outputChannel.appendLine('[processDocument] Processing document: ' + document.uri.fsPath, 'verbose');
 
         // Run linting and definitions in parallel
         const [, definitions] = await Promise.all([
-            linter.lintDocument(document),
-            definitionsService.refreshDefinitions(document).catch((error: unknown) => {
+            linter.lintDocument(document, useTrace()),
+            definitionsService.refreshDefinitions(document, useTrace()).catch((error: unknown) => {
                 outputChannel.appendLine('Error fetching definitions: ' + error, 'warning');
                 return null;
             }),
@@ -2186,8 +2334,7 @@ export async function activate(context: vscode.ExtensionContext) {
                     sourceFile: m.sourceFile,
                     description: m.description,
                     paramTypes: m.paramTypes,
-                    paramDescriptions: m.paramDescriptions,
-                    defaults: m.defaults
+                    paramDescriptions: m.paramDescriptions
                 })),
                 variables: definitions.variables.map(v => ({
                     name: v.name,
@@ -2208,8 +2355,7 @@ export async function activate(context: vscode.ExtensionContext) {
                     sourceFile: f.sourceFile,
                     description: f.description,
                     paramTypes: f.paramTypes,
-                    paramDescriptions: f.paramDescriptions,
-                    defaults: f.defaults
+                    paramDescriptions: f.paramDescriptions
                 })),
                 customUnits: definitions.customUnits.map(u => ({
                     name: u.name,
@@ -2265,6 +2411,20 @@ export async function activate(context: vscode.ExtensionContext) {
     }
 
     vueUiProvider = new CalcpadVueUIProvider(context.extensionUri, context, settingsManager, insertManager);
+    const readUserCustomizations = () => readCustomizations(key => settingsManager.getExtra(key));
+    insertManager.setCustomizationsProvider(readUserCustomizations);
+    const syncHotkeys = () => void syncKeybindings(context, readUserCustomizations().keybindings,
+        message => outputChannel.appendLine(message, 'information'));
+    vueUiProvider.onKeybindingsChanged = syncHotkeys;
+    void settingsManager.ready.then(syncHotkeys);
+    // Returns the last snapshot and refreshes it, so edits to keybindings.json show on the next look.
+    let hostHotkeys: HotkeyBinding[] = [];
+    const refreshHostHotkeys = async () => { hostHotkeys = await collectVSCodeHotkeys(context); };
+    void refreshHostHotkeys();
+    vueUiProvider.getHostHotkeys = () => {
+        void refreshHostHotkeys();
+        return hostHotkeys;
+    };
     vueUiProvider.getSourceEditor = () => vscode.window.activeTextEditor ?? previewSourceEditor;
     vueUiProvider.getParseMode = (document, line) =>
         definitionsService?.getCachedParseMode(document.uri.toString(), line)
@@ -2278,13 +2438,24 @@ export async function activate(context: vscode.ExtensionContext) {
         if (!editor) return;
         await refreshPreviewPanels(editor.document);
     };
+    let lintedComplex = settingsManager.getSettings().math.isComplex;
     vueUiProvider.onSettingsChanged = async () => {
+        const isComplex = settingsManager.getSettings().math.isComplex;
+        if (isComplex !== lintedComplex) {
+            lintedComplex = isComplex;
+            for (const document of vscode.workspace.textDocuments)
+                if (document.fileName.endsWith('.cpd')) void linter.lintDocument(document, useTrace());
+        }
         const editor = vscode.window.activeTextEditor ?? previewSourceEditor;
         if (!editor) return;
         await refreshPreviewPanels(editor.document);
     };
     vueUiProvider.onLogLevelChanged = (level: string) => {
         applyLogLevel(level);
+    };
+    vueUiProvider.onAutoRunChanged = () => {
+        const editor = vscode.window.activeTextEditor ?? previewSourceEditor;
+        if (editor) refreshDocumentAnalysis?.(editor.document);
     };
     // Rendered on demand rather than served from the cache: this is what the Properties
     // tab asks when it has no answer or wants a fresh one, and the cache is only as new
@@ -2293,9 +2464,11 @@ export async function activate(context: vscode.ExtensionContext) {
         const editor = vscode.window.activeTextEditor ?? previewSourceEditor;
         if (!editor) return null;
         try {
-            const { html } = await renderForExport(editor.document.getText(), editor.document.uri, 'input');
-            const controls = extractUiControls(html);
+            const text = editor.document.getText();
+            const { html } = await renderForExport(text, editor.document.uri, 'input');
+            const controls = extractUiControls(html, text);
             uiControls.set(editor.document.uri.toString(), controls);
+            uiOverrideHints?.tracker.setControls(editor.document.uri.toString(), controls);
             return controls;
         } catch (e) {
             outputChannel.appendLine('[UI controls] Render failed: ' + e, 'warning');
@@ -2319,9 +2492,34 @@ export async function activate(context: vscode.ExtensionContext) {
         await vscode.commands.executeCommand('workbench.action.files.save');
         return !compiledEditor.isDirty(uri);
     };
-    fileInfoDecoration = vscode.window.createTextEditorDecorationType({ textDecoration: 'none; display: none;' });
-    vueUiProvider.onShowFileInfoLineChanged = () => refreshFileInfoDecorations();
-    refreshFileInfoDecorations();
+    const metadataFooterView = new MetadataFooterView(() => CalcpadSettingsManager.getInstance().getExtraBool('showFileMetadata', false));
+    vueUiProvider.onShowFileMetadataChanged = () => metadataFooterView.refresh();
+    context.subscriptions.push(metadataFooterView);
+
+    uiOverrideHints = new UiOverrideHintsProvider(
+        () => CalcpadSettingsManager.getInstance().getExtraBool('uiOverrideHints', false),
+        async (document) => {
+            try {
+                const text = document.getText();
+                const { html } = await renderForExport(text, document.uri, 'input');
+                return extractUiControls(html, text);
+            } catch (e) {
+                outputChannel.appendLine('[UI override hints] Render failed: ' + e, 'warning');
+                return null;
+            }
+        },
+        clearEditedUiOverrides);
+    vueUiProvider.onUiOverrideHintsChanged = () => uiOverrideHints?.refresh();
+    context.subscriptions.push(uiOverrideHints, vscode.commands.registerCommand(REVEAL_UI_OVERRIDES_COMMAND,
+        async (uri: vscode.Uri, line: number, keys: string[]) => {
+            const editor = vscode.window.visibleTextEditors.find(e => e.document.uri.toString() === uri.toString());
+            if (editor) {
+                const pos = new vscode.Position(line - 1, 0);
+                editor.selection = new vscode.Selection(pos, pos);
+            }
+            await vscode.commands.executeCommand('calcpadVueUI.focus');
+            vueUiProvider?.revealUiOverrides(keys);
+        }));
     const vueUiProviderDisposable = vscode.window.registerWebviewViewProvider(
         CalcpadVueUIProvider.viewType,
         vueUiProvider
@@ -2401,6 +2599,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
     const uiPausePreviousCommand = vscode.commands.registerCommand('vscode-calcpad.uiPausePrevious', () => stepUiPause('previous'));
     const uiPauseNextCommand = vscode.commands.registerCommand('vscode-calcpad.uiPauseNext', () => stepUiPause('next'));
+    const uiUndoCommand = vscode.commands.registerCommand('vscode-calcpad.uiUndo', () => requestUiHistory('uiUndo'));
+    const uiRedoCommand = vscode.commands.registerCommand('vscode-calcpad.uiRedo', () => requestUiHistory('uiRedo'));
 
     // `targetLine` lets a caller name the line (the sidebar's TOC does); from the palette or
     // a keybinding it arrives undefined and the cursor's line is used. Only that second form
@@ -2422,8 +2622,36 @@ export async function activate(context: vscode.ExtensionContext) {
         }
     });
 
-    const showInsertCommand = vscode.commands.registerCommand('vscode-calcpad.showInsert', () => {
-        vscode.commands.executeCommand('workbench.view.extension.calcpad-ui');
+    const showInsertCommand = vscode.commands.registerCommand('vscode-calcpad.showInsert', async () => {
+        await vscode.commands.executeCommand('calcpadVueUI.focus');
+        vueUiProvider?.focusInsertSearch();
+    });
+
+    const runSettingHotkeyCommand = vscode.commands.registerCommand(RUN_SETTING_HOTKEY_COMMAND, (args?: { id?: unknown }) => {
+        if (typeof args?.id === 'string') void vueUiProvider?.runSettingHotkey(args.id);
+    });
+
+    const saveAsCustomSnippetCommand = vscode.commands.registerCommand('vscode-calcpad.saveAsCustomSnippet', async () => {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) return;
+        const doc = editor.document;
+        if (!editor.selection.isEmpty) {
+            const draft = snippetDraftFromText(doc.getText(editor.selection));
+            if (draft) await vueUiProvider?.openSnippetDraft(draft);
+            return;
+        }
+        const pos = editor.selection.active;
+        const defs = definitionsService?.getCachedDefinitions(doc.uri.toString());
+        const symbol = defs
+            ? await sharedApiClient?.symbolAtPosition(doc.getText(), pos.line, pos.character, doc.uri.fsPath).catch(() => null) ?? null
+            : null;
+        const wordRange = doc.getWordRangeAtPosition(pos);
+        const draft = defs ? snippetDraftAt(defs, symbol, wordRange ? doc.getText(wordRange) : undefined) : null;
+        if (!draft) {
+            vscode.window.setStatusBarMessage('CalcpadCE: Select text, or right-click a variable, function, macro or custom unit', 3000);
+            return;
+        }
+        await vueUiProvider?.openSnippetDraft(draft);
     });
 
     const editMetadataPropertiesCommand = vscode.commands.registerCommand('vscode-calcpad.editMetadataProperties', async () => {
@@ -2700,6 +2928,9 @@ export async function activate(context: vscode.ExtensionContext) {
     // a close, so the draft is dropped rather than offered back.
     const onDidCloseTextDocument = vscode.workspace.onDidCloseTextDocument(document => {
         vueUiProvider?.discardMetadataDraft(document.uri.toString());
+        uiHistory.clear(document.uri.toString());
+        runDiagnostics?.delete(document.uri);
+        linter?.forgetDocument(document.uri);
     });
 
     const onWillSaveTextDocument = vscode.workspace.onWillSaveTextDocument(event => {
@@ -2709,23 +2940,26 @@ export async function activate(context: vscode.ExtensionContext) {
     // Process document on save
     const onDidSaveTextDocument = vscode.workspace.onDidSaveTextDocument(document => {
         processDocument(document).catch(e => outputChannel.appendLine('[processDocument] Error: ' + e, 'warning'));
-        vueUiProvider?.refreshFileInfo();
+        // Files that may include the saved one see its new text
+        if (document.fileName.endsWith('.cpd'))
+            for (const other of vscode.workspace.textDocuments)
+                if (other !== document && other.fileName.endsWith('.cpd') && /^\s*#include\b/im.test(other.getText()))
+                    void linter.lintDocument(other, useTrace());
+        vueUiProvider?.refreshDocumentMetadata();
     });
-
-    const onDidChangeVisibleTextEditors = vscode.window.onDidChangeVisibleTextEditors(editors => refreshFileInfoDecorations(editors));
 
     // Lint on document change (with debouncing)
     let lintTimeout: NodeJS.Timeout | unknown = undefined;
     const onDidChangeTextDocument = vscode.workspace.onDidChangeTextDocument(event => {
         if (event.document.languageId === 'calcpad' || event.document.languageId === 'plaintext') {
-            refreshFileInfoDecorations(vscode.window.visibleTextEditors.filter(e => e.document === event.document));
             if (lintTimeout) {
                 clearTimeout(lintTimeout as NodeJS.Timeout);
             }
             lintTimeout = setTimeout(() => {
                 invalidateUiControls(event.document);
-                processDocument(event.document).catch(e => outputChannel.appendLine('[processDocument] Error: ' + e, 'warning'));
-                vueUiProvider?.refreshFileInfo();
+                if (!runFollows(event.document))
+                    processDocument(event.document).catch(e => outputChannel.appendLine('[processDocument] Error: ' + e, 'warning'));
+                vueUiProvider?.refreshDocumentMetadata();
             }, 500);
             // Only schedule preview update when auto-run is on. Otherwise the
             // preview updates only when the panel is (re)opened or the user
@@ -2742,7 +2976,8 @@ export async function activate(context: vscode.ExtensionContext) {
     // Also where a compiled worksheet coming to the front reaches the Info tab.
     const onTabsChanged = () => {
         syncInputMode();
-        vueUiProvider?.refreshFileInfo();
+        linter?.publishIncluded();
+        vueUiProvider?.refreshDocumentMetadata();
     };
     const onDidChangeTabs = vscode.window.tabGroups.onDidChangeTabs(onTabsChanged);
     const onDidChangeTabGroups = vscode.window.tabGroups.onDidChangeTabGroups(onTabsChanged);
@@ -2750,7 +2985,7 @@ export async function activate(context: vscode.ExtensionContext) {
     // Update preview and variables when active editor changes
     const onDidChangeActiveTextEditor = vscode.window.onDidChangeActiveTextEditor(async editor => {
         updateMetadataContext(editor);
-        vueUiProvider?.refreshFileInfo();
+        vueUiProvider?.refreshDocumentMetadata();
         // A text editor taking over is what ends a compiled worksheet's claim on the
         // export commands; a webview taking focus is not, which is the point of both
         // this and previewSourceEditor.
@@ -2775,7 +3010,8 @@ export async function activate(context: vscode.ExtensionContext) {
                 schedulePreviewUpdate();
             }
             // Update Variables tab
-            processDocument(editor.document).catch(e => outputChannel.appendLine('[processDocument] Error: ' + e, 'warning'));
+            if (!runFollows(editor.document))
+                processDocument(editor.document).catch(e => outputChannel.appendLine('[processDocument] Error: ' + e, 'warning'));
             // Last, and after the cancel path above returns: a switch the user backed out of
             // must not open anything.
             await maybeAutoEnterInputMode(editor.document);
@@ -2831,9 +3067,13 @@ export async function activate(context: vscode.ExtensionContext) {
             saveUiValuesCommand,
             uiPausePreviousCommand,
             uiPauseNextCommand,
+            uiUndoCommand,
+            uiRedoCommand,
             focusPreviewToLineCommand,
             onDidChangeTextEditorSelection,
             showInsertCommand,
+            runSettingHotkeyCommand,
+            saveAsCustomSnippetCommand,
             editMetadataPropertiesCommand,
             printToPdfCommand,
             saveSourceHtmlCommand,
@@ -2852,6 +3092,7 @@ export async function activate(context: vscode.ExtensionContext) {
             vueUiProviderDisposable,
             vueUiProvider,
             linter,
+            runDiagnostics,
             semanticTokensDisposable,
             outputChannel,
             serverDebugChannel,
@@ -2860,8 +3101,6 @@ export async function activate(context: vscode.ExtensionContext) {
             onDidCloseTextDocument,
             onWillSaveTextDocument,
             onDidSaveTextDocument,
-            onDidChangeVisibleTextEditors,
-            fileInfoDecoration!,
             onDidChangeActiveTextEditor,
             onDidChangeTabs,
             onDidChangeTabGroups,

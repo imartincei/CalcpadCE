@@ -54,6 +54,8 @@ namespace Calcpad.Server.Services
     // Consumed once: a stale position must not steal focus when a document is merely opened.
     var pending = window.__calcpadUiPosition || null;
     window.__calcpadUiPosition = null;
+    // Seeded by the host so the datagrid menu can grey out; enabled when it is not.
+    var historyState = window.__calcpadUiHistory || { undo: true, redo: true };
 
     function saveState() {
         var state = {};
@@ -87,8 +89,21 @@ namespace Calcpad.Server.Services
         if (!sheet) return;
         jspreadsheet.current = sheet;
         sheet.updateSelectionFromCoords(cell[0], cell[1], cell[2], cell[3]);
+        // The host swaps in a new frame; without focus here the keys stay with the old one.
+        focusGrid(sheet);
         sheet.content.scrollLeft = scroll[0];
         sheet.content.scrollTop = scroll[1];
+    }
+
+    // The library's own hidden textarea: keys bubble from it to its document handlers.
+    function focusGrid(sheet) {
+        var target = sheet.textarea;
+        if (!target || !target.focus) {
+            target = sheet.element;
+            if (!target) return;
+            target.setAttribute('tabindex', '-1');
+        }
+        try { target.focus({ preventScroll: true }); } catch (e) { }
     }
 
     function restoreFocus(key, caret) {
@@ -120,6 +135,53 @@ namespace Calcpad.Server.Services
     document.addEventListener('focusin', trackPosition);
     document.addEventListener('mouseup', trackPosition);
 
+    // The host holds the form's undo history. Uncommitted typing keeps the browser's own undo,
+    // and stopping propagation keeps jspreadsheet's history out of it.
+    window.addEventListener('keydown', function (e) {
+        var op = historyOp(e);
+        if (!op) return;
+        e.stopImmediatePropagation();
+        if (typingUncommitted()) return;
+        e.preventDefault();
+        requestHistory(op);
+    }, true);
+
+    // The host's own context menu asks through here, so pending grid edits are flushed first.
+    window.addEventListener('message', function (e) {
+        var d = e.data;
+        if (e.source !== window.parent || !d || d.type !== 'cpdUiHistory') return;
+        if (d.op === 'uiUndo' || d.op === 'uiRedo') requestHistory(d.op);
+    });
+
+    function requestHistory(op) {
+        for (var key in sheetsByKey) sheetsByKey[key].calcpadFlush();
+        saveState();
+        send({ type: op, groupId: window.__calcpadGroupId });
+    }
+
+    function gridMenu(worksheet, x, y, e, items) {
+        var own = [
+            { title: 'Undo', shortcut: 'Ctrl + Z', disabled: !historyState.undo, onclick: function () { requestHistory('uiUndo'); } },
+            { title: 'Redo', shortcut: 'Ctrl + Y', disabled: !historyState.redo, onclick: function () { requestHistory('uiRedo'); } }
+        ];
+        return items && items.length ? own.concat([{ type: 'line' }], items) : own;
+    }
+
+    function historyOp(e) {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
+        var k = (e.key || '').toLowerCase();
+        if (k === 'z') return e.shiftKey ? 'uiRedo' : 'uiUndo';
+        return k === 'y' && !e.shiftKey ? 'uiRedo' : null;
+    }
+
+    function typingUncommitted() {
+        var el = document.activeElement;
+        if (el && el.classList && el.classList.contains('calcpad-ui-input'))
+            return el.value !== el.calcpadCommitted;
+        var sheet = typeof jspreadsheet !== 'undefined' ? jspreadsheet.current : null;
+        return !!(sheet && sheet.edition);
+    }
+
     // The entered text replaces the right hand side, so anything the parser would reject turns
     // the line into an error - no exponent form, since MathParser reads the 'e' of 2.5e6 as a
     // unit. PARTIAL also passes the mid-typing states, which are never posted.
@@ -150,6 +212,7 @@ namespace Calcpad.Server.Services
         if (mode === 'number') input.setAttribute('inputmode', 'decimal');
         var typed = input.value;
         var committed = input.value;
+        input.calcpadCommitted = committed;
         // Only the number-only mode can tell a mid-typing state from a wrong one.
         if (mode === 'number')
             input.addEventListener('input', function () {
@@ -172,6 +235,7 @@ namespace Calcpad.Server.Services
             }
             input.value = value;
             committed = value;
+            input.calcpadCommitted = value;
             typed = value;
             change(input, value);
         });
@@ -275,12 +339,15 @@ namespace Calcpad.Server.Services
                 onchange: emit,
                 onpaste: emit,
                 onselection: trackPosition,
-                onblur: flushNow
+                onblur: flushNow,
+                contextMenu: gridMenu
             });
             var sheet = Array.isArray(created) ? created[0] : created;
             var key = container.getAttribute('data-ui-var');
             sheet.calcpadUiKey = key;
+            sheet.calcpadFlush = flushNow;
             sheetsByKey[key] = sheet;
+            renderHeaders(container, sheet, colHeaders);
             // Must stay synchronous: restoreState() paints the selection from live geometry.
             applyRowHeaderWidth(container, layout.rowHeader);
             capHeight(container, layout.width);
@@ -339,9 +406,11 @@ namespace Calcpad.Server.Services
     }
 
     // Breaking only at spaces, the longest word is the width below which a line starts to clip.
+    // Headers are measured as plain text, so markup that enlarges the font is underestimated.
     function widestWord(container, text, bold, cap) {
         if (text === null || text === undefined) return 0;
-        var words = String(text).split(/\s+/), max = 0;
+        // A no-break space joins its words, so it is not split on.
+        var words = String(text).split(/[^\S ]+/), max = 0;
         for (var i = 0; i < words.length; i++) {
             max = Math.max(max, measureText(container, words[i], bold));
             if (max >= cap) return cap;
@@ -405,7 +474,7 @@ namespace Calcpad.Server.Services
     // The longest word a column has to show, header included. Capped, not floored: the
     // caller floors a natural width at DEF_COL and a shrunk one at MIN_COL.
     function measureColumn(container, data, c, header, cap) {
-        var max = widestWord(container, header, true, cap) + HDR_PAD;
+        var max = widestWord(container, plainText(header), true, cap) + HDR_PAD;
         for (var r = 0; r < data.length && max < cap; r++)
             max = Math.max(max, widestWord(container, data[r][c], false, cap) + CELL_PAD);
 
@@ -426,7 +495,7 @@ namespace Calcpad.Server.Services
         if (rowHeader === null) {
             rowHeader = DEF_ROW_HDR;
             for (var h = 0; rowHeaders && h < rowHeaders.length; h++)
-                rowHeader = Math.max(rowHeader, Math.min(cap, widestWord(container, rowHeaders[h], true, cap) + HDR_PAD));
+                rowHeader = Math.max(rowHeader, Math.min(cap, widestWord(container, plainText(rowHeaders[h]), true, cap) + HDR_PAD));
         }
         // A declared width is a ratio, but its content still sets the floor it cannot shrink past.
         var w = [], floors = [];
@@ -446,6 +515,31 @@ namespace Calcpad.Server.Services
         var room = target - BORDERS - floorTotal;
         if (rowHeader > room && room >= MIN_ROW_HDR) rowHeader = room;
         return { rowHeader: rowHeader, cols: fitColumns(w, floors, target - rowHeader - BORDERS), width: page };
+    }
+
+    // Parsed, not rendered: no script runs and nothing loads.
+    function plainText(html) {
+        if (html === null || html === undefined) return html;
+        var s = String(html);
+        if (s.indexOf('<') === -1 && s.indexOf('&') === -1) return s;
+        // A <br> is a break, not nothing: without the space its two lines measure as one word.
+        s = s.replace(/<br\s*\/?>/gi, ' ');
+        try { return new DOMParser().parseFromString(s, 'text/html').body.textContent || ''; }
+        catch (e) { return s; }
+    }
+
+    // jspreadsheet writes column titles as text and row titles as HTML; both render as HTML here.
+    function renderHeaders(container, sheet, colHeaders) {
+        for (var c = 0; colHeaders && sheet.headers && c < colHeaders.length; c++) {
+            var cell = sheet.headers[c];
+            if (!cell || !colHeaders[c]) continue;
+            cell.innerHTML = colHeaders[c];
+            cell.title = plainText(colHeaders[c]);
+        }
+        container.querySelectorAll('td.jss_row').forEach(function (cell) {
+            if (cell.title || !cell.innerHTML) return;
+            cell.title = cell.textContent;
+        });
     }
 
     // jspreadsheet hardcodes width="50" on the first <col> and offers no option for it.

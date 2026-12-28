@@ -3,16 +3,12 @@
     <div class="search-container">
       <CalcpadSearchField
         v-model="searchTerm"
-        placeholder="Search variables, macros, functions, custom units..."
+        :placeholder="t('Search variables, macros, functions, custom units...')"
       />
     </div>
     <div class="variables-container p-3">
-      <div v-if="loading" class="loading">
-        Loading variables...
-      </div>
-      <div v-else-if="!hasVariables" class="no-variables">
-        No variables found. Open a CalcpadCE document to see variables, macros, and functions.
-      </div>
+      <div v-if="loading" class="loading">{{ t('Loading variables...') }}</div>
+      <div v-else-if="!hasVariables" class="no-variables">{{ t('No variables found. Open a CalcpadCE document to see variables, macros, and functions.') }}</div>
       <div v-else-if="searchTerm && !hasFilteredResults" class="no-variables">
         No results found for "{{ searchTerm }}"
       </div>
@@ -37,10 +33,12 @@
               class="variable-item"
               :title="getMacroTooltip(macro)"
               @click="insertMacro(macro)"
-              @contextmenu.prevent.stop="openContextMenu($event, macro)"
+              @contextmenu.prevent.stop="openContextMenu($event, macro, 'macro')"
             >
-              <div class="variable-name">{{ macro.name }}</div>
-              <div class="variable-type">Macro</div>
+              <div class="variable-name">
+                <CalcpadSearchHighlight :text="macro.name" :query="searchTerm" />
+              </div>
+              <div class="variable-type">{{ t('Macro') }}</div>
               <div v-if="macro.definition" class="variable-content">{{ macro.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(macro.source) }}</div>
             </div>
@@ -67,10 +65,12 @@
               class="variable-item"
               :title="getVariableTooltip(variable)"
               @click="insertVariable(variable.name)"
-              @contextmenu.prevent.stop="openContextMenu($event, variable)"
+              @contextmenu.prevent.stop="openContextMenu($event, variable, 'variable')"
             >
-              <div class="variable-name">{{ variable.name }}</div>
-              <div class="variable-type">Variable</div>
+              <div class="variable-name">
+                <CalcpadSearchHighlight :text="variable.name" :query="searchTerm" />
+              </div>
+              <div class="variable-type">{{ t('Variable') }}</div>
               <div v-if="variable.definition" class="variable-content">{{ variable.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(variable.source) }}</div>
             </div>
@@ -97,10 +97,12 @@
               class="variable-item"
               :title="getFunctionTooltip(func)"
               @click="insertFunction(func)"
-              @contextmenu.prevent.stop="openContextMenu($event, func)"
+              @contextmenu.prevent.stop="openContextMenu($event, func, 'function')"
             >
-              <div class="variable-name">{{ func.name }}</div>
-              <div class="variable-type">Function</div>
+              <div class="variable-name">
+                <CalcpadSearchHighlight :text="func.name" :query="searchTerm" />
+              </div>
+              <div class="variable-type">{{ t('Function') }}</div>
               <div v-if="func.params" class="variable-content">Parameters: {{ func.params }}</div>
               <div v-if="func.definition" class="variable-content">{{ func.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(func.source) }}</div>
@@ -128,10 +130,12 @@
               class="variable-item"
               :title="getCustomUnitTooltip(unit)"
               @click="insertCustomUnit(unit)"
-              @contextmenu.prevent.stop="openContextMenu($event, unit)"
+              @contextmenu.prevent.stop="openContextMenu($event, unit, 'customUnit')"
             >
-              <div class="variable-name">.{{ unit.name }}</div>
-              <div class="variable-type">Custom Unit</div>
+              <div class="variable-name">
+                <CalcpadSearchHighlight :text="'.' + unit.name" :query="searchTerm" />
+              </div>
+              <div class="variable-type">{{ t('Custom Unit') }}</div>
               <div v-if="unit.definition" class="variable-content">{{ unit.definition }}</div>
               <div class="variable-source source-local">{{ getSourceLabel(unit.source) }}</div>
             </div>
@@ -146,26 +150,37 @@
       @mousedown.stop
       @click.stop
     >
-      <button class="calcpad-context-item" @click="onCopyName">Copy Name</button>
+      <button class="context-menu" @click="onCopyName">{{ t('Copy Name') }}</button>
       <button
         v-if="contextMenu.definition"
-        class="calcpad-context-item"
+        class="context-menu"
         @click="onCopyDefinition"
-      >Copy Definition</button>
+      >{{ t('Copy Definition') }}</button>
+      <button
+        class="context-menu"
+        @click="onSaveCustomSnippet"
+      >{{ contextMenuSaved ? t('Edit Custom Snippet') : t('Save as Custom Snippet') }}</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import CalcpadSearchField from './CalcpadSearchField.vue'
+import CalcpadSearchHighlight from './CalcpadSearchHighlight.vue'
 import { writeClipboard } from '../services/clipboard'
 import type { VariablesData, VariableItem } from '../types'
+import { customSnippetFromDefinition } from '../../services/customizations'
+import type { CustomSnippet, DefinitionKind } from '../../services/customizations'
+
+const { t } = useI18n()
 
 // Props
 interface Props {
   variablesData?: VariablesData
   loading?: boolean
+  customSnippets?: CustomSnippet[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -175,12 +190,14 @@ const props = withDefaults(defineProps<Props>(), {
     functions: [],
     customUnits: []
   }),
-  loading: false
+  loading: false,
+  customSnippets: () => []
 })
 
 // Emits
 const emit = defineEmits<{
   insertText: [text: string]
+  saveCustomSnippet: [snippet: Omit<CustomSnippet, 'id'>]
 }>()
 
 // State
@@ -189,18 +206,32 @@ interface VariableContextMenu {
   y: number
   name: string
   definition: string
+  snippet: Omit<CustomSnippet, 'id'>
 }
 
 const contextMenu = ref<VariableContextMenu | null>(null)
 
-const openContextMenu = (e: MouseEvent, item: VariableItem) => {
+const openContextMenu = (e: MouseEvent, item: VariableItem, kind: DefinitionKind) => {
   const parts = [item.params ? `Parameters: ${item.params}` : '', item.definition ?? '']
   contextMenu.value = {
     x: e.clientX,
     y: e.clientY,
     name: item.name,
     definition: parts.filter(Boolean).join('\n'),
+    snippet: customSnippetFromDefinition(kind, item),
   }
+}
+
+const contextMenuSaved = computed(() => {
+  const insert = contextMenu.value?.snippet.insert
+  return !!insert && props.customSnippets.some(s => s.insert === insert)
+})
+
+const onSaveCustomSnippet = () => {
+  const m = contextMenu.value
+  if (!m) return
+  closeContextMenu()
+  emit('saveCustomSnippet', m.snippet)
 }
 
 const closeContextMenu = () => {
@@ -350,7 +381,7 @@ const getMacroTooltip = (macro: VariableItem): string => {
     lines.push(macro.description)
   }
 
-  if (macro.params && (macro.paramTypes?.length || macro.paramDescriptions?.length || macro.defaults?.length)) {
+  if (macro.params && (macro.paramTypes?.length || macro.paramDescriptions?.length)) {
     lines.push('')
     lines.push('Parameters:')
     const paramNames = macro.params.split('; ')
@@ -358,15 +389,9 @@ const getMacroTooltip = (macro: VariableItem): string => {
       const name = paramNames[i]
       const type = macro.paramTypes && i < macro.paramTypes.length ? macro.paramTypes[i] : undefined
       const desc = macro.paramDescriptions && i < macro.paramDescriptions.length ? macro.paramDescriptions[i] : undefined
-      const def = macro.defaults && i < macro.defaults.length ? macro.defaults[i] : undefined
       let paramLine = `  ${name}`
       if (type) paramLine += ` (${type})`
       if (desc) paramLine += ` - ${desc}`
-      if (def !== undefined && def !== null) {
-        paramLine += ` [default: ${def}]`
-      } else if (macro.defaults?.length) {
-        paramLine += ` [required]`
-      }
       lines.push(paramLine)
     }
   }
@@ -398,7 +423,7 @@ const getFunctionTooltip = (func: VariableItem): string => {
     lines.push(`Returns: ${func.returnType}`)
   }
 
-  if (func.params && (func.paramTypes?.length || func.paramDescriptions?.length || func.defaults?.length)) {
+  if (func.params && (func.paramTypes?.length || func.paramDescriptions?.length)) {
     lines.push('')
     lines.push('Parameters:')
     const paramNames = func.params.split('; ')
@@ -406,15 +431,9 @@ const getFunctionTooltip = (func: VariableItem): string => {
       const name = paramNames[i]
       const type = func.paramTypes && i < func.paramTypes.length ? func.paramTypes[i] : undefined
       const desc = func.paramDescriptions && i < func.paramDescriptions.length ? func.paramDescriptions[i] : undefined
-      const def = func.defaults && i < func.defaults.length ? func.defaults[i] : undefined
       let paramLine = `  ${name}`
       if (type) paramLine += ` (${type})`
       if (desc) paramLine += ` - ${desc}`
-      if (def !== undefined && def !== null) {
-        paramLine += ` [default: ${def}]`
-      } else if (func.defaults?.length) {
-        paramLine += ` [required]`
-      }
       lines.push(paramLine)
     }
   }
@@ -564,7 +583,6 @@ watch(
 
 .expand-icon {
   transition: transform 0.2s;
-  font-size: var(--calcpad-font-size-md);
 }
 
 .variables-content {
@@ -595,13 +613,11 @@ watch(
 
 .variable-name {
   font-weight: 600;
-  font-size: var(--calcpad-font-size-lg);
   color: var(--vscode-symbolIcon-variableForeground);
   margin-bottom: 4px;
 }
 
 .variable-type {
-  font-size: var(--calcpad-font-size-sm);
   color: var(--vscode-descriptionForeground);
   margin-bottom: 4px;
   font-style: italic;
@@ -609,7 +625,6 @@ watch(
 
 .variable-content {
   font-family: var(--vscode-editor-font-family);
-  font-size: var(--calcpad-font-size-sm);
   background: var(--vscode-textCodeBlock-background);
   padding: 4px 6px;
   border-radius: 2px;
@@ -621,7 +636,6 @@ watch(
 }
 
 .variable-source {
-  font-size: var(--calcpad-font-size-xs);
   color: var(--vscode-descriptionForeground);
   margin-top: 4px;
 }

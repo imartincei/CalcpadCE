@@ -21,6 +21,7 @@ namespace Calcpad.Server.Controllers
         private readonly CalcpadService _calcpadService;
         private readonly PdfGeneratorService _pdfService;
         private readonly ContentResolutionCache _contentResolutionCache;
+        private readonly RuntimeTraceCache _runtimeTraceCache;
         private readonly IWebHostEnvironment _environment;
         private static readonly LintIgnoreRegionParser _lintIgnoreRegionParser = new();
 
@@ -29,11 +30,12 @@ namespace Calcpad.Server.Controllers
         /// <summary>A browser exists but would not start; clients offer a retry.</summary>
         private const string BrowserLaunchFailedCode = "BROWSER_LAUNCH_FAILED";
 
-        public CalcpadController(CalcpadService calcpadService, PdfGeneratorService pdfService, ContentResolutionCache contentResolutionCache, IWebHostEnvironment environment)
+        public CalcpadController(CalcpadService calcpadService, PdfGeneratorService pdfService, ContentResolutionCache contentResolutionCache, RuntimeTraceCache runtimeTraceCache, IWebHostEnvironment environment)
         {
             _calcpadService = calcpadService;
             _pdfService = pdfService;
             _contentResolutionCache = contentResolutionCache;
+            _runtimeTraceCache = runtimeTraceCache;
             _environment = environment;
         }
 
@@ -55,7 +57,7 @@ namespace Calcpad.Server.Controllers
                 }
 
                 var forceUnwrapped = unwrap || request.ForceUnwrappedCode;
-                var (htmlResult, _, errors, pause) = _calcpadService.Convert(
+                var (htmlResult, _, errors, trace, pause) = _calcpadService.Convert(
                     request.Content, request.Settings, forceUnwrapped, request.Theme, request.SourceFilePath,
                     request.ForPrint, captureOpenXml: false, request.EnableUi, request.UiOverrides,
                     debug: request.IncludeLineAnchors, hideErrorLines: request.HideErrorLines,
@@ -80,6 +82,8 @@ namespace Calcpad.Server.Controllers
                     });
                     Response.Headers["X-Calcpad-Pause"] = Uri.EscapeDataString(pauseJson);
                 }
+                if (trace != null)
+                    _runtimeTraceCache.Store(request.SourceFilePath, request.Content, trace);
                 return Content(htmlResult, "text/html");
             }
             catch (OperationCanceledException)
@@ -146,7 +150,7 @@ namespace Calcpad.Server.Controllers
         {
             try
             {
-                var result = PortableWorksheet.Build(request.Content, request.SourceFilePath);
+                var result = PortableWorksheet.Build(request.Content, request.SourceFilePath, request.MacroCalls);
                 if (result.Errors.Count > 0)
                     return BadRequest(new { error = "The worksheet is not self-contained", messages = result.Errors });
 
@@ -333,7 +337,7 @@ namespace Calcpad.Server.Controllers
         /// Generate PDF from HTML content using Playwright and PDFsharp.
         /// </summary>
         [HttpPost("pdf")]
-        public async Task<IActionResult> GeneratePdf([FromBody] PdfGenerateRequest request)
+        public async Task<IActionResult> GeneratePdf([FromBody] PdfGenerateRequest request, CancellationToken cancellationToken)
         {
             try
             {
@@ -342,11 +346,15 @@ namespace Calcpad.Server.Controllers
 
                 FileLogger.LogVerbose("PDF generation request received", $"HTML length: {request.Html.Length}");
 
-                var pdfBytes = await _pdfService.GeneratePdfAsync(request.Html, request.Options);
+                var pdfBytes = await _pdfService.GeneratePdfAsync(request.Html, request.Options, cancellationToken);
 
                 FileLogger.LogVerbose("PDF generated successfully", $"Size: {pdfBytes.Length} bytes");
 
                 return File(pdfBytes, "application/pdf", "document.pdf");
+            }
+            catch (OperationCanceledException)
+            {
+                return StatusCode(499);
             }
             catch (BrowserLaunchFailedException ex)
             {
@@ -440,7 +448,7 @@ namespace Calcpad.Server.Controllers
                 // never a navigable preview, so line anchors are always off - but ForPrint
                 // and UiOverrides come from the request, so the caller chooses between a
                 // report (#pre hidden, entered #UI values applied) and the preview layout.
-                var (html, openXmlExpressions, _, _) = _calcpadService.Convert(
+                var (html, openXmlExpressions, _, _, _) = _calcpadService.Convert(
                     request.Content, request.Settings, request.ForceUnwrappedCode, request.Theme, request.SourceFilePath,
                     forPrint: request.ForPrint, captureOpenXml: true, enableUi: false, uiOverrides: request.UiOverrides,
                     debug: false, write: request.Write, cancellationToken: cancellationToken);
@@ -485,17 +493,8 @@ namespace Calcpad.Server.Controllers
                 FileLogger.LogVerbose("Highlight request received", $"Length: {request.Content.Length}");
 
                 var tokenizer = new CalcpadTokenizer();
-
-                // Run content resolution to collect macro info from includes (resolver reads
-                // referenced files from disk via SourceFilePath when no in-memory cache is supplied).
-                if (!string.IsNullOrEmpty(request.SourceFilePath))
-                {
-                    var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath);
-                    tokenizer.SetMacroCommentParameters(
-                        staged.Stage2.MacroCommentParameters,
-                        staged.Stage2.MacroParameterOrder,
-                        staged.Stage2.MacroBodies);
-                }
+                tokenizer.SetResolvedContent(
+                    _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath, macroCalls: request.MacroCalls));
 
                 var result = tokenizer.Tokenize(request.Content);
                 return Ok(MapTokensToResponse(result.Tokens, request.IncludeText));
@@ -528,28 +527,18 @@ namespace Calcpad.Server.Controllers
 
                 var linter = new CalcpadLinter();
 
-                var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath);
+                var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath, request.UseTrace, request.MacroCalls);
 
                 // Extract LintIgnore regions from raw source, then lint with suppression
                 var ignoreRegions = _lintIgnoreRegionParser.ExtractRegions(request.Content);
-                var lintResult = linter.Lint(staged, ignoreRegions);
+                var lintResult = linter.Lint(staged, ignoreRegions, request.IsComplex);
 
                 var response = new LintResponse
                 {
                     ErrorCount = lintResult.ErrorCount,
                     WarningCount = lintResult.WarningCount,
-                    Diagnostics = lintResult.Diagnostics.Select(d => new LintDiagnostic
-                    {
-                        Line = d.Line,
-                        Column = d.Column,
-                        EndColumn = d.EndColumn,
-                        Code = d.Code,
-                        Message = d.Message,
-                        Severity = d.Severity == Highlighter.Linter.Models.LinterSeverity.Error ? "error"
-                            : d.Severity == Highlighter.Linter.Models.LinterSeverity.Information ? "information" : "warning",
-                        SeverityId = (int)d.Severity,
-                        Source = d.Source
-                    }).ToList()
+                    Diagnostics = lintResult.Diagnostics.Select(ToLintDiagnostic).ToList(),
+                    IncludeOnly = lintResult.IncludeOnlyDiagnostics.Select(ToLintDiagnostic).ToList()
                 };
 
                 return Ok(response);
@@ -564,6 +553,34 @@ namespace Calcpad.Server.Controllers
                 return StatusCode(500, "Error linting content: " + ex.Message);
             }
         }
+
+        private static LintDiagnostic ToLintDiagnostic(Highlighter.Linter.Models.LinterDiagnostic d) => new()
+            {
+                Line = d.Line,
+                Column = d.Column,
+                EndColumn = d.EndColumn,
+                Code = d.Code,
+                Message = d.Message,
+                Severity = d.Severity == Highlighter.Linter.Models.LinterSeverity.Error ? "error"
+                    : d.Severity == Highlighter.Linter.Models.LinterSeverity.Information ? "information" : "warning",
+                SeverityId = (int)d.Severity,
+                Source = d.Source,
+                Related = d.Related?.Select(r => new LintRelatedLocation
+                {
+                    Line = r.Line,
+                    Column = r.Column,
+                    EndColumn = r.EndColumn,
+                    Message = r.Message
+                }).ToList(),
+                IncludeOrigins = d.IncludeOrigins?.Select(o => new LintIncludeOrigin
+                {
+                    FilePath = o.FilePath,
+                    Line = o.Line,
+                    Column = o.Column,
+                    EndColumn = o.EndColumn,
+                    Message = o.Message
+                }).ToList()
+            };
 
         /// <summary>
         /// Get detailed definitions (macros, functions, variables, custom units) from Calcpad source code.
@@ -581,7 +598,7 @@ namespace Calcpad.Server.Controllers
 
                 FileLogger.LogVerbose("Definitions request received", "Length: " + request.Content.Length);
 
-                var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath);
+                var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath, request.UseTrace, request.MacroCalls);
 
                 var typeTracker = staged.Stage3.TypeTracker;
 
@@ -628,13 +645,19 @@ namespace Calcpad.Server.Controllers
                     Variables = staged.Stage3.VariablesWithDefinitions.Select(v =>
                     {
                         var varInfo = typeTracker.Variables.GetValueOrDefault(v.Name);
+                        // The first definition Core executed, which may not be the first written.
+                        var executed = staged.Runtime?.GetFirstDefinition(v.Name);
+                        var isLocal = (v.Source ?? "local") == "local";
                         return new VariableDefinitionDto
                         {
                             Name = v.Name,
-                            Expression = v.Definition,
+                            Expression = executed?.FirstExpression ?? v.Definition,
                             Type = varInfo?.Type.ToString() ?? "Unknown",
                             TypeId = (int)(varInfo?.Type ?? CalcpadType.Unknown),
-                            LineNumber = v.LineNumber,
+                            TypeChanges = staged.Runtime?.GetTypeChanges(v.Name)?
+                                .Select(c => new VariableTypeChangeDto { Line = c.Line, Type = c.Type.ToString() })
+                                .ToList(),
+                            LineNumber = executed != null && isLocal ? executed.FirstLine - 1 : v.LineNumber,
                             Source = v.Source ?? "local",
                             SourceFile = v.SourceFile,
                             Description = v.Description
@@ -693,7 +716,7 @@ namespace Calcpad.Server.Controllers
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath);
+                var staged = _contentResolutionCache.GetOrResolve(request.Content, request.SourceFilePath, macroCalls: request.MacroCalls);
                 var hit = SymbolResolver.ResolveSymbolAt(staged.Stage3, request.Line, request.Column);
                 if (hit == null) return Ok(null);
 
@@ -1026,6 +1049,9 @@ namespace Calcpad.Server.Controllers
         /// paths resolve against its folder, as they do when the worksheet runs.
         /// </summary>
         public string? SourceFilePath { get; set; }
+
+        /// <summary>App-level macro call mode, before any <c>#settings</c>.</summary>
+        public MacroCallMode MacroCalls { get; set; }
     }
 
     public class PortableBundleResponse
@@ -1064,6 +1090,9 @@ namespace Calcpad.Server.Controllers
         /// Full path of the source file on disk.
         /// </summary>
         public string? SourceFilePath { get; set; }
+
+        /// <summary>App-level macro call mode, before any <c>#settings</c>.</summary>
+        public MacroCallMode MacroCalls { get; set; }
     }
 
     public class HighlightResponse
@@ -1107,6 +1136,15 @@ namespace Calcpad.Server.Controllers
         /// Full path of the source file on disk.
         /// </summary>
         public string? SourceFilePath { get; set; }
+
+        /// <summary>Use what the last debug /convert of this exact content executed. Static analysis when false.</summary>
+        public bool UseTrace { get; set; }
+
+        /// <summary>The editor's complex mode, which the document starts in until a #settings changes it.</summary>
+        public bool IsComplex { get; set; }
+
+        /// <summary>App-level macro call mode, before any <c>#settings</c>.</summary>
+        public MacroCallMode MacroCalls { get; set; }
     }
 
     public class LintResponse
@@ -1119,6 +1157,9 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>List of diagnostics (errors and warnings)</summary>
         public List<LintDiagnostic> Diagnostics { get; set; } = new();
+
+        /// <summary>Errors in included files that this file's run already shows, for editors to mark in those files</summary>
+        public List<LintDiagnostic> IncludeOnly { get; set; } = new();
     }
 
     public class LintDiagnostic
@@ -1146,6 +1187,45 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>Source of the diagnostic (default: "Calcpad Linter")</summary>
         public string Source { get; set; } = "Calcpad Linter";
+
+        /// <summary>Linked locations, such as the macro or function body behind an error at a call. Null when none.</summary>
+        public List<LintRelatedLocation>? Related { get; set; }
+
+        /// <summary>For a diagnostic on an #include line, where its errors are in the included files. Null when none.</summary>
+        public List<LintIncludeOrigin>? IncludeOrigins { get; set; }
+    }
+
+    public class LintIncludeOrigin
+    {
+        /// <summary>Absolute path of the included file</summary>
+        public string FilePath { get; set; } = string.Empty;
+
+        /// <summary>Zero-based line in the included file</summary>
+        public int Line { get; set; }
+
+        /// <summary>Zero-based start column, or -1 for the whole line</summary>
+        public int Column { get; set; }
+
+        /// <summary>Zero-based end column, or -1 for the whole line</summary>
+        public int EndColumn { get; set; }
+
+        /// <summary>The message without its included file and line prefix</summary>
+        public string Message { get; set; } = string.Empty;
+    }
+
+    public class LintRelatedLocation
+    {
+        /// <summary>Zero-based line number</summary>
+        public int Line { get; set; }
+
+        /// <summary>Zero-based start column</summary>
+        public int Column { get; set; }
+
+        /// <summary>Zero-based end column</summary>
+        public int EndColumn { get; set; }
+
+        /// <summary>What this location is</summary>
+        public string Message { get; set; } = string.Empty;
     }
 
     public class DefinitionsRequest
@@ -1155,6 +1235,12 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>Full path of the source file on disk.</summary>
         public string? SourceFilePath { get; set; }
+
+        /// <summary>Use what the last debug /convert of this exact content executed. Static analysis when false.</summary>
+        public bool UseTrace { get; set; }
+
+        /// <summary>App-level macro call mode, before any <c>#settings</c>.</summary>
+        public MacroCallMode MacroCalls { get; set; }
     }
 
     public class DefinitionsResponse
@@ -1310,6 +1396,12 @@ namespace Calcpad.Server.Controllers
         /// </summary>
         public int TypeId { get; set; }
 
+        /// <summary>
+        /// Where each new type starts, when a run changed the variable's type (Type is then Various).
+        /// Null otherwise.
+        /// </summary>
+        public List<VariableTypeChangeDto>? TypeChanges { get; set; }
+
         /// <summary>Zero-based line number where the variable is first defined</summary>
         public int LineNumber { get; set; }
 
@@ -1321,6 +1413,15 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>User-provided description from a metadata comment</summary>
         public string? Description { get; set; }
+    }
+
+    public class VariableTypeChangeDto
+    {
+        /// <summary>Zero-based line of the assignment that gave the variable this type</summary>
+        public int Line { get; set; }
+
+        /// <summary>Value, Vector or Matrix</summary>
+        public string Type { get; set; } = "Unknown";
     }
 
     public class CustomUnitDefinitionDto
@@ -1357,6 +1458,9 @@ namespace Calcpad.Server.Controllers
 
         /// <summary>Full path of the source file on disk (used to resolve #include).</summary>
         public string? SourceFilePath { get; set; }
+
+        /// <summary>App-level macro call mode, before any <c>#settings</c>.</summary>
+        public MacroCallMode MacroCalls { get; set; }
     }
 
     public class SymbolAtPositionResponse

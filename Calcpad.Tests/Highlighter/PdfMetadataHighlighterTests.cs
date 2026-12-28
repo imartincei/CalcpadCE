@@ -14,7 +14,7 @@ namespace Calcpad.Tests.Highlighter
     {
         private static LinterResult Lint(string content)
         {
-            var staged = new ContentResolver().GetStagedContent(content, new Dictionary<string, string>());
+            var staged = new ContentResolver().GetStagedContent(content);
             var ignore = new LintIgnoreRegionParser().ExtractRegions(content);
             return new CalcpadLinter().Lint(staged, ignore);
         }
@@ -142,7 +142,7 @@ namespace Calcpad.Tests.Highlighter
         [Fact]
         public void UiOverrides_NotAnObject_WarnsCpd3412()
         {
-            var result = Lint("'<!--{\"uiOverrides\":[\"L:1\"]}-->\nx = 1");
+            var result = Lint("x = 1\n'<!--{\"uiOverrides\":[\"L:1\"]}-->");
 
             Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3412" && d.Message.Contains("uiOverrides"));
         }
@@ -152,39 +152,47 @@ namespace Calcpad.Tests.Highlighter
         {
             // The host writes every entered value as a string; a bare number here would
             // come back as a value the form can't round-trip.
-            var result = Lint("'<!--{\"uiOverrides\":{\"L:1\":8}}-->\nx = 1");
+            var result = Lint("x = 1\n'<!--{\"uiOverrides\":{\"L:1\":8}}-->");
 
             Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3412" && d.Message.Contains("L:1"));
         }
 
         [Fact]
-        public void UiOverrides_NotOnFirstLine_WarnsCpd3416()
+        public void UiOverrides_NotAtEnd_WarnsCpd3416()
         {
-            // The host only ever reads a 'uiOverrides' comment off the file's first line,
-            // so one lower down - e.g. above a #UI line it means to target - is inert.
+            // The host keeps 'uiOverrides' at the end of the file, not above the #UI line it targets.
             var result = Lint("#UI L = 4\n'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n#UI q = 1");
 
             Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3416");
         }
 
         [Fact]
-        public void UiOverrides_OnFirstLine_DoesNotWarnCpd3416()
+        public void UiOverrides_AtEnd_DoesNotWarnCpd3416()
         {
-            var result = Lint("'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n#UI L = 4");
+            var result = Lint("#UI L = 4\n'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n");
 
             Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3416");
         }
 
         [Fact]
-        public void UiOverrides_BelowFileInfo_DoesNotWarnCpd3416()
+        public void UiOverrides_AboveFileInfo_DoesNotWarnCpd3416()
         {
-            var result = Lint("'<!--{\"fileInfo\":{\"title\":\"Beam\"}}-->\n'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n#UI L = 4");
+            var result = Lint("#UI L = 4\n'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n'<!--{\"fileInfo\":{\"title\":\"Beam\"}}-->");
 
+            Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3416" || d.Code == "CPD-3421");
+        }
+
+        [Fact]
+        public void FileInfo_AboveUiOverrides_WarnsCpd3421()
+        {
+            var result = Lint("#UI L = 4\n'<!--{\"fileInfo\":{\"title\":\"Beam\"}}-->\n'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->");
+
+            Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3421");
             Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3416");
         }
 
         [Fact]
-        public void UiOverrides_OnSecondLineWithoutFileInfo_WarnsCpd3416()
+        public void UiOverrides_AboveContent_WarnsCpd3416()
         {
             var result = Lint("x = 1\n'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n#UI L = 4");
 
@@ -192,17 +200,17 @@ namespace Calcpad.Tests.Highlighter
         }
 
         [Fact]
-        public void FileInfo_OnFirstLine_ReportsNothing()
+        public void FileInfo_OnLastLine_ReportsNothing()
         {
-            var result = Lint("'<!--{\"fileInfo\":{\"title\":\"Beam\",\"author\":\"jsmith\"}}-->\nx = 1");
+            var result = Lint("x = 1\n'<!--{\"fileInfo\":{\"title\":\"Beam\",\"author\":\"jsmith\"}}-->\n\n");
 
             Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3421" || d.Code == "CPD-3412");
         }
 
         [Fact]
-        public void FileInfo_NotOnFirstLine_WarnsCpd3421()
+        public void FileInfo_NotOnLastLine_WarnsCpd3421()
         {
-            var result = Lint("x = 1\n'<!--{\"fileInfo\":{\"title\":\"Beam\"}}-->");
+            var result = Lint("'<!--{\"fileInfo\":{\"title\":\"Beam\"}}-->\nx = 1");
 
             Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3421");
         }
@@ -210,7 +218,7 @@ namespace Calcpad.Tests.Highlighter
         [Fact]
         public void FileInfo_NonStringValue_WarnsCpd3412()
         {
-            var result = Lint("'<!--{\"fileInfo\":{\"title\":3}}-->\nx = 1");
+            var result = Lint("x = 1\n'<!--{\"fileInfo\":{\"title\":3}}-->");
 
             Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3412" && d.Message.Contains("title"));
         }
@@ -257,23 +265,26 @@ namespace Calcpad.Tests.Highlighter
         [Fact]
         public void UiOverrides_FromInclude_ReportsNothing()
         {
-            // CalcpadService strips 'uiOverrides' out of included content unconditionally
-            // (UiOverridesIncludeTests), so a comment only reached through #include is dead
-            // weight regardless of where it sits - not a misplaced comment worth flagging.
-            var mainPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "uioverrides-include", "main.cpd");
-            var subPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "uioverrides-include", "sub.cpd");
-            var content = "#UI L = 4\n#include sub.cpd\n";
-            var includeFiles = new Dictionary<string, string>
+            // A comment only reached through #include never applies, so it isn't flagged as misplaced.
+            var dir = System.IO.Directory.CreateTempSubdirectory("uioverrides-include-");
+            try
             {
-                [subPath] = "'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n#UI q = 1"
-            };
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir.FullName, "sub.cpd"),
+                    "'<!--{\"uiOverrides\":{\"L:1\":\"8\"}}-->\n#UI q = 1");
+                var content = "#UI L = 4\n#include sub.cpd\n";
 
-            var staged = new ContentResolver().GetStagedContent(content, includeFiles, sourceFilePath: mainPath);
-            var ignore = new LintIgnoreRegionParser().ExtractRegions(content);
-            var result = new CalcpadLinter().Lint(staged, ignore);
+                var staged = new ContentResolver().GetStagedContent(content,
+                    sourceFilePath: System.IO.Path.Combine(dir.FullName, "main.cpd"));
+                var ignore = new LintIgnoreRegionParser().ExtractRegions(content);
+                var result = new CalcpadLinter().Lint(staged, ignore);
 
-            Assert.DoesNotContain(result.Diagnostics, d =>
-                d.Code == "CPD-3416" || d.Code == "CPD-3417" || d.Code == "CPD-3418" || d.Code == "CPD-3412");
+                Assert.DoesNotContain(result.Diagnostics, d =>
+                    d.Code == "CPD-3416" || d.Code == "CPD-3417" || d.Code == "CPD-3418" || d.Code == "CPD-3412");
+            }
+            finally
+            {
+                dir.Delete(true);
+            }
         }
 
         [Fact]
@@ -319,6 +330,46 @@ namespace Calcpad.Tests.Highlighter
 
             Assert.DoesNotContain(result.Diagnostics, d =>
                 d.Code == "CPD-3411" || d.Code == "CPD-3412");
+        }
+
+        [Theory]
+        [InlineData("x")]
+        [InlineData("'unterminated")]
+        [InlineData("%")]
+        public void PdfSettings_InvalidDateTimeFormat_WarnsCpd3414(string format)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(format).Replace("'", "\\u0027");
+            var result = Lint("'<!--{\"pdf\":{\"dateTimeFormat\":" + json + "}}-->\nx = 1");
+
+            Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3414" && d.Message.Contains("dateTimeFormat"));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("g")]
+        [InlineData("U")]
+        [InlineData("M/d/yyyy h:mm tt")]
+        [InlineData("dd.MM.yyyy 'um' HH:mm")]
+        [InlineData("yyyy年M月d日 dddd")]
+        [InlineData("%d")]
+        public void PdfSettings_ValidDateTimeFormat_ReportsNothingInAnyCulture(string format)
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                foreach (var name in new[] { "en-US", "de-DE", "th-TH", "ar-SA", "zh-CN" })
+                {
+                    System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(name);
+                    var json = System.Text.Json.JsonSerializer.Serialize(format).Replace("'", "\\u0027");
+                    var result = Lint("'<!--{\"pdf\":{\"dateTimeFormat\":" + json + "}}-->\nx = 1");
+
+                    Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3414" || d.Code == "CPD-3412");
+                }
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = culture;
+            }
         }
     }
 }

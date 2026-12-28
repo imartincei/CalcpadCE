@@ -313,8 +313,8 @@
   <data name="Inconsistent_units_0_1_2" xml:space="preserve">
         <value>Inconsistent units: "{0} {1} {2}".</value>
     </data>
-  <data name="Units_cannon_be_raised_to_complex_power" xml:space="preserve">
-        <value>Units cannon be raised to complex power.</value>
+  <data name="Units_cannot_be_raised_to_complex_power" xml:space="preserve">
+        <value>Units cannot be raised to complex power.</value>
     </data>
   <data name="Cannot_evaluate_remainder_0_1_The_denominator_must_be_unitless" xml:space="preserve">
         <value>Cannot evaluate remainder: "{0}  ⦼  {1}". The denominator must be unitless.</value>
@@ -374,7 +374,7 @@
         <value>Invalid inside macro definition.</value>
     </data>
   <data name="There_is_no_matching_def" xml:space="preserve">
-        <value>"There is no matching "#def".</value>
+        <value>There is no matching "#def".</value>
     </data>
   <data name="Invalid_symbol_0_in_macro_name" xml:space="preserve">
         <value>Invalid symbol "{0}" in macro name.</value>
@@ -383,19 +383,16 @@
         <value>Duplicate macro name: "{0}".</value>
     </data>
   <data name="Missing_delimiter_0_in_plot_command" xml:space="preserve">
-        <value>&lt;span class = "err"&gt;Missing delimiter "{0}" in plot command "{1}".&lt;/span&gt;</value>
+        <value>Missing delimiter "{0}" in plot command "{1}".</value>
     </data>
   <data name="Missing_0_in_plot_command_1" xml:space="preserve">
-        <value>&lt;span class = "err"&gt;Missing {0} in plot command "{1}".&lt;/span&gt;.</value>
+        <value>Missing {0} in plot command "{1}".</value>
     </data>
   <data name="More_than_one_delimiter_in_plot_command" xml:space="preserve">
-        <value>&lt;span class = "err"&gt;More than one delimiter "|" in plot command {0}.&lt;/span&gt;</value>
+        <value>More than one delimiter "|" in plot command {0}.</value>
     </data>
   <data name="Missing_delimiter_0_in_surface_map_command_1" xml:space="preserve">
-        <value>&lt;span class = "err"&gt;Missing delimiter "{0}" in surface map command "{1}".&lt;/span&gt;</value>
-    </data>
-  <data name="Function_redefined" xml:space="preserve">
-        <value> Warning! Function redefined.</value>
+        <value>Missing delimiter "{0}" in surface map command "{1}".</value>
     </data>
   <data name="Raise_to_square" xml:space="preserve">
     <value>Raise to square</value>
@@ -444,6 +441,15 @@
   </data>
   <data name="Cross_product_is_definedonly_for_vectors_with_2_and_3_elements" xml:space="preserve">
     <value>Cross product is defined only for vectors with 2 and 3 elements.</value>
+  </data>
+  <data name="Complex_numbers_are_not_supported_outside_of_complex_mode" xml:space="preserve">
+    <value>Complex numbers are not supported outside of complex mode.</value>
+  </data>
+  <data name="Function_0_with_complex_values_is_not_supported_outside_of_complex_mode" xml:space="preserve">
+    <value>Function "{0}" with complex values is not supported outside of complex mode.</value>
+  </data>
+  <data name="Complex_variable_0_is_not_supported_outside_of_complex_mode" xml:space="preserve">
+    <value>Complex variable "{0}" is not supported outside of complex mode.</value>
   </data>
   <data name="Function_0_is_not_defined_in_complex_mode" xml:space="preserve">
     <value>Function {0} is not defined in complex mode.</value>
@@ -649,6 +655,9 @@
   <data name="A_UI_value_has_the_wrong_type" xml:space="preserve">
     <value>A #UI value has the wrong type.</value>
   </data>
+  <data name="A_settings_value_has_the_wrong_type" xml:space="preserve">
+    <value>A #settings value has the wrong type.</value>
+  </data>
   <data name="Missing_path_value_0" xml:space="preserve">
     <value>{0} requires a path.</value>
   </data>
@@ -660,5 +669,35 @@
   </data>
   <data name="Path_root_folder_not_found_0_1" xml:space="preserve">
     <value>{0} folder not found: {1}.</value>
+  </data>
+  <data name="Blocks_are_nested_too_deeply_0" xml:space="preserve">
+    <value>Blocks are nested too deeply. The maximum depth is {0}.</value>
+  </data>
+  <data name="Invalid_for_loop_header" xml:space="preserve">
+    <value>Invalid "#for" header. Expected "#for counter = start : end".</value>
+  </data>
+  <data name="Function_0_takes_1_arguments_got_2" xml:space="preserve">
+    <value>'{0}' takes {1} argument(s), got {2}.</value>
+  </data>
+  <data name="Function_0_needs_at_least_1_arguments_got_2" xml:space="preserve">
+    <value>'{0}' needs at least {1} argument(s), got {2}.</value>
+  </data>
+  <data name="Function_0_takes_at_most_1_arguments_got_2" xml:space="preserve">
+    <value>'{0}' takes at most {1} argument(s), got {2}.</value>
+  </data>
+  <data name="Argument_0_of_1_is_empty" xml:space="preserve">
+    <value>Argument {0} of '{1}' is empty.</value>
+  </data>
+  <data name="Directives_are_not_allowed_inside_command_blocks" xml:space="preserve">
+    <value>'#' directives are not allowed inside command blocks. Use if(), $Repeat, etc. instead.</value>
+  </data>
+  <data name="Built_in_function_0_cannot_be_redefined" xml:space="preserve">
+    <value>'{0}' is a built-in function and cannot be redefined.</value>
+  </data>
+  <data name="Unrecognized_setting_0" xml:space="preserve">
+    <value>'{0}' is not a recognized setting.</value>
+  </data>
+  <data name="Unrecognized_UI_property_0" xml:space="preserve">
+    <value>'{0}' is not a recognized #UI property.</value>
   </data>
 </root>

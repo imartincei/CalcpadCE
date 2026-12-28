@@ -12,6 +12,7 @@ import {
     scrollAnchorScript,
     BACK_BUFFER_CLEAR_CHARS,
     type PreviewScrollState,
+    type UiHistoryState,
 } from 'calcpad-frontend';
 
 /**
@@ -211,6 +212,8 @@ const RELAYED = [
     'navigateToLine',
     'consoleMessage',
     'uiValueChange',
+    'uiUndo',
+    'uiRedo',
     'openExternal',
     'previewCopy',
     'cpdScrollState',
@@ -247,6 +250,7 @@ function buildPreviewShell(options: ShellOptions): string {
     <style>
         :root { --cpd-bg: ${background}; }
         html, body { height: 100%; margin: 0; padding: 0; background: var(--cpd-bg); }
+        body { font: var(--vscode-font-size)/1.4 var(--vscode-font-family); }
         /* Both buffers stay painted so the swap is a z-index flip. The frame behind keeps
            full size because its scroll restore measures against a real viewport. */
         .cpd-frame {
@@ -271,7 +275,6 @@ function buildPreviewShell(options: ShellOptions): string {
             gap: 14px;
             background: color-mix(in srgb, var(--cpd-bg) 70%, transparent);
             color: var(--vscode-foreground, #333);
-            font: 14px/1.4 var(--vscode-font-family, 'Segoe UI', sans-serif);
             pointer-events: none;
         }
         .cpd-loading[hidden] { display: none; }
@@ -298,7 +301,6 @@ function buildPreviewShell(options: ShellOptions): string {
             border-radius: 0 0 4px 4px;
             background: var(--vscode-editorWidget-background, #252526);
             color: var(--vscode-editorWidget-foreground, #ccc);
-            font: 12px var(--vscode-font-family, 'Segoe UI', sans-serif);
             box-shadow: 0 2px 8px rgba(0,0,0,0.3);
         }
         .cpd-find-bar[hidden] { display: none; }
@@ -424,7 +426,7 @@ function buildPreviewShell(options: ShellOptions): string {
             function fromHost(d) {
                 if (d.type === 'cpdRender') render(String(d.html || ''), d.background);
                 else if (d.type === 'cpdLoading') loading.hidden = !d.on;
-                else if (d.type === 'scrollToSourceLine') toFrame(d);
+                else if (d.type === 'scrollToSourceLine' || d.type === 'cpdUiHistory') toFrame(d);
             }
 
             // VS Code only watches this document for its context contributions.
@@ -488,6 +490,8 @@ export interface AgentOptions {
     scroll?: PreviewScrollState;
     /** The `#UI` script's focus/caret state, which only survives via the host. */
     uiPosition?: unknown;
+    /** What the form's undo/redo can do, for its datagrid menu. */
+    uiHistory?: UiHistoryState;
     /** Console relay cap. Must match what the console patch in the same document passes. */
     maxConsoleMessages?: number;
 }
@@ -498,11 +502,11 @@ export interface AgentOptions {
  * and comes back as a DOM anchor; links are intercepted here for the same reason.
  */
 export function getFrameAgentScript(options: AgentOptions = {}): string {
-    const { scroll, uiPosition, maxConsoleMessages } = options;
+    const { scroll, uiPosition, uiHistory, maxConsoleMessages } = options;
     // Carries a control key taken from the document, so close any tag it could open.
-    const seedUi = uiPosition !== undefined
+    const seedUi = (uiPosition !== undefined
         ? `window.__calcpadUiPosition = ${JSON.stringify(uiPosition).replace(/</g, '\\u003c')};`
-        : '';
+        : '') + (uiHistory ? `window.__calcpadUiHistory = ${JSON.stringify(uiHistory)};` : '');
 
     return `
         <style>

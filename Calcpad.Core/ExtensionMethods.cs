@@ -52,9 +52,9 @@ namespace Calcpad.Core
         public static void RemoveLastLineIfEmpty(this StringBuilder sb)
         {
             var len = sb.Length - 1;
-            if (len > 1 && sb[len] == '\n')
+            if (len >= 0 && sb[len] == '\n')
             {
-                if (sb[len - 1] == '\r')
+                if (len > 0 && sb[len - 1] == '\r')
                     sb.Remove(len - 1, 2);
                 else
                     sb.Remove(len, 1);

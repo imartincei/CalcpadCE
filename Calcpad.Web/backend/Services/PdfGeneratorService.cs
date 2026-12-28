@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Calcpad.Highlighter.HtmlComment;
 using PuppeteerSharp;
@@ -10,30 +11,98 @@ using PdfSharp.Pdf.IO;
 namespace Calcpad.Server.Services
 {
     /// <summary>
-    /// Font resolver that maps any font request to embedded Segoe WP fonts from PdfSharp.WPFonts.
+    /// Font resolver that maps text to embedded Segoe WP and, when the host provides one,
+    /// to a CJK-capable TrueType face so Chinese titles are not drawn as missing glyphs.
     /// Required for PDFsharp on Linux where system fonts aren't auto-discovered.
     /// </summary>
     internal class EmbeddedFontResolver : IFontResolver
     {
         private const string Regular = "SegoeWP";
         private const string Bold = "SegoeWP-Bold";
+        private const string CjkRegular = "CalcpadCjk";
+        private const string CjkBold = "CalcpadCjkBold";
+
+        /// <summary>Family name callers use to ask for the CJK face, if one was found.</summary>
+        internal const string CjkFamily = "CalcpadCjkFamily";
 
         private static readonly Assembly _wpFontsAssembly =
             Assembly.Load("PdfSharp.WPFonts");
 
+        private static readonly byte[]? _cjkRegular = LoadSystemCjk(bold: false);
+        private static readonly byte[]? _cjkBold = LoadSystemCjk(bold: true) ?? _cjkRegular;
+
+        internal static bool HasCjk => _cjkRegular is not null;
+
         public FontResolverInfo? ResolveTypeface(string familyName, bool isBold, bool isItalic)
         {
+            if (familyName == CjkFamily && HasCjk)
+                return new FontResolverInfo(isBold && _cjkBold is not null ? CjkBold : CjkRegular);
             return new FontResolverInfo(isBold ? Bold : Regular);
         }
 
         public byte[]? GetFont(string faceName)
         {
+            if (faceName == CjkRegular) return _cjkRegular;
+            if (faceName == CjkBold) return _cjkBold;
+
             var resourceName = $"PdfSharp.WPFonts.Fonts.{faceName}.ttf";
             using var stream = _wpFontsAssembly.GetManifestResourceStream(resourceName);
             if (stream == null) return null;
             using var ms = new MemoryStream();
             stream.CopyTo(ms);
             return ms.ToArray();
+        }
+
+        /// <summary>
+        /// First plain TrueType (not a .ttc collection, not CFF-flavoured OpenType) among the
+        /// usual CJK faces. PDFsharp 6 cannot parse collections or CFF outlines, and a face it
+        /// cannot parse would fail every page, so unsupported files are skipped here.
+        /// </summary>
+        private static byte[]? LoadSystemCjk(bool bold)
+        {
+            foreach (var path in CjkFontCandidates(bold))
+            {
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    var bytes = File.ReadAllBytes(path);
+                    if (!IsPlainTrueType(bytes)) continue;
+                    return bytes;
+                }
+                catch
+                {
+                }
+            }
+            return null;
+        }
+
+        private static bool IsPlainTrueType(byte[] bytes)
+        {
+            if (bytes.Length < 12) return false;
+            var tag = (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
+            return tag is 0x00010000 or 0x74727565; // 0x74727565 == "true"
+        }
+
+        private static IEnumerable<string> CjkFontCandidates(bool bold)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var fonts = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+                yield return Path.Combine(fonts, bold ? "Dengb.ttf" : "Deng.ttf");
+                yield return Path.Combine(fonts, bold ? "msyhbd.ttf" : "msyh.ttf");
+                yield return Path.Combine(fonts, bold ? "simheib.ttf" : "simhei.ttf");
+                yield return Path.Combine(fonts, "Deng.ttf");
+                yield return Path.Combine(fonts, "msyh.ttf");
+                yield return Path.Combine(fonts, "simhei.ttf");
+                yield return Path.Combine(fonts, "simsun.ttf");
+            }
+            else
+            {
+                yield return "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf";
+                yield return "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttf";
+                yield return "/usr/share/fonts/truetype/wqy/wqy-microhei.ttf";
+                yield return "/usr/share/fonts/truetype/arphic/uming.ttf";
+            }
         }
     }
 
@@ -92,22 +161,23 @@ namespace Calcpad.Server.Services
             _config = config;
         }
 
-        public async Task<byte[]> GeneratePdfAsync(string html, PdfSettingsDto? options = null)
+        public async Task<byte[]> GeneratePdfAsync(string html, PdfSettingsDto? options = null, CancellationToken cancellationToken = default)
         {
             options ??= new PdfSettingsDto();
 
             // Step 1: Generate basic PDF with PuppeteerSharp
-            var basicPdf = await GenerateBasicPdfAsync(html, options).ConfigureAwait(false);
+            var basicPdf = await GenerateBasicPdfAsync(html, options, cancellationToken).ConfigureAwait(false);
 
             // Step 2: Enhance with PDFsharp (headers, footers, backgrounds)
             return EnhancePdf(basicPdf, options);
         }
 
-        private async Task<byte[]> GenerateBasicPdfAsync(string html, PdfSettingsDto options)
+        private async Task<byte[]> GenerateBasicPdfAsync(string html, PdfSettingsDto options, CancellationToken cancellationToken)
         {
             var browser = await GetOrCreateBrowserAsync().ConfigureAwait(false);
 
-            await _pageLock.WaitAsync().ConfigureAwait(false);
+            // A superseded live preview leaves the queue here instead of rendering unseen.
+            await _pageLock.WaitAsync(cancellationToken).ConfigureAwait(false);
             IPage page;
             try
             {
@@ -203,18 +273,19 @@ namespace Calcpad.Server.Services
                 }").ConfigureAwait(false);
 
                 await WaitForAsyncContentAsync(page).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
 
                 var pdfOptions = new PuppeteerSharp.PdfOptions
                 {
                     Format = ParsePaperFormat(options.Format),
-                    Landscape = options.Orientation == "landscape",
+                    Landscape = IsLandscape(options.Orientation),
                     PrintBackground = true,
                     MarginOptions = new MarginOptions
                     {
-                        Top = options.MarginTop ?? PdfSettingsDefaults.MarginTop,
-                        Right = options.MarginRight ?? PdfSettingsDefaults.MarginRight,
-                        Bottom = options.MarginBottom ?? PdfSettingsDefaults.MarginBottom,
-                        Left = options.MarginLeft ?? PdfSettingsDefaults.MarginLeft
+                        Top = PrintLength(options.MarginTop ?? PdfSettingsDefaults.MarginTop),
+                        Right = PrintLength(options.MarginRight ?? PdfSettingsDefaults.MarginRight),
+                        Bottom = PrintLength(options.MarginBottom ?? PdfSettingsDefaults.MarginBottom),
+                        Left = PrintLength(options.MarginLeft ?? PdfSettingsDefaults.MarginLeft)
                     },
                     DisplayHeaderFooter = false
                 };
@@ -247,6 +318,56 @@ namespace Calcpad.Server.Services
                 }
             }
         }
+
+        public static bool IsLandscape(string? orientation) =>
+            string.Equals(orientation, "landscape", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A CSS length in points, or null if it is not one.</summary>
+        public static double? LengthToPoints(string? value)
+        {
+            if (!PdfSettingsDto.IsLength(value)
+                || !decimal.TryParse(value![..^2], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number))
+                return null;
+
+            return (double)number * value[^2..].ToLowerInvariant() switch
+            {
+                "in" => 72,
+                "cm" => 72 / 2.54,
+                "mm" => 72 / 25.4,
+                "px" => 0.75,
+                "pc" => 12,
+                _ => 1
+            };
+        }
+
+        /// <summary>
+        /// A page margin in points, reading loose values as PuppeteerSharp does: no unit means px.
+        /// </summary>
+        public static double PageMarginPoints(string? value, string fallback)
+        {
+            if (LengthToPoints(value) is { } points)
+                return points;
+
+            var unit = value?.Length >= 2 ? value[^2..].ToLowerInvariant() : string.Empty;
+            // Puppeteer rounds to 37.8 px per cm.
+            double factor = unit switch { "in" => 72, "cm" => 37.8 * 0.75, "mm" => 3.78 * 0.75, "px" => 0.75, _ => 0 };
+            var text = factor > 0 ? value![..^2] : value;
+
+            return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var number) && number >= 0
+                ? (double)number * (factor > 0 ? factor : 0.75)
+                : LengthToPoints(fallback)!.Value;
+        }
+
+        /// <summary>PuppeteerSharp rejects pt and pc, so those become inches.</summary>
+        public static string PrintLength(string value) =>
+            (value.EndsWith("pt", StringComparison.OrdinalIgnoreCase) || value.EndsWith("pc", StringComparison.OrdinalIgnoreCase))
+            && LengthToPoints(value) is { } points
+                ? (points / 72).ToString("0.######", CultureInfo.InvariantCulture) + "in"
+                : value;
+
+        /// <summary>The header timestamp; an empty or invalid format gives the default.</summary>
+        public static string FormatTimestamp(DateTime time, string? format) =>
+            time.ToString(string.IsNullOrEmpty(format) || !PdfSettingsDto.IsDateTimeFormat(format) ? "g" : format);
 
         /// <summary>
         /// Waits for all client-side rendered images (DXF plots, charts, anything async that
@@ -637,7 +758,7 @@ namespace Calcpad.Server.Services
             using var inputStream = new MemoryStream(pdfBytes);
             var document = PdfReader.Open(inputStream, PdfDocumentOpenMode.Modify);
 
-            var ctx = SetupHeaderFooterContext(options.LineColor);
+            var ctx = SetupHeaderFooterContext(options);
             for (int i = 0; i < document.PageCount; i++)
             {
                 var page = document.Pages[i];
@@ -655,12 +776,53 @@ namespace Calcpad.Server.Services
             return outputStream.ToArray();
         }
 
-        private readonly record struct HeaderFooterContext(double Margin, XPen LinePen, XSolidBrush GrayBrush);
+        // Margin is the vertical inset; Left and Right are the page margins.
+        private readonly record struct HeaderFooterContext(double Margin, double Left, double Right, XPen LinePen, XSolidBrush GrayBrush)
+        {
+            /// <summary>The title as shortened for each available width.</summary>
+            public Dictionary<double, string> Titles { get; } = new();
 
-        private static HeaderFooterContext SetupHeaderFooterContext(string? lineColor) => new(
+            public double RightEdge(double pageWidth) => Math.Max(Left, pageWidth - Right);
+        }
+
+        private static HeaderFooterContext SetupHeaderFooterContext(PdfSettingsDto options) => new(
             Margin: 20,
-            LinePen: new XPen(ParseLineColor(lineColor), 0.5),
+            Left: PageMarginPoints(options.MarginLeft, PdfSettingsDefaults.MarginLeft),
+            Right: PageMarginPoints(options.MarginRight, PdfSettingsDefaults.MarginRight),
+            LinePen: new XPen(ParseLineColor(options.LineColor), 0.5),
             GrayBrush: new XSolidBrush(XColor.FromArgb(77, 77, 77)));
+
+        private static string FitTitle(XGraphics gfx, string text, XFont font, double maxWidth) =>
+            // Missing CJK glyphs measure narrower than they draw, so size them as 'W'.
+            FitText(text, maxWidth, value => gfx.MeasureString(EmbeddedFontResolver.HasCjk
+                ? value
+                : string.Concat(value.Select(c => NeedsCjk(c.ToString()) ? 'W' : c)), font).Width);
+
+        /// <summary>The text, or its longest prefix that fits with an ellipsis.</summary>
+        public static string FitText(string text, double maxWidth, Func<string, double> measure)
+        {
+            if (measure(text) <= maxWidth)
+                return text;
+
+            var best = string.Empty;
+            for (int low = 1, high = text.Length - 1; low <= high;)
+            {
+                var middle = (low + high) / 2;
+                var length = char.IsHighSurrogate(text[middle - 1]) ? middle - 1 : middle;
+                var candidate = text[..length].TrimEnd() + "\u2026";
+                if (measure(candidate) <= maxWidth)
+                {
+                    if (length > 0)
+                        best = candidate;
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle - 1;
+                }
+            }
+            return best;
+        }
 
         private static XColor ParseLineColor(string? hex)
         {
@@ -672,36 +834,61 @@ namespace Calcpad.Server.Services
 
         private void DrawHeader(XGraphics gfx, double width, HeaderFooterContext ctx, bool drawLine, PdfSettingsDto options)
         {
-            var font = new XFont("Helvetica", 10);
-            var boldFont = new XFont("Helvetica", 12, XFontStyleEx.Bold);
-            var smallFont = new XFont("Helvetica", 8);
             var darkBrush = XBrushes.Black;
             var lightGrayBrush = new XSolidBrush(XColor.FromArgb(128, 128, 128));
 
-            double margin = ctx.Margin;
-            double headerY = margin;
+            double left = ctx.Left;
+            double right = ctx.RightEdge(width);
+            double headerY = ctx.Margin;
 
             // Separator line below header text
             double lineY = headerY + 25;
-            if (drawLine)
-                gfx.DrawLine(ctx.LinePen, margin, lineY, width - margin, lineY);
+            if (drawLine && right > left)
+                gfx.DrawLine(ctx.LinePen, left, lineY, right, lineY);
 
-            // Document title (top-left, bold)
-            if ((options.ShowTitle ?? PdfSettingsDefaults.ShowTitle) && !string.IsNullOrEmpty(options.DocumentTitle))
-            {
-                gfx.DrawString(options.DocumentTitle, boldFont, darkBrush,
-                    new XPoint(margin, headerY + 12));
-            }
+            double titleWidth = right - left;
 
             // Timestamp (top-right)
             if (options.ShowDate ?? PdfSettingsDefaults.ShowDate)
             {
-                var timestampFormat = string.IsNullOrEmpty(options.DateTimeFormat) ? "g" : options.DateTimeFormat;
-                var timestamp = DateTime.Now.ToString(timestampFormat);
+                var timestamp = FormatTimestamp(DateTime.Now, options.DateTimeFormat);
+                var smallFont = TextFont(timestamp, 8);
                 var timestampSize = gfx.MeasureString(timestamp, smallFont);
-                gfx.DrawString(timestamp, smallFont, lightGrayBrush,
-                    new XPoint(width - margin - timestampSize.Width, headerY + 12));
+                if (right > left)
+                    gfx.DrawString(timestamp, smallFont, lightGrayBrush,
+                        new XPoint(right - timestampSize.Width, headerY + 12));
+                titleWidth -= timestampSize.Width + 8;
             }
+
+            // Document title (top-left, bold), shortened before it meets the date
+            if ((options.ShowTitle ?? PdfSettingsDefaults.ShowTitle) && !string.IsNullOrEmpty(options.DocumentTitle))
+            {
+                var boldFont = TextFont(options.DocumentTitle, 12, XFontStyleEx.Bold);
+                if (!ctx.Titles.TryGetValue(titleWidth, out var title))
+                    ctx.Titles[titleWidth] = title = FitTitle(gfx, options.DocumentTitle, boldFont, titleWidth);
+                if (title.Length > 0)
+                    gfx.DrawString(title, boldFont, darkBrush, new XPoint(left, headerY + 12));
+            }
+        }
+
+        /// <summary>
+        /// Picks the CJK face for text the Latin-only embedded font cannot draw; every other
+        /// string keeps the existing Helvetica/Segoe WP mapping.
+        /// </summary>
+        private static XFont TextFont(string text, double size, XFontStyleEx style = XFontStyleEx.Regular)
+        {
+            var family = NeedsCjk(text) && EmbeddedFontResolver.HasCjk
+                ? EmbeddedFontResolver.CjkFamily
+                : "Helvetica";
+            return new XFont(family, size, style);
+        }
+
+        private static bool NeedsCjk(string text)
+        {
+            foreach (var c in text)
+                if (c is >= '\u2E80' and <= '\u9FFF' or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' and <= '\uFFEF')
+                    return true;
+            return false;
         }
 
         private void DrawFooter(XGraphics gfx, double width, double height,
@@ -710,21 +897,22 @@ namespace Calcpad.Server.Services
             var font = new XFont("Helvetica", 8);
             var centerFont = new XFont("Helvetica", 10);
 
-            double margin = ctx.Margin;
-            double footerY = height - margin - 20;
+            double left = ctx.Left;
+            double right = ctx.RightEdge(width);
+            double footerY = height - ctx.Margin - 20;
 
             // Separator line above footer
             double lineY = footerY - 5;
-            if (drawLine)
-                gfx.DrawLine(ctx.LinePen, margin, lineY, width - margin, lineY);
+            if (drawLine && right > left)
+                gfx.DrawLine(ctx.LinePen, left, lineY, right, lineY);
 
             // Right side: Page numbers
-            if (options.ShowPageNumbers ?? PdfSettingsDefaults.ShowPageNumbers)
+            if ((options.ShowPageNumbers ?? PdfSettingsDefaults.ShowPageNumbers) && right > left)
             {
                 var pageText = $"Page {pageNumber} of {totalPages}";
                 var pageSize = gfx.MeasureString(pageText, font);
                 gfx.DrawString(pageText, font, ctx.GrayBrush,
-                    new XPoint(width - margin - pageSize.Width, footerY + 8));
+                    new XPoint(right - pageSize.Width, footerY + 8));
             }
         }
 
