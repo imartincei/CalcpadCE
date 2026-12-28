@@ -72,7 +72,7 @@ How tabs behave:
 
 There are several ways to open documents:
 
-- **File → Open…** — native file picker.
+- **File → Open…** — native file dialog.
 - **[Files tab](#the-files-tab)** in the sidebar — open a folder and browse its tree.
 - **Recent files** — tracked automatically and available from the File menu.
 
@@ -146,6 +146,7 @@ The **Split ⬓** button beside the result modes opens a second editor group sta
 Each group has its own tabs, tab strip, preview, and Problems markers.
 Click **Unsplit** (same button) to close the bottom group; any unsaved tabs in it are walked through the save prompt first.
 The active group drives the sidebar.
+The button is hidden in **Input** mode, which shows one document at a time.
 
 You can also split by dragging a tab onto the top or bottom third of an editor.
 
@@ -203,8 +204,8 @@ Exporting is the same across every CalcpadCE frontend — see **[Exports](export
 Desktop specifics:
 
 - The title bar has Save, Open, PDF, and Word buttons.
-- PDF and Word exports open immediately in your default application from a temporary folder.
-- All export formats are available in the sidebar’s **Export** tab.
+- The title bar's PDF and Word buttons export the report to a temporary folder and open it in your default application.
+- All export formats are available in the sidebar’s **Export** tab, which opens a file dialog to choose where to save. **Ctrl+E** (PDF) also gives a file dialog.
 - The **Export** tab includes compiled worksheets and portable packages — see [Exports → Portable exports](exports.md#portable-exports).
 
 ## The File menu
