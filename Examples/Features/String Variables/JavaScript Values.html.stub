@@ -131,7 +131,7 @@ show('out-lengths', ["1m","2cm"]);
  <p>
  </p>
  <h1>Precision</h1>
- <p>js$ gives full precision. Use string$ first to round to the Decimals setting.</p>
+ <p>js$ gives full precision. The format argument sets the precision, and string$ rounds to the Decimals setting.</p>
  <p>
   <span class="eq">
    <var>third</var>
@@ -147,10 +147,16 @@ show('out-lengths', ["1m","2cm"]);
  </p>
  <div class="js-out" id="out-full">
  </div>
+ <div class="js-out" id="out-format">
+ </div>
+ <div class="js-out" id="out-format-units">
+ </div>
  <div class="js-out" id="out-rounded">
  </div>
  <script>
   show('out-full', 0.3333333333333333);
+show('out-format', 0.333);
+show('out-format-units', "12.50kN");
 show('out-rounded', "0.33");
  </script>
  <p>

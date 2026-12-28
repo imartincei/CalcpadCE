@@ -796,6 +796,9 @@
   <data name="Js_different_units_0_and_1" xml:space="preserve">
     <value>js$ found different units: {0} and {1}. Use one unit for every value, or js$(x; 'true').</value>
   </data>
+  <data name="Js_format_0_needs_units" xml:space="preserve">
+    <value>js$ cannot write a JavaScript number with the format "{0}". Use js$(x; keepUnits='true'; format='{0}') to write it as text.</value>
+  </data>
   <data name="Js_infinity" xml:space="preserve">
     <value>js$ cannot write an infinite value.</value>
   </data>

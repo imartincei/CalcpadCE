@@ -277,6 +277,22 @@ namespace Calcpad.Core
 
         private const string Sharps = "################";
 
+        internal static string ApplyFormat(double d, string format, CultureInfo culture)
+        {
+            string s;
+            if (format.StartsWith('D'))
+            {
+                if (double.IsInteger(d) && Math.Abs(d) < long.MaxValue)
+                    s = ((long)d).ToString(format, culture);
+                else
+                    throw Exceptions.InvalidFormatString(format);
+            }
+            else
+                s = d.ToString(format, culture);
+
+            return s == "-0" ? "0" : s;
+        }
+
         internal string FormatNumberHelper(double d, string format, CultureInfo culture = null)
         {
             if (double.IsNaN(d))
@@ -291,20 +307,7 @@ namespace Calcpad.Core
             format ??= formatString;
             culture ??= CultureInfo.CurrentCulture;
             if (!string.IsNullOrEmpty(format))
-            {
-                string s;
-                if (format.StartsWith('D'))
-                {
-                    if (double.IsInteger(d) && d < long.MaxValue)
-                        s = ((long)d).ToString(format, culture);
-                    else
-                        throw Exceptions.InvalidFormatString(format);
-                }
-                else
-                    s = d.ToString(format, culture);
-
-                return s == "-0" ? "0" : s;
-            }
+                return ApplyFormat(d, format, culture);
 
             if (Math.Abs(d) < 1e16)
             {

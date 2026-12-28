@@ -174,6 +174,10 @@ namespace Calcpad.Core
         private static List<string> SplitArguments(string args) =>
             args.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(args, ';');
 
+        // The arguments of a built-in string function, in position
+        private static List<string> SplitArguments(string name, string args) =>
+            StringCalculator.BindArguments(name, SplitArguments(args));
+
         private string RewriteOperands(string t)
         {
             var sb = new StringBuilder(t.Length);
@@ -291,7 +295,7 @@ namespace Calcpad.Core
                 CheckCall(name, args);
                 return "1";
             }
-            CheckArity(name, SplitArguments(args).Count);
+            CheckArity(name, SplitArguments(name, args).Count);
             if (StringCalculator.ReturnsTable(name))
                 throw Exceptions.TableUsedAsString($"{name}({args})");
 

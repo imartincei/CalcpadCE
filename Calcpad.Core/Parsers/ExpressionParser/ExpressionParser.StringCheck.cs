@@ -59,17 +59,41 @@ namespace Calcpad.Core
         {
             ThrowIfRaw(name, args);
 
-            var list = SplitArguments(args);
+            var list = SplitArguments(name, args);
             CheckArity(name, list.Count);
             if (name == HtmlTable && list.Count == 3)
                 ThrowIfNotAClass(list[2]);
 
+            CheckFormat(name, list);
             var wasTypeQuery = _isTypeQuery;
             _isTypeQuery |= name == "typeOf$";
             foreach (var arg in list)
                 CheckText(arg);
 
             _isTypeQuery = wasTypeQuery;
+        }
+
+        // The format of js$ and string$, when it is a literal
+        private void CheckFormat(string name, List<string> args)
+        {
+            if (name is not (StringCalculator.Js or "string$") || args.Count != 3 ||
+                !TryReadLiteral(args[2], out var format) || format.AsSpan().IsWhiteSpace())
+                return;
+
+            // Ignored for a text or a table
+            var x = args[0].Trim();
+            if (IsText(x) || (x.StartsWith('[') ? StringSyntax.IsTableLiteral(x, IsDeclaredString) : IsTableShape(x)))
+                return;
+
+            ThrowIfInvalidFormat(name, !TryReadLiteral(args[1], out var withUnits) || IsTrue(withUnits), format.Trim());
+        }
+
+        private static bool TryReadLiteral(string arg, out string value)
+        {
+            var t = arg.Trim();
+            var isLiteral = t.Length > 1 && t[0] is '\'' or '"' && StringSyntax.LiteralEnd(t, 0) == t.Length;
+            value = isLiteral ? StringSyntax.Unescape(t) : null;
+            return isLiteral;
         }
 
         private void CheckNumber(string expression)
@@ -205,7 +229,7 @@ namespace Calcpad.Core
                         continue;
                     }
                     var inner = t.Substring(next + 1, close - next - 1);
-                    CheckArity(name, inner.AsSpan().IsWhiteSpace() ? 0 : StringSyntax.SplitTopLevel(inner, ';').Count);
+                    CheckArity(name, SplitArguments(name, inner).Count);
                     CheckStringCalls(inner);
                     i = close + 1;
                 }

@@ -553,9 +553,8 @@ namespace Calcpad.Core
 
         private string EvalCall(string name, string argsText)
         {
-            var args = argsText.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(argsText, ';');
             ThrowIfRaw(name, argsText);
-
+            var args = SplitArguments(name, argsText);
             CheckArity(name, args.Count);
             if (StringCalculator.ReturnsTable(name))
                 throw Exceptions.TableUsedAsString($"{name}({argsText})");
@@ -564,15 +563,15 @@ namespace Calcpad.Core
             {
                 case StringCalculator.Js:
                 {
-                    var withUnits = args.Count == 2 && IsTrue(EvalText(args[1]));
                     if (TryEvalTable(args[0], out var jsTable))
                         return ToJs(jsTable);
 
                     if (IsText(args[0]))
                         return ToJs(EvalText(args[0]));
 
+                    var (withUnits, format) = EvalNumberOptions(name, args);
                     EvalNumeric(args[0]);
-                    return EscapeDollar(_parser.ResultAsJson(withUnits));
+                    return EscapeDollar(_parser.ResultAsJson(withUnits, format));
                 }
                 case "join$":
                     return EvalTable(args[0]).Join(args.Count > 1 ? EvalText(args[1]) : string.Empty, args.Count > 2 ? EvalText(args[2]) : string.Empty);
@@ -595,15 +594,15 @@ namespace Calcpad.Core
                     return valTable.ToMatrixLiteral(args.Count == 2 && IsTrue(EvalText(args[1])));
                 case "string$":
                 {
-                    var withUnits = args.Count == 2 && IsTrue(EvalText(args[1]));
                     if (IsText(args[0]))
                         return EvalText(args[0]);
 
+                    var (withUnits, format) = EvalNumberOptions(name, args);
                     EvalNumeric(args[0]);
                     if (_parser.ResultIsArray)
                         throw Exceptions.TableUsedAsString($"{name}({argsText})");
 
-                    return withUnits ? _parser.ResultAsValWithUnits : _parser.ResultAsVal;
+                    return _parser.ResultAsText(withUnits, format);
                 }
                 case "typeOf$":
                     return TypeOf(args[0]);
@@ -635,6 +634,28 @@ namespace Calcpad.Core
         {
             if (StringCalculator.TryGetArity(name, out var min, out var max) && (count < min || count > max))
                 throw Exceptions.StringFunctionArguments();
+        }
+
+        // The keepUnits and format arguments of js$ and string$. Read them before the value, which they would overwrite.
+        private (bool WithUnits, string Format) EvalNumberOptions(string name, List<string> args)
+        {
+            var withUnits = args.Count > 1 && IsTrue(EvalText(args[1]));
+            var format = args.Count > 2 ? EvalText(args[2]).Trim() : string.Empty;
+            if (format.Length == 0)
+                return (withUnits, null);
+
+            ThrowIfInvalidFormat(name, withUnits, format);
+            return (withUnits, format);
+        }
+
+        private static void ThrowIfInvalidFormat(string name, bool withUnits, string format)
+        {
+            if (!Validator.IsValidFormatString(format))
+                throw Exceptions.InvalidFormatString(format);
+
+            // Group separators and currency signs
+            if (name == StringCalculator.Js && !withUnits && (format[0] is 'N' or 'n' or 'C' or 'c' || format.Contains(',')))
+                throw Exceptions.JsFormatNeedsUnits(format);
         }
 
         private static bool IsTrue(string s) => s.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
@@ -729,15 +750,16 @@ namespace Calcpad.Core
             if (name != "string$")
                 return false;
 
-            var args = inner.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(inner, ';');
-            if (args.Count is < 1 or > 2 || IsText(args[0]))
+            var args = SplitArguments(name, inner);
+            if (IsText(args[0]))
                 return false;
 
+            var (withUnits, format) = EvalNumberOptions(name, args);
             EvalNumeric(args[0]);
             if (!_parser.ResultIsArray)
                 return false;
 
-            table = _parser.ResultAsStringTable(args.Count == 2 && IsTrue(EvalText(args[1])));
+            table = _parser.ResultAsStringTable(withUnits, format);
             return true;
         }
 
@@ -757,7 +779,7 @@ namespace Calcpad.Core
 
         private StringTable EvalTableCall(string name, string argsText)
         {
-            var args = argsText.AsSpan().IsWhiteSpace() ? [] : StringSyntax.SplitTopLevel(argsText, ';');
+            var args = SplitArguments(name, argsText);
             CheckArity(name, args.Count);
             switch (name)
             {

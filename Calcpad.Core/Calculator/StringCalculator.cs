@@ -27,14 +27,14 @@ namespace Calcpad.Core
             {
                 [Eval] = new(1, 1, false, true),
                 [Raw] = new(1, 1, false, true),
-                [Js] = new(1, 2, false, true, TakesTable: true),
+                [Js] = new(1, 3, false, true, TakesTable: true),
                 ["len$"] = new(1, 1, true, false),
                 ["trim$"] = new(1, 1, false, false),
                 ["ltrim$"] = new(1, 1, false, false),
                 ["rtrim$"] = new(1, 1, false, false),
                 ["ucase$"] = new(1, 1, false, false),
                 ["lcase$"] = new(1, 1, false, false),
-                ["string$"] = new(1, 2, false, true),
+                ["string$"] = new(1, 3, false, true),
                 ["val$"] = new(1, 2, true, false, TakesTable: true),
                 ["space$"] = new(1, 1, false, false),
                 ["chr$"] = new(1, 1, false, false),
@@ -63,6 +63,18 @@ namespace Calcpad.Core
                 ["colToStringArray$"] = new(2, 2, false, true, TakesTable: true),
                 ["tableToStringArray$"] = new(1, 1, false, true, TakesTable: true),
                 ["htmltable$"] = new(1, 3, false, true, TakesTable: true),
+            }.ToFrozenDictionary(StringComparer.Ordinal);
+
+        // The functions with optional parameters, which take keyword arguments. A default is an expression.
+        private static readonly FrozenDictionary<string, (string Name, string Default)[]> Parameters =
+            new Dictionary<string, (string Name, string Default)[]>(StringComparer.Ordinal)
+            {
+                [Js] = [("x", null), ("keepUnits", "'false'"), ("format", "''")],
+                ["string$"] = [("x", null), ("keepUnits", "'false'"), ("format", "''")],
+                ["val$"] = [("s", null), ("keepUnits", "'false'")],
+                ["split$"] = [("s", null), ("rowDelimiter", null), ("colDelimiter", "''")],
+                ["join$"] = [("t", null), ("rowDelimiter", "''"), ("colDelimiter", "''")],
+                ["htmltable$"] = [("t", null), ("headerRows", "0"), ("class", "'bordered'")],
             }.ToFrozenDictionary(StringComparer.Ordinal);
 
         private static readonly FrozenDictionary<string, string> NamedChars =
@@ -102,6 +114,91 @@ namespace Calcpad.Core
             }
             min = max = 0;
             return false;
+        }
+
+        /// <summary>Whether arguments can be given as <c>name = value</c>.</summary>
+        public static bool TakesKeywords(string name) => Parameters.ContainsKey(name);
+
+        /// <summary>The position of a named parameter, or -1.</summary>
+        public static int IndexOfParameter(string name, ReadOnlySpan<char> parameter)
+        {
+            if (Parameters.TryGetValue(name, out var parameters))
+                for (var i = 0; i < parameters.Length; ++i)
+                    if (parameter.SequenceEqual(parameters[i].Name))
+                        return i;
+
+            return -1;
+        }
+
+        /// <summary>The first parameter's argument, wherever it is in the list.</summary>
+        public static string FirstArgument(string name, List<string> args)
+        {
+            foreach (var arg in args)
+                if (TryReadKeyword(arg, out var key, out var value) && IndexOfParameter(name, key) == 0)
+                    return value;
+
+            return args[0];
+        }
+
+        /// <summary>Puts keyword arguments in position, with defaults for the optional ones left out before them.</summary>
+        internal static List<string> BindArguments(string name, List<string> args)
+        {
+            if (!Parameters.TryGetValue(name, out var parameters))
+                return args;
+
+            var bound = new string[parameters.Length];
+            var count = 0;
+            var hasKeyword = false;
+            for (var i = 0; i < args.Count; ++i)
+            {
+                var index = i;
+                if (TryReadKeyword(args[i], out var key, out var value))
+                {
+                    hasKeyword = true;
+                    index = IndexOfParameter(name, key);
+                    if (index < 0)
+                        throw Exceptions.UnknownKeywordArgument(key);
+
+                    if (bound[index] is not null)
+                        throw Exceptions.DuplicateArgument(key);
+
+                    if (string.IsNullOrWhiteSpace(value))
+                        throw Exceptions.EmptyArgument(i + 1, name);
+                }
+                else if (hasKeyword || i >= parameters.Length)
+                    throw Exceptions.StringFunctionArguments();
+                else
+                    value = string.IsNullOrWhiteSpace(args[i]) ?
+                        parameters[i].Default ?? throw Exceptions.EmptyArgument(i + 1, name) : args[i];
+
+                bound[index] = value;
+                count = Math.Max(count, index + 1);
+            }
+            for (var i = 0; i < parameters.Length; ++i)
+                bound[i] ??= parameters[i].Default ?? throw Exceptions.StringFunctionArguments();
+
+            return [.. bound.AsSpan(0, count)];
+        }
+
+        // "==" is a comparison
+        private static bool TryReadKeyword(string arg, out string name, out string value)
+        {
+            name = value = null;
+            var t = arg.AsSpan().Trim();
+            if (t.IsEmpty || !StringSyntax.IsNameStart(t[0]))
+                return false;
+
+            var end = 1;
+            while (end < t.Length && StringSyntax.IsNameChar(t[end]))
+                ++end;
+
+            var rest = t[end..].TrimStart();
+            if (rest.IsEmpty || rest[0] != '=' || rest.Length > 1 && rest[1] == '=')
+                return false;
+
+            name = t[..end].ToString();
+            value = rest[1..].ToString();
+            return true;
         }
 
         /// <summary>True when <see cref="Evaluate"/> cannot compute the call and the math parser must.</summary>

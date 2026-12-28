@@ -923,7 +923,7 @@ namespace Calcpad.Core
             }
         }
 
-        private string FormatResultValue(in IScalarValue value)
+        private string FormatResultValue(in IScalarValue value, string format = null)
         {
             var decimals = _settings.Decimals;
             if (value is RealValue real)
@@ -941,18 +941,39 @@ namespace Calcpad.Core
             return c.Im < 0 ? $"{sa} – {sb}i" : $"{sa} + {sb}i";
 
             string Convert(double d) =>
-                Math.Round(d, decimals).ToString(CultureInfo.InvariantCulture);
+                format is null || !double.IsFinite(d) ?
+                    Math.Round(d, decimals).ToString(CultureInfo.InvariantCulture) :
+                    FormatInvariant(d, format);
+        }
+
+        private static string FormatInvariant(double d, string format) =>
+            format is null ? d.ToString(CultureInfo.InvariantCulture) : OutputWriter.ApplyFormat(d, format, CultureInfo.InvariantCulture);
+
+        // JavaScript numbers cannot be empty, start with a dot, or have leading zeros
+        private static string ToJsNumber(string s)
+        {
+            var sign = s.StartsWith('-') ? "-" : string.Empty;
+            var end = s.AsSpan().IndexOfAny('E', 'e');
+            if (end < 0)
+                end = s.Length;
+
+            var digits = s[sign.Length..end].TrimStart('0');
+            if (digits.Length == 0)
+                return "0";
+
+            return sign + (digits[0] == '.' ? "0" : string.Empty) + digits + s[end..];
         }
 
         internal bool ResultIsArray => _result is Vector or Matrix;
 
-        /// <summary>A vector is one row. Each value is rounded to the Decimals setting.</summary>
-        internal StringTable ResultAsStringTable(bool withUnits)
+        /// <summary>A vector is one row. Without a format, each value is rounded to the Decimals setting.</summary>
+        internal StringTable ResultAsStringTable(bool withUnits, string format)
         {
             string Cell(in IScalarValue v)
             {
                 var units = withUnits ? UnitInputText(v.Units) : string.Empty;
-                return v.IsComplex && units.Length > 0 ? $"({FormatResultValue(v)}){units}" : FormatResultValue(v) + units;
+                var s = FormatResultValue(v, format);
+                return v.IsComplex && units.Length > 0 ? $"({s}){units}" : s + units;
             }
             if (_result is Matrix matrix)
             {
@@ -978,8 +999,8 @@ namespace Calcpad.Core
             return one;
         }
 
-        /// <summary>A number, an array, or an array of rows at full precision. With units, each value is a text.</summary>
-        internal string ResultAsJson(bool withUnits)
+        /// <summary>A number, an array, or an array of rows, at full precision without a format. With units, each value is a text.</summary>
+        internal string ResultAsJson(bool withUnits, string format)
         {
             // Zeros outside the stored shape of a diagonal, symmetric, or triangular matrix have no unit
             var hasStructuralZeros = _result is Matrix
@@ -1007,14 +1028,14 @@ namespace Calcpad.Core
                 if (double.IsNaN(re) || double.IsNaN(im))
                     return "null";
 
-                var number = re.ToString(CultureInfo.InvariantCulture);
+                var number = FormatInvariant(re, format);
                 if (!withUnits)
-                    return number;
+                    return format is null ? number : ToJsNumber(number);
 
                 if (v.IsReal)
                     return JsonSerializer.Serialize(number + units);
 
-                var imaginary = Math.Abs(im).ToString(CultureInfo.InvariantCulture) + "i";
+                var imaginary = FormatInvariant(Math.Abs(im), format) + "i";
                 var text = re == 0d ? (im < 0 ? "-" : "") + imaginary : $"{number} {(im < 0 ? '-' : '+')} {imaginary}";
                 return JsonSerializer.Serialize(units.Length > 0 ? $"({text}){units}" : text);
             }
@@ -1067,17 +1088,17 @@ namespace Calcpad.Core
             return [((IScalarValue)_result).Re];
         }
 
-        /// <summary>The result as <see cref="ResultAsVal"/>, followed by its units as the parser reads them.</summary>
-        internal string ResultAsValWithUnits
+        /// <summary>A number as <see cref="ResultAsVal"/>, or in the given format. With units, they follow as the parser reads them.</summary>
+        internal string ResultAsText(bool withUnits, string format)
         {
-            get
-            {
-                var s = ResultAsVal;
-                if (Units is null || _result is not IScalarValue scalar)
-                    return s;
+            if (_result is not IScalarValue scalar)
+                return ResultAsVal;
 
-                return (scalar.IsComplex ? $"({s})" : s) + ResultUnitsInputText;
-            }
+            var s = FormatResultValue(scalar, format);
+            if (!withUnits || Units is null)
+                return s;
+
+            return (scalar.IsComplex ? $"({s})" : s) + ResultUnitsInputText;
         }
 
         internal string ResultTypeName => _result switch

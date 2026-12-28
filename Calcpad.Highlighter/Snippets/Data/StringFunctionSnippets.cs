@@ -35,7 +35,7 @@ namespace Calcpad.Highlighter.Snippets.Data
             {
                 Insert = "js$(§)",
                 Description = "Value as a JavaScript literal",
-                Documentation = "Gives a JavaScript string for a text, an array of rows for a table, and a number or array at full precision for a number, vector, or matrix. With `'true'` as the second argument each number is a text with its unit, as in `js$(x; 'true')`. It is safe inside `<script>`.",
+                Documentation = "Gives a JavaScript string for a text, an array of rows for a table, and a number or array at full precision for a number, vector, or matrix. With `'true'` as the second argument each number is a text with its unit, as in `js$(x; 'true')`. The third argument is a number format, as in `js$(x; format='F2')`. It is safe inside `<script>`.",
                 Example = "'var name = js$(s$);",
                 Category = "Functions/String",
                 KeywordType = "Function",
@@ -44,7 +44,8 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Parameters =
                 [
                     new SnippetParameter { Name = "x", Type = ParameterType.Any, Description = "Text, table, number, vector, or matrix" },
-                    new SnippetParameter { Name = "keepUnits", Type = ParameterType.Any, Description = "Pass 'true' to keep the units", IsOptional = true }
+                    new SnippetParameter { Name = "keepUnits", Type = ParameterType.Any, Description = "Pass 'true' to keep the units", IsOptional = true },
+                    new SnippetParameter { Name = "format", Type = ParameterType.Any, Description = "Number format, such as 'F2'", IsOptional = true }
                 ]
             },
             new SnippetItem
@@ -156,7 +157,7 @@ namespace Calcpad.Highlighter.Snippets.Data
             {
                 Insert = "string$(§; §)",
                 Description = "Converts a number to a string, or a vector or matrix to a table",
-                Documentation = "Writes the scalar `x` as text, always with a dot as the decimal separator. A vector gives a table of one row and a matrix a table of the same shape. With `'true'` as the second argument the units are kept.",
+                Documentation = "Writes the scalar `x` as text, always with a dot as the decimal separator. The value is rounded to the Decimals setting. A vector gives a table of one row and a matrix a table of the same shape. With `'true'` as the second argument the units are kept. The third argument is a number format that replaces the rounding, as in `string$(x; format='F2')`.",
                 Example = "s$ = string$(12.5)  ' '12.5'",
                 Category = "Functions/String",
                 KeywordType = "Function",
@@ -165,7 +166,8 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Parameters =
                 [
                     new SnippetParameter { Name = "x", Type = ParameterType.Any, Description = "Number, vector or matrix to convert" },
-                    new SnippetParameter { Name = "keepUnits", Type = ParameterType.Any, Description = "Pass 'true' to keep the units", IsOptional = true }
+                    new SnippetParameter { Name = "keepUnits", Type = ParameterType.Any, Description = "Pass 'true' to keep the units", IsOptional = true },
+                    new SnippetParameter { Name = "format", Type = ParameterType.Any, Description = "Number format, such as 'F2'", IsOptional = true }
                 ]
             },
             new SnippetItem

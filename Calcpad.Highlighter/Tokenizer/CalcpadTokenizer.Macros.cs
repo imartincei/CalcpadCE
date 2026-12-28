@@ -202,6 +202,8 @@ namespace Calcpad.Highlighter.Tokenizer
             if (type == TokenType.None)
                 return false;
 
+            // Append clears the builder before the '('
+            _lastStringCallName = type == TokenType.Function ? _builder.ToString() : null;
             _state.CurrentType = type;
             return true;
         }

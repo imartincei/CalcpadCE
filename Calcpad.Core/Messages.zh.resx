@@ -715,6 +715,9 @@
   <data name="Js_different_units_0_and_1" xml:space="preserve">
     <value>js$ 发现了不同的单位：{0} 和 {1}。请为所有值使用同一单位，或使用 js$(x; 'true')。</value>
   </data>
+  <data name="Js_format_0_needs_units" xml:space="preserve">
+    <value>js$ 无法使用格式“{0}”写入 JavaScript 数字。请使用 js$(x; keepUnits='true'; format='{0}') 将其写为文本。</value>
+  </data>
   <data name="Js_infinity" xml:space="preserve">
     <value>js$ 无法写入无穷大的值。</value>
   </data>

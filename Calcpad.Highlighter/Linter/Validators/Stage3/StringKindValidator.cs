@@ -136,6 +136,7 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
                 return;
 
             var (call, argument) = EnclosingCalls(line, token, literals).FirstOrDefault();
+            SkipKeyword(line.AsSpan(0, token.Column).TrimEnd(), call, ref argument);
             if (TakesTable(call, argument))
                 return;
 
@@ -163,6 +164,7 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
                 return;
 
             var (call, argument) = EnclosingCalls(line, token, literals).FirstOrDefault();
+            before = SkipKeyword(before, call, ref argument);
             if (inText && IsWholeArgument(before, after) && TakesTable(call, argument))
                 return;
 
@@ -181,6 +183,25 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage3
         {
             var close = StringSyntax.FindClose(line, openPos);
             return close > 0 && StringSyntax.SplitTopLevel(line[(openPos + 1)..close], ';').Count == 2;
+        }
+
+        // The text before "name =", with the position of the parameter it names
+        private static ReadOnlySpan<char> SkipKeyword(ReadOnlySpan<char> before, string call, scoped ref int argument)
+        {
+            if (call is null || before.IsEmpty || before[^1] != '=')
+                return before;
+
+            var name = before[..^1].TrimEnd();
+            var start = name.Length;
+            while (start > 0 && StringSyntax.IsNameChar(name[start - 1]))
+                --start;
+
+            var index = StringCalculator.IndexOfParameter(call, name[start..]);
+            if (index < 0)
+                return before;
+
+            argument = index;
+            return name[..start].TrimEnd();
         }
 
         private static bool TakesTable(string call, int argument) =>

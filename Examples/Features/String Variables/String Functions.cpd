@@ -49,6 +49,9 @@ L$ = string$(L; 'true')
 x = val$(L$; 'true') + 2m
 lengths$ = string$([1m; 2cm]; 'true')
 'Each value of a vector or matrix keeps its own unit: join$(lengths$; ", ")
+'The format argument replaces the Decimals setting:
+L_f$ = string$(1m/3; keepUnits='true'; format='F4')
+'As text: L_f$
 
 "Reading JSON
 'parsejson$ takes a path with dots and brackets. Array indexes start at 0, as in JSON.

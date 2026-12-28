@@ -709,6 +709,9 @@
   <data name="Js_different_units_0_and_1" xml:space="preserve">
     <value>js$ намери различни мерни единици: {0} и {1}. Използвайте една единица за всички стойности или js$(x; 'true').</value>
   </data>
+  <data name="Js_format_0_needs_units" xml:space="preserve">
+    <value>js$ не може да запише число за JavaScript с формат "{0}". Използвайте js$(x; keepUnits='true'; format='{0}'), за да го запишете като текст.</value>
+  </data>
   <data name="Js_infinity" xml:space="preserve">
     <value>js$ не може да запише безкрайна стойност.</value>
   </data>

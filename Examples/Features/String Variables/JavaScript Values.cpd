@@ -52,14 +52,18 @@ show('out-lengths', js$(w; 'true'));
 #end html
 
 "Precision
-'js$ gives full precision. Use string$ first to round to the Decimals setting.
+'js$ gives full precision. The format argument sets the precision, and string$ rounds to the Decimals setting.
 third = 1/3
 third$ = string$(third)
 #html
 <div class="js-out" id="out-full"></div>
+<div class="js-out" id="out-format"></div>
+<div class="js-out" id="out-format-units"></div>
 <div class="js-out" id="out-rounded"></div>
 <script>
 show('out-full', js$(third));
+show('out-format', js$(third; format='F3'));
+show('out-format-units', js$(F; keepUnits='true'; format='F2'));
 show('out-rounded', js$(third$));
 </script>
 #end html

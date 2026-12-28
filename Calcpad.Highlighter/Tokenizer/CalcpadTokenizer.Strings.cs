@@ -15,6 +15,7 @@ namespace Calcpad.Highlighter.Tokenizer
         private string _continuedPrefix = string.Empty;
         private List<(int Start, int End)> _literals;
         private int _literalIndex;
+        private string _lastStringCallName;
 
         /// <summary>Sets each declared string's first line, in the numbering of the tokenized text.</summary>
         public void SetStringNames(IReadOnlyDictionary<string, int> firstLines) => _stringFirstLines = firstLines;
@@ -45,6 +46,7 @@ namespace Calcpad.Highlighter.Tokenizer
             _continuedPrefix = string.Empty;
             _literals = null;
             _literalIndex = 0;
+            _lastStringCallName = null;
         }
 
         private bool IsDeclaredString(string name) =>

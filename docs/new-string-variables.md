@@ -229,6 +229,26 @@ const rounded = js$(s$);
 `full` is `0.3333333333333333` and `rounded` is `"0.33"`.
 The number is written as it is stored, so it can end in digits that the report does not show, such as `12.345600000000001` for `12.3456`.
 
+To choose the precision, give a [format](#number-formats) as the third argument.
+Without units, the result is still a JavaScript number:
+
+```calcpad
+F = 12.3456kN
+v = [1/3; 2]
+#html
+<script>
+const force = js$(F; format='F2');
+const label = js$(F; 'true'; 'F2');
+const list = js$(v; format='F2');
+</script>
+#end html
+```
+
+`force` is `12.35`, `label` is `"12.35kN"`, and `list` is `[0.33,2.00]`.
+
+- `N`, `C`, and formats with `,` add separators or a currency sign, so they need `'true'`. Without it they are an error (`CPD-3601`).
+- Leading zeros are dropped and an empty result becomes `0`, because a JavaScript number cannot have either. With `'true'` the text is kept as formatted.
+
 Undefined values become `null`, and infinity is an error (`CPD-3222`), so `js$(1/0)` fails:
 
 ```calcpad
@@ -447,6 +467,7 @@ All others return text.
 | `lcase$(s)` | lower case |
 | `string$(x)` | the number `x` as text, or a vector or matrix as a [table](#string-tables) |
 | `string$(x; 'true')` | the same, keeping the unit of each value |
+| `string$(x; format='F2')` | the same, in a [number format](#number-formats) |
 | `val$(s)` | **number**: the text `s` as a number, or `Undefined` if it is not one. A table gives a matrix |
 | `val$(s; 'true')` | the same, keeping the units |
 | `space$(n)` | `n` spaces |
@@ -455,6 +476,7 @@ All others return text.
 | `raw$(s)` | inserts `s` [without HTML encoding](#raw) |
 | `js$(x)` | a text, table, number, vector, or matrix as a [JavaScript literal](#js) |
 | `js$(x; 'true')` | the same, with each number as a text with its unit |
+| `js$(x; format='F2')` | the same, in a [number format](#number-formats) |
 | `typeOf$(x)` | `string`, `table`, `value`, `vector`, `matrix`, `complex`, or `undefined` |
 | `left$(s; n)` | the first `n` characters |
 | `right$(s; n)` | the last `n` characters |
@@ -479,6 +501,35 @@ The results are `HELLO`, `world`, `hello there`, and `7`.
 
 Function names are case-sensitive and written exactly as above.
 Arguments can be strings, string names, numbers, or numeric expressions: `left$(s$; n + 1)`.
+
+### Optional parameters and keyword arguments
+
+These functions have optional parameters:
+
+| Function | Defaults |
+| -------- | -------- |
+| `js$(x; keepUnits; format)` | `keepUnits='false'`, `format=''` |
+| `string$(x; keepUnits; format)` | `keepUnits='false'`, `format=''` |
+| `val$(s; keepUnits)` | `keepUnits='false'` |
+| `split$(s; rowDelimiter; colDelimiter)` | `colDelimiter=''` |
+| `join$(t; rowDelimiter; colDelimiter)` | `rowDelimiter=''`, `colDelimiter=''` |
+| `htmltable$(t; headerRows; class)` | `headerRows=0`, `class='bordered'` |
+
+Their arguments can be given by name, with the same rules as for [custom functions](functions.md#optional-parameters-and-keyword-arguments):
+
+```calcpad
+F = 12.3456kN
+t$ = ['a'; 'b' | 'c'; 'd']
+a$ = string$(F; format='F1')
+b$ = string$(F; format='F1'; keepUnits='true')
+c$ = join$(t$; colDelimiter=', ')
+htmltable$(t$; class='wide')
+```
+
+- Text values need quotes, as in `format='F1'`. In a `'` line, write them with `"`, as in `format="F1"`.
+- Names are case-sensitive. An unknown name is an error (`CPD-3315`), and so is a parameter given twice (`CPD-5112`).
+- An optional argument left blank, as in `js$(x; ; 'F2')`, takes its default. A blank required argument is an error (`CPD-3311`).
+- The other string functions take arguments only by position.
 
 ### Numbers and strings
 
@@ -510,6 +561,27 @@ x = val$(s$; 'true') + 2m
 ```
 
 `s$` is `5m` and `x` is 7 m.
+
+#### Number formats
+
+The third argument of `string$` and [`js$`](#js) is a format, written as in [Custom Format Strings](results.md#custom-format-strings).
+The second argument says whether to keep the units:
+
+```calcpad
+F = 12.3456kN
+a$ = string$(F; format='F1')
+b$ = string$(F; 'true'; 'F1')
+```
+
+`a$` is `12.3` and `b$` is `12.3kN`.
+
+- The format replaces the rounding to the Decimals setting, and the value is not rounded first.
+- It applies to each value of a vector or matrix, and to both parts of a complex number.
+- `D` works only for whole numbers.
+- `N`, `C`, and formats with `,` do not read back, because `val$` and `eval$` cannot read group separators or currency signs.
+- The regional settings are not used: the decimal separator is always `.`, the group separator is `,`, and `C` writes `¤`.
+- An empty format means no format, and the format of a text or a table is ignored.
+- An invalid format is an error (`CPD-3601`).
 
 ### `chr$` and `parsejson$`
 
@@ -592,8 +664,8 @@ They take tables and indexes, count from 1, and return a new table.
 | Function | Description |
 | -------- | ----------- |
 | `table$(rows; cols)` | a table of empty strings |
-| `split$(s; rowDelim; colDelim)` | splits `s` at every `rowDelim` into rows and each row at every `colDelim` into cells. Without `colDelim` each row is one cell |
-| `join$(t; rowDelim; colDelim)` | **text**: the cells of a row are joined with `colDelim`, and the rows with `rowDelim`. Without `colDelim` every cell is joined with `rowDelim` |
+| `split$(s; rowDelimiter; colDelimiter)` | splits `s` at every `rowDelimiter` into rows and each row at every `colDelimiter` into cells. Without `colDelimiter` each row is one cell |
+| `join$(t; rowDelimiter; colDelimiter)` | **text**: the cells of a row are joined with `colDelimiter`, and the rows with `rowDelimiter`. Without `colDelimiter` every cell is joined with `rowDelimiter` |
 | `rowT$(t; row)` | one row, as a table of one row |
 | `colT$(t; col)` | one column, as a table of one column |
 | `extractRowsT$(t; r1; r2; …)` | the given rows, in that order. The indexes can be one vector, `[1; 3]` |

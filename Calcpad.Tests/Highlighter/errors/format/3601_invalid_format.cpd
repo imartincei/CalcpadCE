@@ -20,3 +20,9 @@ t = $Root{x^2 - 2 @ x = 0 : 2 : 3}
 'expect: CPD-3601
     #format bad
 #end if
+
+' The format argument of a string function
+'expect: CPD-3601
+s$ = string$(r; 'false'; 'Q4')
+'expect: CPD-3601
+j$ = js$(r; 'false'; 'N2')

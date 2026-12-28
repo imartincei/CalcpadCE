@@ -8,7 +8,7 @@ b$ = left$('abc')
 
 ' Too many for the optional argument
 'expect: CPD-3302
-c$ = string$(1; 'true'; 3)
+c$ = string$(1; 'true'; 'F2'; 3)
 
 ' No arguments
 'expect: CPD-3302

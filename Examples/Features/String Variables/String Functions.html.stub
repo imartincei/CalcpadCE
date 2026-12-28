@@ -182,6 +182,8 @@
   </span>
  </p>
  <p>Each value of a vector or matrix keeps its own unit: 1m, 2cm</p>
+ <p>The format argument replaces the Decimals setting:</p>
+ <p>As text: 0.3333m</p>
  <p>
  </p>
  <h1>Reading JSON</h1>

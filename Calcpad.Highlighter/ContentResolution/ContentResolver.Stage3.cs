@@ -535,7 +535,10 @@ namespace Calcpad.Highlighter.ContentResolution
                     while (i < close && StringSyntax.IsNameChar(line[i]))
                         ++i;
 
-                    usages.Add((line[from..i], row, from));
+                    var isKeyword = line.AsSpan(i, close - i).TrimStart().StartsWith("=") &&
+                        StringCalculator.IndexOfParameter(line[start..(open + 1)], line.AsSpan(from, i - from)) >= 0;
+                    if (!isKeyword)
+                        usages.Add((line[from..i], row, from));
                 }
             }
         }

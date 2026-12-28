@@ -162,7 +162,14 @@ namespace Calcpad.Highlighter.Tokenizer
                 }
 
                 // Only functions with defaults take keyword arguments
-                if (!_state.IsFunctionDefinition &&
+                if (_lastStringCallName is not null)
+                {
+                    if (Calcpad.Core.StringCalculator.TakesKeywords(_lastStringCallName))
+                        _state.FunctionCallMask |= callBit;
+
+                    _lastStringCallName = null;
+                }
+                else if (!_state.IsFunctionDefinition &&
                     (t == TokenType.Variable || t == TokenType.Function) &&
                     _builder.Length > 0 &&
                     HasDefaults(_builder.ToString()))

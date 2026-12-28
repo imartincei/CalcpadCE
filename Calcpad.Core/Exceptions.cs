@@ -372,6 +372,9 @@ namespace Calcpad.Core
         internal static MathParserException JsMixedUnits(string first, string other) =>
             new(string.Format(Messages.Js_different_units_0_and_1, first.Length == 0 ? "-" : first, other.Length == 0 ? "-" : other), "CPD-3222", K.Values);
 
+        internal static MathParserException JsFormatNeedsUnits(string format) =>
+            new(string.Format(Messages.Js_format_0_needs_units, format), "CPD-3601", K.Syntax);
+
         internal static MathParserException JsInfinity() =>
             new(Messages.Js_infinity, "CPD-3222", K.Values);
 

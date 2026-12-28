@@ -142,12 +142,21 @@ namespace Calcpad.Core
                     var args = SourceArguments(text[(i + 1)..close], isToken);
                     i = close + 1;
                     if (name != StringCalculator.Js)
-                    {
                         CheckJsValues(line, args, false, true);
+
+                    // CheckTableClasses reports htmltable$
+                    if (!StringCalculator.TakesKeywords(name) || name == HtmlTable)
                         continue;
-                    }
+
                     try
                     {
+                        if (name != StringCalculator.Js)
+                        {
+                            var list = SplitArguments(name, args);
+                            CheckArity(name, list.Count);
+                            CheckFormat(name, list);
+                            continue;
+                        }
                         _checkToken = null;
                         _isDynamicEval = false;
                         CheckCall(name, args);
@@ -171,9 +180,9 @@ namespace Calcpad.Core
                 if (close < 0 || i > 0 && StringSyntax.IsNameChar(text[i - 1]))
                     continue;
 
-                var args = SplitArguments(SourceArguments(text[(open + 1)..close], isToken));
                 try
                 {
+                    var args = SplitArguments(HtmlTable, SourceArguments(text[(open + 1)..close], isToken));
                     CheckArity(HtmlTable, args.Count);
                     if (args.Count == 3)
                         ThrowIfNotAClass(args[2]);

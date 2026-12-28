@@ -140,7 +140,7 @@ namespace Calcpad.Highlighter.Linter.Helpers
 
         private bool IsArrayArgument(string arguments)
         {
-            var first = Calcpad.Core.StringSyntax.SplitTopLevel(arguments, ';')[0];
+            var first = Calcpad.Core.StringCalculator.FirstArgument("string$", Calcpad.Core.StringSyntax.SplitTopLevel(arguments, ';'));
             return InferTypeFromExpression(first) is CalcpadType.Vector or CalcpadType.Matrix;
         }
 
@@ -553,7 +553,8 @@ namespace Calcpad.Highlighter.Linter.Helpers
 
         private bool IsTableArgument(string expression, int parenIndex)
         {
-            var first = Calcpad.Core.StringSyntax.SplitTopLevel(expression[(parenIndex + 1)..], ';')[0].Trim();
+            var first = Calcpad.Core.StringCalculator.FirstArgument("val$",
+                Calcpad.Core.StringSyntax.SplitTopLevel(expression[(parenIndex + 1)..], ';')).Trim();
             return _variables.TryGetValue(first.TrimEnd(')'), out var info) && info.Type == CalcpadType.Table;
         }
 

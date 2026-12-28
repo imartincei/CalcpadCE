@@ -2158,6 +2158,15 @@ namespace Calcpad.Core {
         }
         
         // / <summary>
+        // /   Looks up a localized string similar to js$ cannot write a JavaScript number with the format &quot;{0}&quot;. Use js$(x; keepUnits=&apos;true&apos;; format=&apos;{0}&apos;) to write it as text..
+        // / </summary>
+        public static string Js_format_0_needs_units {
+            get {
+                return ResourceManager.GetString("Js_format_0_needs_units", resourceCulture);
+            }
+        }
+        
+        // / <summary>
         // /   Looks up a localized string similar to js$ cannot write an infinite value..
         // / </summary>
         public static string Js_infinity {
