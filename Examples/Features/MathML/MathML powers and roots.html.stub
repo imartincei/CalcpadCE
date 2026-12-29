@@ -1,0 +1,1095 @@
+<div class="calcpad-output">
+ <h1>MathML: powers and roots</h1>
+ <b>Check in the MathML section:</b>
+ <ul>
+  <li>A power of a compound power has brackets, so the order is clear.</li>
+  <li>Exponents sit above their base and do not overlap it.</li>
+  <li>Roots of a negated variable have no extra brackets.</li>
+  <li>The cube root shows its index and the square root shows none.</li>
+  <li>The minus sign is close to the number it belongs to.</li>
+ </ul>
+ <h2>Classic</h2>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   <sub>1</sub>
+   =
+   <var>x</var>
+   <sup>2</sup>
+   ∙
+   <sup>
+    <var>n</var>
+    + 1
+   </sup>
+   = 2
+   <sup>2</sup>
+   ∙
+   <sup>3 + 1</sup>
+   = 256
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   <sub>2</sub>
+   =
+   <var>x</var>
+   <sup>
+    <var>x</var>
+    + 1
+   </sup>
+   ∙
+   <sup>2</sup>
+   = 2
+   <sup>2 + 1</sup>
+   ∙
+   <sup>2</sup>
+   = 64
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   <sub>3</sub>
+   =
+   <var>x</var>
+   <sup>-1</sup>
+   ∙
+   <sup>2</sup>
+   = 2
+   <sup>-1</sup>
+   ∙
+   <sup>2</sup>
+   = 0.25
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   <sub>4</sub>
+   =
+   <var>x</var>
+   <sup>2</sup>
+   ∙
+   <sup>-1</sup>
+   = 2
+   <sup>2</sup>
+   ∙
+   <sup>-1</sup>
+   = 0.25
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   <sub>5</sub>
+   =
+   <var>x</var>
+   <sup>
+    <span class="dvc">
+     1
+     <span class="dvl">
+     </span>
+     2
+    </span>
+   </sup>
+   ∙
+   <sup>3</sup>
+   = 2
+   <sup>
+    <span class="dvc">
+     1
+     <span class="dvl">
+     </span>
+     2
+    </span>
+   </sup>
+   ∙
+   <sup>3</sup>
+   = 2.83
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   <sub>6</sub>
+   =
+   <var>x</var>
+   <sup>
+    <var>x</var>
+    <sup>2</sup>
+   </sup>
+   = 2
+   <sup>
+    2
+    <sup>2</sup>
+   </sup>
+   = 16
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>b</var>
+   <sub>1</sub>
+   = - (  ( -3 )
+   <sup>2</sup>
+   )  = -9
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>b</var>
+   <sub>2</sub>
+   = - (
+   <var>x</var>
+   <sup>2</sup>
+   )  = - ( 2
+   <sup>2</sup>
+   )  = -4
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>b</var>
+   <sub>3</sub>
+   = 5 −
+   <span class="o0">
+    <span class="r">√</span>
+    -
+    <var>z</var>
+   </span>
+   = 5 −
+   <span class="o0">
+    <span class="r">√</span>
+    - ( -4 )
+   </span>
+   = 3
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>b</var>
+   <sub>4</sub>
+   = 2 ·
+   <sup class="nth">3</sup>
+   <span class="o0">
+    <span class="r">√</span>
+    -
+    <var>z</var>
+   </span>
+   = 2 ·
+   <sup class="nth">3</sup>
+   <span class="o0">
+    <span class="r">√</span>
+    - ( -4 )
+   </span>
+   = 3.17
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>b</var>
+   <sub>5</sub>
+   = 1 −
+   <sup class="nth">4</sup>
+   <span class="o0">
+    <span class="r">√</span>
+    -
+    <var>z</var>
+   </span>
+   = 1 −
+   <sup class="nth">4</sup>
+   <span class="o0">
+    <span class="r">√</span>
+    - ( -4 )
+   </span>
+   = -0.414
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>b</var>
+   <sub>6</sub>
+   = 4 −
+   <span class="o0">
+    <span class="r">√</span>
+    -
+    <var>z</var>
+   </span>
+   <sup>2</sup>
+   = 4 −
+   <span class="o0">
+    <span class="r">√</span>
+    - ( -4 )
+   </span>
+   <sup>2</sup>
+   = 0
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>c</var>
+   <sub>1</sub>
+   =
+   <span class="o0">
+    <span class="r">√</span>
+    2
+   </span>
+   <sup>
+    <span class="dvc">
+     3
+     <span class="dvl">
+     </span>
+     2
+    </span>
+   </sup>
+   +
+   <sup class="nth">3</sup>
+   <span class="o0">
+    <span class="r">√</span>
+    8
+   </span>
+   = 3.68
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>c</var>
+   <sub>2</sub>
+   =
+   <span class="o0">
+    <span class="r">√</span>
+    <var>x</var>
+    +
+    <span class="o0">
+     <span class="r">√</span>
+     <var>x</var>
+     +
+     <span class="o0">
+      <span class="r">√</span>
+      <var>x</var>
+     </span>
+    </span>
+   </span>
+   =
+   <span class="o0">
+    <span class="r">√</span>
+    2 +
+    <span class="o0">
+     <span class="r">√</span>
+     2 +
+     <span class="o0">
+      <span class="r">√</span>
+      2
+     </span>
+    </span>
+   </span>
+   = 1.96
+  </span>
+ </p>
+ <h2>MathML</h2>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mi class="var" mathvariant="normal">x</mi>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mi class="var" mathvariant="normal">n</mi>
+      <mo>+</mo>
+      <mn>1</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>3</mn>
+      <mo>+</mo>
+      <mn>1</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>256</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">2</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mi class="var" mathvariant="normal">x</mi>
+        </mrow>
+        <mrow>
+         <mi class="var" mathvariant="normal">x</mi>
+         <mo>+</mo>
+         <mn>1</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+         <mo>+</mo>
+         <mn>1</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>64</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">3</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mi class="var" mathvariant="normal">x</mi>
+        </mrow>
+        <mrow>
+         <mo form="prefix">-</mo>
+         <mn>1</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+        <mrow>
+         <mo form="prefix">-</mo>
+         <mn>1</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>0.25</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">4</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mi class="var" mathvariant="normal">x</mi>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mo form="prefix">-</mo>
+      <mn>1</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mo form="prefix">-</mo>
+      <mn>1</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>0.25</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">5</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mi class="var" mathvariant="normal">x</mi>
+        </mrow>
+        <mrow>
+         <mfrac linethickness="1px">
+          <mrow>
+           <mn>1</mn>
+          </mrow>
+          <mrow>
+           <mn>2</mn>
+          </mrow>
+         </mfrac>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>3</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <msup>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+        <mrow>
+         <mfrac linethickness="1px">
+          <mrow>
+           <mn>1</mn>
+          </mrow>
+          <mrow>
+           <mn>2</mn>
+          </mrow>
+         </mfrac>
+        </mrow>
+       </msup>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mn>3</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>2.83</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">6</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mi class="var" mathvariant="normal">x</mi>
+     </mrow>
+     <mrow>
+      <msup>
+       <mrow>
+        <mi class="var" mathvariant="normal">x</mi>
+       </mrow>
+       <mrow>
+        <mn>2</mn>
+       </mrow>
+      </msup>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+     <mrow>
+      <msup>
+       <mrow>
+        <mn>2</mn>
+       </mrow>
+       <mrow>
+        <mn>2</mn>
+       </mrow>
+      </msup>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>16</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <msup>
+      <mrow>
+       <mrow class="m-group">
+        <mo class="m-left m-paren" symmetric="false">(</mo>
+        <mo form="prefix">-</mo>
+        <mn>3</mn>
+        <mspace depth="0.25em" height="0.85em">
+        </mspace>
+        <mo class="m-right m-paren" symmetric="false">)</mo>
+       </mrow>
+      </mrow>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+     </msup>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mn>-9</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">2</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <msup>
+      <mrow>
+       <mi class="var" mathvariant="normal">x</mi>
+      </mrow>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+     </msup>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <msup>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+     </msup>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mn>-4</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">3</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>5</mn>
+    <mo>−</mo>
+    <msqrt>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mo form="prefix">-</mo>
+      <mi class="var" mathvariant="normal">z</mi>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+    </msqrt>
+    <mo>=</mo>
+    <mn>5</mn>
+    <mo>−</mo>
+    <msqrt>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mo form="prefix">-</mo>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <mn>-4</mn>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+    </msqrt>
+    <mo>=</mo>
+    <mn>3</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">4</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>2</mn>
+    <mo>·</mo>
+    <mroot>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mo form="prefix">-</mo>
+      <mi class="var" mathvariant="normal">z</mi>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+     <mn>3</mn>
+    </mroot>
+    <mo>=</mo>
+    <mn>2</mn>
+    <mo>·</mo>
+    <mroot>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mo form="prefix">-</mo>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <mn>-4</mn>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+     <mn>3</mn>
+    </mroot>
+    <mo>=</mo>
+    <mn>3.17</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">5</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>1</mn>
+    <mo>−</mo>
+    <mroot>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mo form="prefix">-</mo>
+      <mi class="var" mathvariant="normal">z</mi>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+     <mrow>
+      <mn>4</mn>
+     </mrow>
+    </mroot>
+    <mo>=</mo>
+    <mn>1</mn>
+    <mo>−</mo>
+    <mroot>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mo form="prefix">-</mo>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <mn>-4</mn>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+     <mrow>
+      <mn>4</mn>
+     </mrow>
+    </mroot>
+    <mo>=</mo>
+    <mn>-0.414</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">6</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>4</mn>
+    <mo>−</mo>
+    <msup>
+     <mrow>
+      <msqrt>
+       <mrow class="m-radicand">
+        <mi class="m-surd">
+        </mi>
+        <mo form="prefix">-</mo>
+        <mi class="var" mathvariant="normal">z</mi>
+        <mspace depth="0.25em" height="0.85em">
+        </mspace>
+       </mrow>
+      </msqrt>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>4</mn>
+    <mo>−</mo>
+    <msup>
+     <mrow>
+      <msqrt>
+       <mrow class="m-radicand">
+        <mi class="m-surd">
+        </mi>
+        <mo form="prefix">-</mo>
+        <mrow class="m-group">
+         <mo class="m-left m-paren" symmetric="false">(</mo>
+         <mn>-4</mn>
+         <mspace depth="0.25em" height="0.85em">
+         </mspace>
+         <mo class="m-right m-paren" symmetric="false">)</mo>
+        </mrow>
+        <mspace depth="0.25em" height="0.85em">
+        </mspace>
+       </mrow>
+      </msqrt>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>0</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">c</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <msqrt>
+       <mrow class="m-radicand">
+        <mi class="m-surd">
+        </mi>
+        <mn>2</mn>
+        <mspace depth="0.25em" height="0.85em">
+        </mspace>
+       </mrow>
+      </msqrt>
+     </mrow>
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mn>3</mn>
+       </mrow>
+       <mrow>
+        <mn>2</mn>
+       </mrow>
+      </mfrac>
+     </mrow>
+    </msup>
+    <mo>+</mo>
+    <mroot>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mn>8</mn>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+     <mrow>
+      <mn>3</mn>
+     </mrow>
+    </mroot>
+    <mo>=</mo>
+    <mn>3.68</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">c</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">2</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msqrt>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mi class="var" mathvariant="normal">x</mi>
+      <mo>+</mo>
+      <msqrt>
+       <mrow class="m-radicand">
+        <mi class="m-surd">
+        </mi>
+        <mi class="var" mathvariant="normal">x</mi>
+        <mo>+</mo>
+        <msqrt>
+         <mrow class="m-radicand">
+          <mi class="m-surd">
+          </mi>
+          <mi class="var" mathvariant="normal">x</mi>
+          <mspace depth="0.25em" height="0.85em">
+          </mspace>
+         </mrow>
+        </msqrt>
+        <mspace depth="0.25em" height="0.85em">
+        </mspace>
+       </mrow>
+      </msqrt>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+    </msqrt>
+    <mo>=</mo>
+    <msqrt>
+     <mrow class="m-radicand">
+      <mi class="m-surd">
+      </mi>
+      <mn>2</mn>
+      <mo>+</mo>
+      <msqrt>
+       <mrow class="m-radicand">
+        <mi class="m-surd">
+        </mi>
+        <mn>2</mn>
+        <mo>+</mo>
+        <msqrt>
+         <mrow class="m-radicand">
+          <mi class="m-surd">
+          </mi>
+          <mn>2</mn>
+          <mspace depth="0.25em" height="0.85em">
+          </mspace>
+         </mrow>
+        </msqrt>
+        <mspace depth="0.25em" height="0.85em">
+        </mspace>
+       </mrow>
+      </msqrt>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+     </mrow>
+    </msqrt>
+    <mo>=</mo>
+    <mn>1.96</mn>
+   </math>
+  </span>
+ </p>
+</div>

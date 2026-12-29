@@ -1,0 +1,52 @@
+'<h1>MathML: units and values</h1>
+'<b>Check in the MathML section:</b>
+'<ul>
+'<li>Units are the same size as in classic, and the slash does not touch the letters.</li>
+'<li>Each value appears once: y = -x does not repeat the result.</li>
+'<li>Hover over a variable in the last section to see its value.</li>
+'<li>Units with negative powers match classic.</li>
+'</ul>
+'<h2>Classic</h2>
+#settings {"mathRenderer": "html"}
+p = 3*m^-2
+w = 25kN/m^3
+q = w*0.2m
+E = 200GPa
+I = 8.5*10^-5*m^4
+k = 48*E*I/(6m)^3|kN/mm
+θ = 30°
+T = 20°C
+s = sin(θ)
+x = 2
+y = -x
+g = -π
+h = 10^-15
+u = 10^16
+'<h3>Values on hover</h3>
+#nosub
+F_1 = 12kN
+d_1 = 3m
+M_1 = F_1*d_1
+#varsub
+'<h2>MathML</h2>
+#settings {"mathRenderer": "mathml"}
+p = 3*m^-2
+w = 25kN/m^3
+q = w*0.2m
+E = 200GPa
+I = 8.5*10^-5*m^4
+k = 48*E*I/(6m)^3|kN/mm
+θ = 30°
+T = 20°C
+s = sin(θ)
+x = 2
+y = -x
+g = -π
+h = 10^-15
+u = 10^16
+'<h3>Values on hover</h3>
+#nosub
+F_1 = 12kN
+d_1 = 3m
+M_1 = F_1*d_1
+#varsub

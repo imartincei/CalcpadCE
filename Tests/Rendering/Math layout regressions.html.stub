@@ -1,5 +1,5 @@
 <div class="calcpad-output">
- <h3>Math layout regressions</h3>
+ <h1>Math layout regressions</h1>
  <p>
   Stress cases for equation layout. Each case is labelled so a screenshot can be matched back to its source line.
   <i>Math layout regressions MathML.cpd</i>

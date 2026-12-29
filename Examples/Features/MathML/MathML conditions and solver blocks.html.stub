@@ -1,0 +1,754 @@
+<div class="calcpad-output">
+ <h1>MathML: conditions and solver blocks</h1>
+ <b>Check in the MathML section:</b>
+ <ul>
+  <li>Rows after a condition brace are left-aligned and do not touch each other.</li>
+  <li>Braces and side lines cover the full height of the rows.</li>
+  <li>Sum, product, and integral limits sit above and below the symbol.</li>
+ </ul>
+ <h2>Classic</h2>
+ <p>
+  <span class="eq">
+   <var>u</var>
+   =
+   <span class="dvcs">
+    <span class="c3">{</span>
+    <span class="dvs">
+     if
+     <var>t</var>
+     &lt; 1:
+     <span class="dvc">
+      <var>t</var>
+      <span class="dvl">
+      </span>
+      2
+     </span>
+     <br/>
+     else:
+     <span class="dvc">
+      2
+      <span class="dvl">
+      </span>
+      <var>t</var>
+     </span>
+    </span>
+   </span>
+   =
+   <span class="dvcs">
+    <span class="c3">{</span>
+    <span class="dvs">
+     if 0.5 &lt; 1:
+     <span class="dvc">
+      0.5
+      <span class="dvl">
+      </span>
+      2
+     </span>
+     <br/>
+     else:
+     <span class="dvc">
+      2
+      <span class="dvl">
+      </span>
+      0.5
+     </span>
+    </span>
+   </span>
+   = 0.25
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>w</var>
+   = 1 ÷
+   <span class="b5">(</span>
+   1 +
+   <span class="dvcs">
+    <span class="c5">{</span>
+    <span class="dvs">
+     if
+     <var>t</var>
+     &lt; 1:
+     <span class="dvc">
+      <var>t</var>
+      <span class="dvl">
+      </span>
+      2
+     </span>
+     <br/>
+     else if
+     <var>t</var>
+     &lt; 2:
+     <span class="dvc">
+      <var>t</var>
+      <sup>2</sup>
+      <span class="dvl">
+      </span>
+      3
+     </span>
+     <br/>
+     else: 1
+    </span>
+   </span>
+   <span class="b5">)</span>
+   = 1 ÷
+   <span class="b5">(</span>
+   1 +
+   <span class="dvcs">
+    <span class="c5">{</span>
+    <span class="dvs">
+     if 0.5 &lt; 1:
+     <span class="dvc">
+      0.5
+      <span class="dvl">
+      </span>
+      2
+     </span>
+     <br/>
+     else if 0.5 &lt; 2:
+     <span class="dvc">
+      0.5
+      <sup>2</sup>
+      <span class="dvl">
+      </span>
+      3
+     </span>
+     <br/>
+     else: 1
+    </span>
+   </span>
+   <span class="b5">)</span>
+   = 0.8
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>s</var>
+   =
+   <span class="dvr">
+    <small>10</small>
+    <span class="nary">∑</span>
+    <small>
+     <var>k</var>
+     = 1
+    </small>
+   </span>
+   <span class="dvc">
+    1
+    <span class="dvl">
+    </span>
+    <var>k</var>
+    <sup>2</sup>
+   </span>
+   = 1.55
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>p</var>
+   =
+   <span class="dvr">
+    <small>4</small>
+    <span class="nary">∏</span>
+    <small>
+     <var>k</var>
+     = 1
+    </small>
+   </span>
+   <var>k</var>
+   = 24
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>a</var>
+   =
+   <span class="dvr">
+    <small>1</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <var>x</var>
+   <sup>2</sup>
+   d
+   <var>x</var>
+   = 0.333
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>d</var>
+   =
+   <span class="b1">
+   </span>
+   <span class="dvc">
+    <em>d</em>
+    <span class="dvl">
+    </span>
+    <em>d</em>
+    <var>x</var>
+   </span>
+   <var>x</var>
+   <sup>2</sup>
+   <span class="b1">|</span>
+   <span class="low">
+    <em>x</em>
+    = 2
+   </span>
+   = 4
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   =
+   <span class="cond">$Root</span>
+   {
+   <var>x</var>
+   <sup>2</sup>
+   − 2 = 0;
+   <var>x</var>
+   ∈ [0; 2]} = 1.41
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>m</var>
+   =
+   <span class="cond">$Sup</span>
+   {
+   <var>x</var>
+   −
+   <var>x</var>
+   <sup>2</sup>
+   ;
+   <var>x</var>
+   ∈ [0; 1]} = 0.25
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>h</var>
+   =
+   <small class="arr">🞀</small>
+   <span class="block">
+    <var>b</var>
+    = 2
+    <br/>
+    <var>q</var>
+    =
+    <span class="dvc">
+     <var>b</var>
+     <sup>2</sup>
+     <span class="dvl">
+     </span>
+     3
+    </span>
+    <br/>
+    <var>q</var>
+    + 1
+   </span>
+   = 2.33
+  </span>
+ </p>
+ <h2>MathML</h2>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">u</mi>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-brace" symmetric="false">{</mo>
+     <mtable class="m-cases">
+      <mtr>
+       <mtd>
+        <mtext>if</mtext>
+        <mi class="var" mathvariant="normal">t</mi>
+        <mo>&lt;</mo>
+        <mn>1</mn>
+        <mo>:</mo>
+       </mtd>
+       <mtd>
+        <mfrac linethickness="1px">
+         <mrow>
+          <mi class="var" mathvariant="normal">t</mi>
+         </mrow>
+         <mrow>
+          <mn>2</mn>
+         </mrow>
+        </mfrac>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mtext>else:</mtext>
+       </mtd>
+       <mtd>
+        <mfrac linethickness="1px">
+         <mrow>
+          <mn>2</mn>
+         </mrow>
+         <mrow>
+          <mi class="var" mathvariant="normal">t</mi>
+         </mrow>
+        </mfrac>
+       </mtd>
+      </mtr>
+     </mtable>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-brace" symmetric="false">{</mo>
+     <mtable class="m-cases">
+      <mtr>
+       <mtd>
+        <mtext>if</mtext>
+        <mn>0.5</mn>
+        <mo>&lt;</mo>
+        <mn>1</mn>
+        <mo>:</mo>
+       </mtd>
+       <mtd>
+        <mfrac linethickness="1px">
+         <mrow>
+          <mn>0.5</mn>
+         </mrow>
+         <mrow>
+          <mn>2</mn>
+         </mrow>
+        </mfrac>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mtext>else:</mtext>
+       </mtd>
+       <mtd>
+        <mfrac linethickness="1px">
+         <mrow>
+          <mn>2</mn>
+         </mrow>
+         <mrow>
+          <mn>0.5</mn>
+         </mrow>
+        </mfrac>
+       </mtd>
+      </mtr>
+     </mtable>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mn>0.25</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">w</mi>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mn>1</mn>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2222em" rspace="0.2222em">÷</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mn>1</mn>
+     <mo>+</mo>
+     <mrow class="m-group">
+      <mo class="m-left m-brace" symmetric="false">{</mo>
+      <mtable class="m-cases">
+       <mtr>
+        <mtd>
+         <mtext>if</mtext>
+         <mi class="var" mathvariant="normal">t</mi>
+         <mo>&lt;</mo>
+         <mn>1</mn>
+         <mo>:</mo>
+        </mtd>
+        <mtd>
+         <mfrac linethickness="1px">
+          <mrow>
+           <mi class="var" mathvariant="normal">t</mi>
+          </mrow>
+          <mrow>
+           <mn>2</mn>
+          </mrow>
+         </mfrac>
+        </mtd>
+       </mtr>
+       <mtr>
+        <mtd>
+         <mtext>else if</mtext>
+         <mi class="var" mathvariant="normal">t</mi>
+         <mo>&lt;</mo>
+         <mn>2</mn>
+         <mo>:</mo>
+        </mtd>
+        <mtd>
+         <mfrac linethickness="1px">
+          <mrow>
+           <msup>
+            <mrow>
+             <mi class="var" mathvariant="normal">t</mi>
+            </mrow>
+            <mrow>
+             <mn>2</mn>
+            </mrow>
+           </msup>
+          </mrow>
+          <mrow>
+           <mn>3</mn>
+          </mrow>
+         </mfrac>
+        </mtd>
+       </mtr>
+       <mtr>
+        <mtd>
+         <mtext>else:</mtext>
+        </mtd>
+        <mtd>
+         <mn>1</mn>
+        </mtd>
+       </mtr>
+      </mtable>
+     </mrow>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mn>1</mn>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2222em" rspace="0.2222em">÷</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mn>1</mn>
+     <mo>+</mo>
+     <mrow class="m-group">
+      <mo class="m-left m-brace" symmetric="false">{</mo>
+      <mtable class="m-cases">
+       <mtr>
+        <mtd>
+         <mtext>if</mtext>
+         <mn>0.5</mn>
+         <mo>&lt;</mo>
+         <mn>1</mn>
+         <mo>:</mo>
+        </mtd>
+        <mtd>
+         <mfrac linethickness="1px">
+          <mrow>
+           <mn>0.5</mn>
+          </mrow>
+          <mrow>
+           <mn>2</mn>
+          </mrow>
+         </mfrac>
+        </mtd>
+       </mtr>
+       <mtr>
+        <mtd>
+         <mtext>else if</mtext>
+         <mn>0.5</mn>
+         <mo>&lt;</mo>
+         <mn>2</mn>
+         <mo>:</mo>
+        </mtd>
+        <mtd>
+         <mfrac linethickness="1px">
+          <mrow>
+           <msup>
+            <mrow>
+             <mn>0.5</mn>
+            </mrow>
+            <mrow>
+             <mn>2</mn>
+            </mrow>
+           </msup>
+          </mrow>
+          <mrow>
+           <mn>3</mn>
+          </mrow>
+         </mfrac>
+        </mtd>
+       </mtr>
+       <mtr>
+        <mtd>
+         <mtext>else:</mtext>
+        </mtd>
+        <mtd>
+         <mn>1</mn>
+        </mtd>
+       </mtr>
+      </mtable>
+     </mrow>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mn>0.8</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">s</mi>
+    <mo>=</mo>
+    <mrow>
+     <munderover>
+      <mo class="m-nary" largeop="true" movablelimits="false">∑</mo>
+      <mrow>
+       <mi class="var" mathvariant="normal">k</mi>
+       <mo>=</mo>
+       <mn>1</mn>
+      </mrow>
+      <mrow>
+       <mn>10</mn>
+      </mrow>
+     </munderover>
+     <mfrac linethickness="1px">
+      <mrow>
+       <mn>1</mn>
+      </mrow>
+      <mrow>
+       <msup>
+        <mrow>
+         <mi class="var" mathvariant="normal">k</mi>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+       </msup>
+      </mrow>
+     </mfrac>
+    </mrow>
+    <mo>=</mo>
+    <mn>1.55</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">p</mi>
+    <mo>=</mo>
+    <mrow>
+     <munderover>
+      <mo class="m-nary" largeop="true" movablelimits="false">∏</mo>
+      <mrow>
+       <mi class="var" mathvariant="normal">k</mi>
+       <mo>=</mo>
+       <mn>1</mn>
+      </mrow>
+      <mrow>
+       <mn>4</mn>
+      </mrow>
+     </munderover>
+     <mi class="var" mathvariant="normal">k</mi>
+    </mrow>
+    <mo>=</mo>
+    <mn>24</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">a</mi>
+    <mo>=</mo>
+    <mrow>
+     <munderover>
+      <mo class="m-nary m-int" largeop="true" movablelimits="false">∫</mo>
+      <mrow>
+       <mn>0</mn>
+      </mrow>
+      <mrow>
+       <mn>1</mn>
+      </mrow>
+     </munderover>
+     <msup>
+      <mrow>
+       <mi class="var" mathvariant="normal">x</mi>
+      </mrow>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+     </msup>
+     <mspace width="0.17em">
+     </mspace>
+     <mi mathvariant="normal">d</mi>
+     <mi class="var" mathvariant="normal">x</mi>
+    </mrow>
+    <mo>=</mo>
+    <mn>0.333</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">d</mi>
+    <mo>=</mo>
+    <msub>
+     <mrow class="m-group">
+      <mfrac linethickness="1px">
+       <mrow>
+        <mi mathvariant="normal">d</mi>
+       </mrow>
+       <mrow>
+        <mi mathvariant="normal">d</mi>
+        <mi class="var" mathvariant="normal">x</mi>
+       </mrow>
+      </mfrac>
+      <msup>
+       <mrow>
+        <mi class="var" mathvariant="normal">x</mi>
+       </mrow>
+       <mrow>
+        <mn>2</mn>
+       </mrow>
+      </msup>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+      <mo class="m-right m-bar" symmetric="false">|</mo>
+     </mrow>
+     <mrow>
+      <mi class="var" mathvariant="normal">x</mi>
+      <mo>=</mo>
+      <mn>2</mn>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>4</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">r</mi>
+    <mo>=</mo>
+    <mtext class="cond">$Root</mtext>
+    <mo stretchy="false">{</mo>
+    <msup>
+     <mrow>
+      <mi class="var" mathvariant="normal">x</mi>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>−</mo>
+    <mn>2</mn>
+    <mo>=</mo>
+    <mn>0</mn>
+    <mo>;</mo>
+    <mi class="var" mathvariant="normal">x</mi>
+    <mo>∈</mo>
+    <mo stretchy="false">[</mo>
+    <mn>0</mn>
+    <mo>;</mo>
+    <mn>2</mn>
+    <mo stretchy="false">]</mo>
+    <mo stretchy="false">}</mo>
+    <mo>=</mo>
+    <mn>1.41</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">m</mi>
+    <mo>=</mo>
+    <mtext class="cond">$Sup</mtext>
+    <mo stretchy="false">{</mo>
+    <mi class="var" mathvariant="normal">x</mi>
+    <mo>−</mo>
+    <msup>
+     <mrow>
+      <mi class="var" mathvariant="normal">x</mi>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+    <mo>;</mo>
+    <mi class="var" mathvariant="normal">x</mi>
+    <mo>∈</mo>
+    <mo stretchy="false">[</mo>
+    <mn>0</mn>
+    <mo>;</mo>
+    <mn>1</mn>
+    <mo stretchy="false">]</mo>
+    <mo stretchy="false">}</mo>
+    <mo>=</mo>
+    <mn>0.25</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">h</mi>
+    <mo>=</mo>
+    <mtable class="m-block">
+     <mtr>
+      <mtd>
+       <mi class="var" mathvariant="normal">b</mi>
+       <mo>=</mo>
+       <mn>2</mn>
+      </mtd>
+     </mtr>
+     <mtr>
+      <mtd>
+       <mi class="var" mathvariant="normal">q</mi>
+       <mo>=</mo>
+       <mfrac linethickness="1px">
+        <mrow>
+         <msup>
+          <mrow>
+           <mi class="var" mathvariant="normal">b</mi>
+          </mrow>
+          <mrow>
+           <mn>2</mn>
+          </mrow>
+         </msup>
+        </mrow>
+        <mrow>
+         <mn>3</mn>
+        </mrow>
+       </mfrac>
+      </mtd>
+     </mtr>
+     <mtr>
+      <mtd>
+       <mi class="var" mathvariant="normal">q</mi>
+       <mo>+</mo>
+       <mn>1</mn>
+      </mtd>
+     </mtr>
+    </mtable>
+    <mo>=</mo>
+    <mn>2.33</mn>
+   </math>
+  </span>
+ </p>
+</div>

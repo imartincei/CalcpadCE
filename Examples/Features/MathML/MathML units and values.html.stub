@@ -1,0 +1,626 @@
+<div class="calcpad-output">
+ <h1>MathML: units and values</h1>
+ <b>Check in the MathML section:</b>
+ <ul>
+  <li>Units are the same size as in classic, and the slash does not touch the letters.</li>
+  <li>Each value appears once: y = -x does not repeat the result.</li>
+  <li>Hover over a variable in the last section to see its value.</li>
+  <li>Units with negative powers match classic.</li>
+ </ul>
+ <h2>Classic</h2>
+ <p>
+  <span class="eq">
+   <var>p</var>
+   = 3
+   <i>m</i>
+   <sup class="unit">-2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>w</var>
+   = 25
+   <span class="dvc">
+    <i>kN</i>
+    <span class="dvl">
+    </span>
+    <i>m</i>
+    <sup class="unit">3</sup>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>q</var>
+   =
+   <var>w</var>
+   · 0.2
+   <i>m</i>
+   = 25
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+   <sup class="unit">3</sup>
+   · 0.2
+   <i>m</i>
+   = 5
+   <i>kPa</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>E</var>
+   = 200
+   <i>GPa</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   = 8.5 · 10
+   <sup>-5</sup>
+   <i>m</i>
+   <sup class="unit">4</sup>
+   = 8.5×10
+   <sup>-5</sup>
+   <i>m</i>
+   <sup class="unit">4</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>k</var>
+   =
+   <span class="dvc">
+    48 ·
+    <var>E</var>
+    ·
+    <var>I</var>
+    <span class="dvl">
+    </span>
+    ( 6
+    <i>m</i>
+    )
+    <sup>3</sup>
+   </span>
+   =
+   <span class="dvc">
+    48 · 200
+    <i>GPa</i>
+    · 8.5×10
+    <sup>-5</sup>
+    <i>m</i>
+    <sup class="unit">4</sup>
+    <span class="dvl">
+    </span>
+    ( 6
+    <i>m</i>
+    )
+    <sup>3</sup>
+   </span>
+   = 3.78
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>mm</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>θ</var>
+   = 30°
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>T</var>
+   = 20
+   <i>°C</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>s</var>
+   =
+   <b>sin</b>
+   (
+   <var>θ</var>
+   )  =
+   <b>sin</b>
+   ( 30° )  = 0.5
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   = 2
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>y</var>
+   = -
+   <var>x</var>
+   = -2
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>g</var>
+   = -
+   <var>π</var>
+   = -3.14
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>h</var>
+   = 10
+   <sup>-15</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>u</var>
+   = 10
+   <sup>16</sup>
+  </span>
+ </p>
+ <h3>Values on hover</h3>
+ <p>
+  <span class="eq">
+   <var>F</var>
+   <sub>1</sub>
+   = 12
+   <i>kN</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>d</var>
+   <sub>1</sub>
+   = 3
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>M</var>
+   <sub>1</sub>
+   =
+   <var>F</var>
+   <sub>1</sub>
+   ·
+   <var>d</var>
+   <sub>1</sub>
+   = 36
+   <i>kNm</i>
+  </span>
+ </p>
+ <h2>MathML</h2>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">p</mi>
+    <mo>=</mo>
+    <mn>3</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">m</mi>
+     </mrow>
+     <mrow>
+      <mo form="prefix">-</mo>
+      <mn>2</mn>
+     </mrow>
+    </msup>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">w</mi>
+    <mo>=</mo>
+    <mn>25</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mi class="unit" mathvariant="normal">kN</mi>
+     </mrow>
+     <mrow>
+      <msup>
+       <mrow>
+        <mi class="unit" mathvariant="normal">m</mi>
+       </mrow>
+       <mrow>
+        <mn>3</mn>
+       </mrow>
+      </msup>
+     </mrow>
+    </mfrac>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">q</mi>
+    <mo>=</mo>
+    <mi class="var" mathvariant="normal">w</mi>
+    <mo>·</mo>
+    <mn>0.2</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">m</mi>
+    <mo>=</mo>
+    <mn>25</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">m</mi>
+     </mrow>
+     <mn>3</mn>
+    </msup>
+    <mo>·</mo>
+    <mn>0.2</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">m</mi>
+    <mo>=</mo>
+    <mn>5</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kPa</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">E</mi>
+    <mo>=</mo>
+    <mn>200</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">GPa</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">I</mi>
+    <mo>=</mo>
+    <mn>8.5</mn>
+    <mo>·</mo>
+    <msup>
+     <mrow>
+      <mn>10</mn>
+     </mrow>
+     <mrow>
+      <mo form="prefix">-</mo>
+      <mn>5</mn>
+     </mrow>
+    </msup>
+    <mspace width="0.17em">
+    </mspace>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">m</mi>
+     </mrow>
+     <mrow>
+      <mn>4</mn>
+     </mrow>
+    </msup>
+    <mo>=</mo>
+    <mn>8.5</mn>
+    <mo>×</mo>
+    <msup>
+     <mn>10</mn>
+     <mn>-5</mn>
+    </msup>
+    <mspace width="0.17em">
+    </mspace>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">m</mi>
+     </mrow>
+     <mn>4</mn>
+    </msup>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">k</mi>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mn>48</mn>
+      <mo>·</mo>
+      <mi class="var" mathvariant="normal">E</mi>
+      <mo>·</mo>
+      <mi class="var" mathvariant="normal">I</mi>
+     </mrow>
+     <mrow>
+      <msup>
+       <mrow>
+        <mrow class="m-group">
+         <mo class="m-left m-paren" symmetric="false">(</mo>
+         <mn>6</mn>
+         <mspace width="0.17em">
+         </mspace>
+         <mi class="unit" mathvariant="normal">m</mi>
+         <mspace depth="0.25em" height="0.85em">
+         </mspace>
+         <mo class="m-right m-paren" symmetric="false">)</mo>
+        </mrow>
+       </mrow>
+       <mrow>
+        <mn>3</mn>
+       </mrow>
+      </msup>
+     </mrow>
+    </mfrac>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mn>48</mn>
+      <mo>·</mo>
+      <mn>200</mn>
+      <mspace width="0.17em">
+      </mspace>
+      <mi class="unit" mathvariant="normal">GPa</mi>
+      <mo>·</mo>
+      <mn>8.5</mn>
+      <mo>×</mo>
+      <msup>
+       <mn>10</mn>
+       <mn>-5</mn>
+      </msup>
+      <mspace width="0.17em">
+      </mspace>
+      <msup>
+       <mrow>
+        <mi class="unit" mathvariant="normal">m</mi>
+       </mrow>
+       <mn>4</mn>
+      </msup>
+     </mrow>
+     <mrow>
+      <msup>
+       <mrow>
+        <mrow class="m-group">
+         <mo class="m-left m-paren" symmetric="false">(</mo>
+         <mn>6</mn>
+         <mspace width="0.17em">
+         </mspace>
+         <mi class="unit" mathvariant="normal">m</mi>
+         <mspace depth="0.25em" height="0.85em">
+         </mspace>
+         <mo class="m-right m-paren" symmetric="false">)</mo>
+        </mrow>
+       </mrow>
+       <mrow>
+        <mn>3</mn>
+       </mrow>
+      </msup>
+     </mrow>
+    </mfrac>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mn>3.78</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <mi class="unit" mathvariant="normal">mm</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">θ</mi>
+    <mo>=</mo>
+    <mn>30</mn>
+    <mo>°</mo>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">T</mi>
+    <mo>=</mo>
+    <mn>20</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">°C</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">s</mi>
+    <mo>=</mo>
+    <mi class="fn" mathvariant="normal">sin</mi>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mi class="var" mathvariant="normal">θ</mi>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mi class="fn" mathvariant="normal">sin</mi>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mn>30</mn>
+     <mo>°</mo>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mn>0.5</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">x</mi>
+    <mo>=</mo>
+    <mn>2</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">y</mi>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mi class="var" mathvariant="normal">x</mi>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mn>2</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">g</mi>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mi class="var" mathvariant="normal">π</mi>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <mn>3.14</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">h</mi>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mn>10</mn>
+     </mrow>
+     <mrow>
+      <mo form="prefix">-</mo>
+      <mn>15</mn>
+     </mrow>
+    </msup>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">u</mi>
+    <mo>=</mo>
+    <msup>
+     <mrow>
+      <mn>10</mn>
+     </mrow>
+     <mrow>
+      <mn>16</mn>
+     </mrow>
+    </msup>
+   </math>
+  </span>
+ </p>
+ <h3>Values on hover</h3>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">F</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>12</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">d</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>3</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">m</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">M</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">F</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>·</mo>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">d</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>36</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kNm</mi>
+   </math>
+  </span>
+ </p>
+</div>

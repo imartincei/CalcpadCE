@@ -1,0 +1,22 @@
+'<h1>MathML: input controls</h1>
+'<b>Check in Input mode, and again in the report:</b>
+'<ul>
+'<li>Each control sits on the same line as its name, and its unit follows it.</li>
+'<li>Changing a value updates the results below it.</li>
+'<li>In the report, no controls are left, only the equations.</li>
+'</ul>
+#settings {"mathRenderer": "mathml"}
+#UI 'Span, 'L = 6m
+#UI 'Load, 'q = 25kN/m
+#UI 'Factor, 'k = -3.5
+#UI {"type": "dropdown", "keys": ["Low", "High"], "values": ["1", "3"]} grade = 1
+#UI {"type": "radio", "keys": ["Steel", "Concrete"], "values": ["200GPa", "25GPa"]} E = 200GPa
+#UI {"type": "checkbox"} flag = 1
+#UI v = [1; 2; 3]
+#UI A = [1; 2; 3|4; 5; 6]
+#UI 'Width, 'b = 0.3m', height, 'h = 0.5m
+'<h2>Results</h2>
+M = q*L^2/8*grade
+W = b*h^2/6
+σ = M/W|MPa
+B = A*2 + flag

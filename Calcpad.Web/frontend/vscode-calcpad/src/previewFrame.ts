@@ -512,6 +512,8 @@ export function getFrameAgentScript(options: AgentOptions = {}): string {
         <style>
             mark.cpd-find { background: rgba(234,179,8,0.45); color: inherit; border-radius: 2px; }
             mark.cpd-find.cpd-find-current { background: rgba(249,115,22,0.95); color: #000; }
+            math .cpd-find.cpd-find { background-color: rgba(234,179,8,0.45); border-radius: 2px; }
+            math .cpd-find.cpd-find-current { background-color: rgba(249,115,22,0.95); color: #000; }
         </style>
         <script>
             ${seedUi}
@@ -602,6 +604,11 @@ export function getFrameAgentScript(options: AgentOptions = {}): string {
                         parent.replaceChild(document.createTextNode(m.textContent || ''), m);
                         parent.normalize();
                     }
+                    var tokens = document.querySelectorAll('math .cpd-find');
+                    for (var j = 0; j < tokens.length; j++) {
+                        tokens[j].classList.remove('cpd-find', 'cpd-find-current');
+                        if (!tokens[j].getAttribute('class')) tokens[j].removeAttribute('class');
+                    }
                     matches = [];
                     current = 0;
                 }
@@ -634,6 +641,15 @@ export function getFrameAgentScript(options: AgentOptions = {}): string {
                         var node = targets[i];
                         var text = node.nodeValue || '';
                         var hay = text.toLowerCase();
+                        // A <mark> breaks MathML layout, so the whole element is classed instead.
+                        var el = node.parentElement;
+                        if (el.closest('math')) {
+                            for (var at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + needle.length)) {
+                                el.classList.add('cpd-find');
+                                matches.push(el);
+                            }
+                            continue;
+                        }
                         var frag = document.createDocumentFragment();
                         var last = 0;
                         var idx = hay.indexOf(needle);

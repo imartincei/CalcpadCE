@@ -22,7 +22,7 @@ mode when a stub already exists, two reconciliations run on the rendered bytes
 to absorb cross-platform noise that is not a real rendering change:
 
 * ``_reconcile_numbers`` parses every floating-point literal (decimal,
-  ``e``-notation, and ``×10<sup>…</sup>`` HTML form) outside HTML tags, aligns
+  ``e``-notation, ``×10<sup>…</sup>`` HTML form, and ``<mn>``/``<msup>`` MathML form) outside HTML tags, aligns
   the committed and rendered number streams with ``difflib.SequenceMatcher``,
   and substitutes the rendered text with the committed text when the two values
   agree within the display precision implied by the printed digits, are close
@@ -102,6 +102,24 @@ NUMBER_RE = re.compile(
         )?
     )
     (?![\w.])
+    """,
+    re.VERBOSE,
+)
+# Whole elements, so that substitutions keep tags balanced.
+# Power of 10 without <mrow> is scientific notation, not a user's power.
+MATHML_NUMBER_RE = re.compile(
+    r"""
+    (?P<text>
+        (?:
+            <mn>\s*(?P<sign>[+-]?)(?P<int_part>\d+)(?:\.(?P<frac>\d+))?\s*</mn>
+            (?:
+                \s*<mo>\s*×\s*</mo>\s*
+                <msup>\s*<mn>\s*10\s*</mn>\s*<mn>\s*(?P<exp>[+-]?\d+)\s*</mn>\s*</msup>
+            )?
+            |
+            <msup>\s*<mn>\s*10\s*</mn>\s*<mn>\s*(?P<bare_exp>[+-]?\d+)\s*</mn>\s*</msup>
+        )
+    )
     """,
     re.VERBOSE,
 )
@@ -190,41 +208,78 @@ def _inside_html_tag(content: str, index: int) -> bool:
     return content.rfind("<", 0, index) > content.rfind(">", 0, index)
 
 
+def _number_match(
+    span: tuple[int, int], text: str, sign: str, int_part: str, frac: str | None, exponent_text: str | None
+) -> NumberMatch | None:
+    if frac is None and exponent_text is None and int(int_part) != 0:
+        return None
+
+    mantissa_text = f"{sign}{int_part}"
+    if frac is not None:
+        mantissa_text = f"{mantissa_text}.{frac}"
+
+    try:
+        exponent = int(exponent_text) if exponent_text is not None else 0
+        value = float(mantissa_text) * (10.0 ** exponent)
+        display_tol = 0.5 * (10.0 ** (exponent - len(frac or "")))
+    except (OverflowError, ValueError):
+        value = None
+        display_tol = 0.0
+
+    return NumberMatch(span, text, value, _number_key(value, text), display_tol)
+
+
 def _iter_numbers(content: str) -> list[NumberMatch]:
-    numbers: list[NumberMatch] = []
+    numbers: list[NumberMatch | None] = []
+    mathml_spans: list[tuple[int, int]] = []
+    for match in MATHML_NUMBER_RE.finditer(content):
+        span = match.span("text")
+        mathml_spans.append(span)
+        bare_exp = match.group("bare_exp")
+        numbers.append(
+            _number_match(
+                span,
+                match.group("text"),
+                match.group("sign") or "",
+                match.group("int_part") or "1",
+                match.group("frac"),
+                match.group("exp") or bare_exp,
+            )
+        )
+
+    index = 0
     for match in NUMBER_RE.finditer(content):
         start, end = match.span("text")
+        while index < len(mathml_spans) and mathml_spans[index][1] <= start:
+            index += 1
+        if index < len(mathml_spans) and mathml_spans[index][0] < end:
+            continue
         if _inside_html_tag(content, start):
             continue
 
-        frac = match.group("frac")
-        exponent_text = match.group("html_exp") or match.group("sci_exp")
-        int_part = match.group("int_part")
-        if frac is None and exponent_text is None and int(int_part) != 0:
-            continue
+        numbers.append(
+            _number_match(
+                (start, end),
+                match.group("text"),
+                match.group("sign"),
+                match.group("int_part"),
+                match.group("frac"),
+                match.group("html_exp") or match.group("sci_exp"),
+            )
+        )
 
-        text = match.group("text")
-        mantissa_text = f"{match.group('sign')}{int_part}"
-        if frac is not None:
-            mantissa_text = f"{mantissa_text}.{frac}"
-
-        try:
-            exponent = int(exponent_text) if exponent_text is not None else 0
-            value = float(mantissa_text) * (10.0 ** exponent)
-            display_tol = 0.5 * (10.0 ** (exponent - len(frac or "")))
-        except (OverflowError, ValueError):
-            value = None
-            display_tol = 0.0
-
-        numbers.append(NumberMatch((start, end), text, value, _number_key(value, text), display_tol))
-
-    return numbers
+    return sorted((number for number in numbers if number is not None), key=lambda number: number.span)
 
 
 def _should_replace_number(committed: NumberMatch, rendered: NumberMatch, rel_tol: float, abs_tol: float) -> bool:
     if committed.value is None or rendered.value is None:
         return False
     if not math.isfinite(committed.value) or not math.isfinite(rendered.value):
+        return False
+    if committed.text.startswith("<") != rendered.text.startswith("<"):
+        return False
+    # A bare power of 10 has a huge display tolerance, so it only matches another one.
+    if committed.text.startswith("<msup") != rendered.text.startswith("<msup"):
         return False
 
     near_zero_abs_tol = max(rel_tol, abs_tol)

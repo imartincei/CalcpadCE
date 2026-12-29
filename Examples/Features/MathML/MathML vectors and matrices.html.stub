@@ -1,0 +1,2956 @@
+<div class="calcpad-output">
+ <h1>MathML: vectors and matrices</h1>
+ <b>Check in the MathML section:</b>
+ <ul>
+  <li>Brackets cover the full height of the matrix.</li>
+  <li>Columns line up, and the arrow sits above each vector name.</li>
+  <li>Long vectors are shortened with dots and wrap between values.</li>
+ </ul>
+ <h2>Classic</h2>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1 2 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   =
+   <span class="dvc">
+    <var>
+     <span class="vec">⃗</span>
+     v
+    </var>
+    <span class="dvl">
+    </span>
+    <b>norm</b>
+    (
+    <var>
+     <span class="vec">⃗</span>
+     v
+    </var>
+    )
+   </span>
+   =
+   <b class="b0">[</b>
+   0.267 0.535 0.802
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   = 2 ·
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   +
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   =
+   <b class="b0">[</b>
+   2.27 4.53 6.8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>M</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1; 2
+   <span class="b0">|</span>
+   3; 4
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>N</var>
+   </b>
+   =
+   <span class="dvc">
+    <b>inverse</b>
+    (
+    <b>
+     <var>M</var>
+    </b>
+    )
+    <span class="dvl">
+    </span>
+    <b>det</b>
+    (
+    <b>
+     <var>M</var>
+    </b>
+    )
+   </span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">-0.5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">-0.75</span>
+     <span class="td">0.25</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>R</var>
+   </b>
+   =
+   <b>
+    <var>M</var>
+   </b>
+   ·
+   <b>
+    <var>N</var>
+   </b>
+   +
+   <b>transp</b>
+   (
+   <b>
+    <var>M</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0.5</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">3.5</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>F</var>
+   </b>
+   =
+   <span class="b1">[</span>
+   <span class="dvc">
+    1
+    <span class="dvl">
+    </span>
+    2
+   </span>
+   ;
+   <span class="dvc">
+    1
+    <span class="dvl">
+    </span>
+    3
+   </span>
+   <span class="b0">|</span>
+   <span class="o0">
+    <span class="r">√</span>
+    2
+   </span>
+   ; 2
+   <sup>
+    <span class="dvc">
+     1
+     <span class="dvl">
+     </span>
+     2
+    </span>
+   </sup>
+   <span class="b1">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0.5</span>
+     <span class="td">0.333</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1.41</span>
+     <span class="td">1.41</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>y</var>
+   = -
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   <sub>1</sub>
+   = -1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>Z</var>
+   </b>
+   =
+   <b>mfill</b>
+   (
+   <b>matrix</b>
+   ( 30; 30 ) ; 2 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋱</span>
+     <span class="td">⋮</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">⋯</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    r
+   </var>
+   =
+   <b>range</b>
+   ( 1; 50; 1 )  =
+   <b class="b0">[</b>
+   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+   <span title="29 elements skipped.">...</span>
+   50
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <h2>MathML</h2>
+ <p>
+  <span class="eq">
+   <math>
+    <mover accent="true">
+     <mi class="var" mathvariant="normal">v</mi>
+     <mo class="m-vec" lspace="0" rspace="0">→</mo>
+    </mover>
+    <mo>=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mn>1</mn>
+     <mo>;</mo>
+     <mn>2</mn>
+     <mo>;</mo>
+     <mn>3</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+    <mo>=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mn>1</mn>
+     <mspace width="0.5em">
+     </mspace>
+     <mn>2</mn>
+     <mspace width="0.5em">
+     </mspace>
+     <mn>3</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mover accent="true">
+     <mi class="var" mathvariant="normal">w</mi>
+     <mo class="m-vec" lspace="0" rspace="0">→</mo>
+    </mover>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mover accent="true">
+       <mi class="var" mathvariant="normal">v</mi>
+       <mo class="m-vec" lspace="0" rspace="0">→</mo>
+      </mover>
+     </mrow>
+     <mrow>
+      <mi class="fn" mathvariant="normal">norm</mi>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <mover accent="true">
+        <mi class="var" mathvariant="normal">v</mi>
+        <mo class="m-vec" lspace="0" rspace="0">→</mo>
+       </mover>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+    </mfrac>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mn>0.267</mn>
+     <mspace width="0.5em">
+     </mspace>
+     <mn>0.535</mn>
+     <mspace width="0.5em">
+     </mspace>
+     <mn>0.802</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mover accent="true">
+     <mi class="var" mathvariant="normal">u</mi>
+     <mo class="m-vec" lspace="0" rspace="0">→</mo>
+    </mover>
+    <mo>=</mo>
+    <mn>2</mn>
+    <mo>·</mo>
+    <mover accent="true">
+     <mi class="var" mathvariant="normal">v</mi>
+     <mo class="m-vec" lspace="0" rspace="0">→</mo>
+    </mover>
+    <mo>+</mo>
+    <mover accent="true">
+     <mi class="var" mathvariant="normal">w</mi>
+     <mo class="m-vec" lspace="0" rspace="0">→</mo>
+    </mover>
+    <mo>=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mn>2.27</mn>
+     <mspace width="0.5em">
+     </mspace>
+     <mn>4.53</mn>
+     <mspace width="0.5em">
+     </mspace>
+     <mn>6.8</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var bold" mathvariant="normal">M</mi>
+    <mo>=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mn>1</mn>
+     <mo>;</mo>
+     <mn>2</mn>
+     <mo class="m-divider" lspace="0" rspace="0" stretchy="true" symmetric="false">|</mo>
+     <mn>3</mn>
+     <mo>;</mo>
+     <mn>4</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+    <mo>=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mtable class="m-matrix">
+      <mtr>
+       <mtd>
+        <mn>1</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>3</mn>
+       </mtd>
+       <mtd>
+        <mn>4</mn>
+       </mtd>
+      </mtr>
+     </mtable>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var bold" mathvariant="normal">N</mi>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mi class="fn" mathvariant="normal">inverse</mi>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <mi class="var bold" mathvariant="normal">M</mi>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+     <mrow>
+      <mi class="fn" mathvariant="normal">det</mi>
+      <mrow class="m-group">
+       <mo class="m-left m-paren" symmetric="false">(</mo>
+       <mi class="var bold" mathvariant="normal">M</mi>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+       <mo class="m-right m-paren" symmetric="false">)</mo>
+      </mrow>
+     </mrow>
+    </mfrac>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mtable class="m-matrix">
+      <mtr>
+       <mtd>
+        <mn>1</mn>
+       </mtd>
+       <mtd>
+        <mn>-0.5</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>-0.75</mn>
+       </mtd>
+       <mtd>
+        <mn>0.25</mn>
+       </mtd>
+      </mtr>
+     </mtable>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var bold" mathvariant="normal">R</mi>
+    <mo>=</mo>
+    <mi class="var bold" mathvariant="normal">M</mi>
+    <mo>·</mo>
+    <mi class="var bold" mathvariant="normal">N</mi>
+    <mo>+</mo>
+    <mi class="fn" mathvariant="normal">transp</mi>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mi class="var bold" mathvariant="normal">M</mi>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+    <mo>=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mtable class="m-matrix">
+      <mtr>
+       <mtd>
+        <mn>0.5</mn>
+       </mtd>
+       <mtd>
+        <mn>3</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>3.5</mn>
+       </mtd>
+      </mtr>
+     </mtable>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var bold" mathvariant="normal">F</mi>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mfrac linethickness="1px">
+      <mrow>
+       <mn>1</mn>
+      </mrow>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+     </mfrac>
+     <mo>;</mo>
+     <mfrac linethickness="1px">
+      <mrow>
+       <mn>1</mn>
+      </mrow>
+      <mrow>
+       <mn>3</mn>
+      </mrow>
+     </mfrac>
+     <mo class="m-divider" lspace="0" rspace="0" stretchy="true" symmetric="false">|</mo>
+     <msqrt>
+      <mrow class="m-radicand">
+       <mi class="m-surd">
+       </mi>
+       <mn>2</mn>
+       <mspace depth="0.25em" height="0.85em">
+       </mspace>
+      </mrow>
+     </msqrt>
+     <mo>;</mo>
+     <msup>
+      <mrow>
+       <mn>2</mn>
+      </mrow>
+      <mrow>
+       <mfrac linethickness="1px">
+        <mrow>
+         <mn>1</mn>
+        </mrow>
+        <mrow>
+         <mn>2</mn>
+        </mrow>
+       </mfrac>
+      </mrow>
+     </msup>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mtable class="m-matrix">
+      <mtr>
+       <mtd>
+        <mn>0.5</mn>
+       </mtd>
+       <mtd>
+        <mn>0.333</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>1.41</mn>
+       </mtd>
+       <mtd>
+        <mn>1.41</mn>
+       </mtd>
+      </mtr>
+     </mtable>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">y</mi>
+    <mo>=</mo>
+    <mo form="prefix">-</mo>
+    <msub>
+     <mrow>
+      <mover accent="true">
+       <mi class="var" mathvariant="normal">v</mi>
+       <mo class="m-vec" lspace="0" rspace="0">→</mo>
+      </mover>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mn>-1</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var bold" mathvariant="normal">Z</mi>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mi class="fn" mathvariant="normal">mfill</mi>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mi class="fn" mathvariant="normal">matrix</mi>
+     <mrow class="m-group">
+      <mo class="m-left m-paren" symmetric="false">(</mo>
+      <mn>30</mn>
+      <mo>;</mo>
+      <mn>30</mn>
+      <mspace depth="0.25em" height="0.85em">
+      </mspace>
+      <mo class="m-right m-paren" symmetric="false">)</mo>
+     </mrow>
+     <mo>;</mo>
+     <mn>2</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-group">
+     <mo class="m-left m-bracket" symmetric="false">[</mo>
+     <mtable class="m-matrix">
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋱</mo>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋮</mo>
+       </mtd>
+      </mtr>
+      <mtr>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+       <mtd>
+        <mo lspace="0" rspace="0">⋯</mo>
+       </mtd>
+       <mtd>
+        <mn>2</mn>
+       </mtd>
+      </mtr>
+     </mtable>
+     <mo class="m-right m-bracket" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mover accent="true">
+     <mi class="var" mathvariant="normal">r</mi>
+     <mo class="m-vec" lspace="0" rspace="0">→</mo>
+    </mover>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mi class="fn" mathvariant="normal">range</mi>
+    <mrow class="m-group">
+     <mo class="m-left m-paren" symmetric="false">(</mo>
+     <mn>1</mn>
+     <mo>;</mo>
+     <mn>50</mn>
+     <mo>;</mo>
+     <mn>1</mn>
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-paren" symmetric="false">)</mo>
+    </mrow>
+   </math>
+   <math>
+    <mo form="infix" lspace="0.2778em" rspace="0.2778em">=</mo>
+    <mrow class="m-open">
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-left m-bracket" form="prefix" symmetric="false">[</mo>
+    </mrow>
+    <mn>1</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>2</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>3</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>4</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>5</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>6</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>7</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>8</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>9</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>10</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>11</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>12</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>13</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>14</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>15</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>16</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>17</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>18</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>19</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>20</mn>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mtext title="29 elements skipped.">...</mtext>
+    <mspace width="0.5em">
+    </mspace>
+   </math>
+   <math>
+    <mn>50</mn>
+    <mrow class="m-close">
+     <mspace depth="0.25em" height="0.85em">
+     </mspace>
+     <mo class="m-right m-bracket" form="postfix" symmetric="false">]</mo>
+    </mrow>
+   </math>
+  </span>
+ </p>
+</div>

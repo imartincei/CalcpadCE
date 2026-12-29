@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using System.Xml.Serialization;
 
 namespace Calcpad.Core
 {
@@ -161,6 +163,8 @@ namespace Calcpad.Core
         public string FormatString { get; set; }
         public double Precision { get; set; }
         public double Tol { get; set; }
+        // Per document only, so never persisted or sent by a host
+        [XmlIgnore, JsonIgnore]
         public MathRenderers MathRenderer { get; set; }
 
         public MathSettings()

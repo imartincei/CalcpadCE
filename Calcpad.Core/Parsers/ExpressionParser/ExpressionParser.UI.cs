@@ -686,19 +686,47 @@ namespace Calcpad.Core
                 attributes.Insert(i + classAttr.Length, HttpUtility.HtmlAttributeEncode(style) + " ");
         }
 
-        private string InjectUiInput(UiPropertyMetadata ui, string equationHtml) =>
-            ui.Type switch
+        private string InjectUiInput(UiPropertyMetadata ui, string equationHtml)
+        {
+            var isOption = ui.Type is "dropdown" or "radio" or "checkbox";
+            var mathMl = Settings.Math.MathRenderer == MathRenderers.MathMl ?
+                _parser.Render(OutputWriter.OutputFormat.MathMl, false) :
+                null;
+
+            // The box holds the right hand side, so the substituted form repeats it.
+            if (!isOption && ui.AllowsExpression)
+            {
+                var entry = BuildUiEntry(ui, ui.SourceValue);
+                return mathMl is null ?
+                    ReplaceRhs(equationHtml, entry) :
+                    MathMlWriter.WrapName(mathMl, true) + entry;
+            }
+
+            var resultStart = ResultStart(equationHtml);
+            if (resultStart < 0)
+                return mathMl is null ? equationHtml : MathMlWriter.Wrap(mathMl);
+
+            // Value and state come from the classic markup, so both renderers agree.
+            SplitValueAndUnit(equationHtml[resultStart..], out var value, out var unitHtml);
+            var control = ui.Type switch
             {
                 // Matched on the unrounded result: the rendered text is rounded and localized.
-                "dropdown" => ReplaceEquation(equationHtml, (_, _) => BuildUiDropdown(ui, _parser.ResultMatchesOption)),
-                "radio" => ReplaceEquation(equationHtml, (_, _) => BuildUiRadio(ui, _parser.ResultMatchesOption)),
-                "checkbox" => ReplaceEquation(equationHtml, (v, _) => BuildUiCheckbox(ui, v)),
-                // The box holds the right hand side, so the substituted form repeats it.
-                _ when ui.AllowsExpression => ReplaceRhs(equationHtml, BuildUiEntry(ui, ui.SourceValue)),
+                "dropdown" => BuildUiDropdown(ui, _parser.ResultMatchesOption),
+                "radio" => BuildUiRadio(ui, _parser.ResultMatchesOption),
+                "checkbox" => BuildUiCheckbox(ui, value),
                 // The unit belongs in the box, so its markup goes; the name stays.
-                _ when !ui.KeepsUnits => InjectUiControl(equationHtml, false, (v, _) => BuildUiEntry(ui, StripSpaces(v) + _parser.ResultUnitsInputText)),
-                _ => InjectUiControl(equationHtml, true, (v, _) => BuildUiEntry(ui, v))
+                _ when !ui.KeepsUnits => BuildUiEntry(ui, StripSpaces(value) + _parser.ResultUnitsInputText),
+                _ => BuildUiEntry(ui, value)
             };
+            if (isOption)
+                return control;
+
+            if (mathMl is null)
+                return equationHtml[..resultStart] + control + (ui.KeepsUnits ? unitHtml : string.Empty);
+
+            return MathMlWriter.WrapName(mathMl, false) + control +
+                (ui.KeepsUnits ? MathMlWriter.WrapUnit(mathMl, value) : string.Empty);
+        }
 
         /// <summary>The control for a line that did not parse: the value comes from the source.</summary>
         private string BuildUiControlFromSource(UiPropertyMetadata ui)
@@ -714,31 +742,11 @@ namespace Calcpad.Core
             };
         }
 
-        private static string InjectUiControl(string equationHtml, bool keepUnit, Func<string, string, string> build)
-        {
-            var resultStart = ResultStart(equationHtml);
-            if (resultStart < 0)
-                return equationHtml;
-
-            SplitValueAndUnit(equationHtml[resultStart..], out var value, out var unitHtml);
-            return equationHtml[..resultStart] + build(value, unitHtml) + (keepUnit ? unitHtml : string.Empty);
-        }
-
         /// <summary>Everything after the name and its '=' gives way to the control.</summary>
         private static string ReplaceRhs(string equationHtml, string control)
         {
             var i = equationHtml.IndexOf(" = ", StringComparison.Ordinal);
             return i < 0 ? control : equationHtml[..(i + 3)] + control;
-        }
-
-        private static string ReplaceEquation(string equationHtml, Func<string, string, string> build)
-        {
-            var resultStart = ResultStart(equationHtml);
-            if (resultStart < 0)
-                return equationHtml;
-
-            SplitValueAndUnit(equationHtml[resultStart..], out var value, out var unitHtml);
-            return build(value, unitHtml);
         }
 
         private static int ResultStart(string equationHtml)

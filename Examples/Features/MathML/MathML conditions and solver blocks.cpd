@@ -1,0 +1,33 @@
+'<h1>MathML: conditions and solver blocks</h1>
+'<b>Check in the MathML section:</b>
+'<ul>
+'<li>Rows after a condition brace are left-aligned and do not touch each other.</li>
+'<li>Braces and side lines cover the full height of the rows.</li>
+'<li>Sum, product, and integral limits sit above and below the symbol.</li>
+'</ul>
+#hide
+t = 0.5
+x = 2
+#end hide
+'<h2>Classic</h2>
+#settings {"mathRenderer": "html"}
+u = if(t < 1; t/2; 2/t)
+w = 1/(1 + switch(t < 1; t/2; t < 2; t^2/3; 1))
+s = $Sum{1/k^2 @ k = 1 : 10}
+p = $Product{k @ k = 1 : 4}
+a = $Integral{x^2 @ x = 0 : 1}
+d = $Derivative{x^2 @ x = 2}
+r = $Root{x^2 - 2 @ x = 0 : 2}
+m = $Sup{x - x^2 @ x = 0 : 1}
+h = $Block{b = 2; q = b^2/3; q + 1}
+'<h2>MathML</h2>
+#settings {"mathRenderer": "mathml"}
+u = if(t < 1; t/2; 2/t)
+w = 1/(1 + switch(t < 1; t/2; t < 2; t^2/3; 1))
+s = $Sum{1/k^2 @ k = 1 : 10}
+p = $Product{k @ k = 1 : 4}
+a = $Integral{x^2 @ x = 0 : 1}
+d = $Derivative{x^2 @ x = 2}
+r = $Root{x^2 - 2 @ x = 0 : 2}
+m = $Sup{x - x^2 @ x = 0 : 1}
+h = $Block{b = 2; q = b^2/3; q + 1}

@@ -743,6 +743,7 @@ namespace Calcpad.Core
                                 _sb.Append(_parser.ResultAsVal);
                             else
                             {
+                                // A control is placed by cutting the classic markup.
                                 var html = EnableUi && ui is not null ?
                                     _parser.ToClassicHtml() :
                                     _parser.ToHtml();

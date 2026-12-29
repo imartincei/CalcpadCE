@@ -1,0 +1,39 @@
+'<h1>MathML: long equations</h1>
+'<b>Check in the MathML section:</b>
+'<ul>
+'<li>Narrow the preview: long equations wrap instead of running off the page.</li>
+'<li>A new line starts with the operator, and 10 with its exponent stays together.</li>
+'<li>A closing bracket stays with the last value.</li>
+'<li>Tall brackets match the height of their contents.</li>
+'<li>With #split, an equals sign alone at the end of a line is expected.</li>
+'</ul>
+#hide
+a_1 = 12
+b_1 = 3.5
+L_beam = 6m
+q_dead = 12kN/m
+q_live = 8kN/m
+x = 2
+#end hide
+'<h2>Classic</h2>
+#settings {"mathRenderer": "html"}
+S_1 = a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1
+S_2 = (a_1^2 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1)*2
+S_3 = 1.5*10^-8*a_1*b_1*2.5*10^-6*a_1*b_1*3*10^12*a_1*b_1
+S_4 = (x + 1)/(x + 3) + (x + 2)/(x + 4) + (x + 5)/(x + 6) + (x + 7)/(x + 8) + (x + 9)/(x + 10)
+M_Ed = 1.35*q_dead*L_beam^2/8 + 1.5*q_live*L_beam^2/8 + 1.35*q_dead*L_beam^2/12 + 1.5*q_live*L_beam^2/12
+v = range(1; 21; 1)
+#split
+S_5 = a_1 + b_1 + a_1/b_1
+#wrap
+'<h2>MathML</h2>
+#settings {"mathRenderer": "mathml"}
+S_1 = a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1
+S_2 = (a_1^2 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1 + a_1 + b_1)*2
+S_3 = 1.5*10^-8*a_1*b_1*2.5*10^-6*a_1*b_1*3*10^12*a_1*b_1
+S_4 = (x + 1)/(x + 3) + (x + 2)/(x + 4) + (x + 5)/(x + 6) + (x + 7)/(x + 8) + (x + 9)/(x + 10)
+M_Ed = 1.35*q_dead*L_beam^2/8 + 1.5*q_live*L_beam^2/8 + 1.35*q_dead*L_beam^2/12 + 1.5*q_live*L_beam^2/12
+v = range(1; 21; 1)
+#split
+S_5 = a_1 + b_1 + a_1/b_1
+#wrap

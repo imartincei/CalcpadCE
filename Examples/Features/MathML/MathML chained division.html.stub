@@ -1,0 +1,425 @@
+<div class="calcpad-output">
+ <h1>MathML: chained division</h1>
+ <p>The space around the fraction lines must be close to classic. In MathML the lines have almost the same length, which is expected.</p>
+ <h3>Classic</h3>
+ <p>
+  <span class="eq">
+   <var>B</var>
+   <sub>1</sub>
+   =
+   <span class="dvc">
+    <var>a</var>
+    <span class="dvl">
+    </span>
+    <var>b</var>
+   </span>
+   =
+   <span class="dvc">
+    3
+    <span class="dvl">
+    </span>
+    4
+   </span>
+   = 0.75
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>B</var>
+   <sub>2</sub>
+   =
+   <span class="dvc up">
+    <span class="dvc">
+     <var>a</var>
+     <span class="dvl">
+     </span>
+     <var>b</var>
+    </span>
+    <span class="dvl">
+    </span>
+    <var>c</var>
+   </span>
+   =
+   <span class="dvc up">
+    <span class="dvc">
+     3
+     <span class="dvl">
+     </span>
+     4
+    </span>
+    <span class="dvl">
+    </span>
+    5
+   </span>
+   = 0.15
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>B</var>
+   <sub>3</sub>
+   =
+   <span class="dvc">
+    <span class="dvc">
+     <var>a</var>
+     <span class="dvl">
+     </span>
+     <var>b</var>
+    </span>
+    <span class="dvl">
+    </span>
+    <span class="dvc">
+     <var>c</var>
+     <span class="dvl">
+     </span>
+     <var>d</var>
+    </span>
+   </span>
+   =
+   <span class="dvc">
+    <span class="dvc">
+     3
+     <span class="dvl">
+     </span>
+     4
+    </span>
+    <span class="dvl">
+    </span>
+    <span class="dvc">
+     5
+     <span class="dvl">
+     </span>
+     2
+    </span>
+   </span>
+   = 0.3
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>B</var>
+   <sub>4</sub>
+   =
+   <span class="dvc down">
+    <var>a</var>
+    <span class="dvl">
+    </span>
+    <span class="dvc">
+     <var>b</var>
+     <span class="dvl">
+     </span>
+     <var>c</var>
+    </span>
+   </span>
+   =
+   <span class="dvc down">
+    3
+    <span class="dvl">
+    </span>
+    <span class="dvc">
+     4
+     <span class="dvl">
+     </span>
+     5
+    </span>
+   </span>
+   = 3.75
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>B</var>
+   <sub>7</sub>
+   =
+   <span class="dvc">
+    <span class="dvc">
+     <span class="dvc">
+      <var>a</var>
+      <span class="dvl">
+      </span>
+      <var>b</var>
+     </span>
+     <span class="dvl">
+     </span>
+     <var>c</var>
+    </span>
+    <span class="dvl">
+    </span>
+    <var>d</var>
+   </span>
+   =
+   <span class="dvc">
+    <span class="dvc">
+     <span class="dvc">
+      3
+      <span class="dvl">
+      </span>
+      4
+     </span>
+     <span class="dvl">
+     </span>
+     5
+    </span>
+    <span class="dvl">
+    </span>
+    2
+   </span>
+   = 0.075
+  </span>
+ </p>
+ <h3>MathML</h3>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">B</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">1</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mi class="var" mathvariant="normal">b</mi>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mn>3</mn>
+     </mrow>
+     <mrow>
+      <mn>4</mn>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mn>0.75</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">B</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">2</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mi class="var" mathvariant="normal">a</mi>
+       </mrow>
+       <mrow>
+        <mi class="var" mathvariant="normal">b</mi>
+       </mrow>
+      </mfrac>
+     </mrow>
+     <mrow>
+      <mi class="var" mathvariant="normal">c</mi>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mn>3</mn>
+       </mrow>
+       <mrow>
+        <mn>4</mn>
+       </mrow>
+      </mfrac>
+     </mrow>
+     <mrow>
+      <mn>5</mn>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mn>0.15</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">B</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">3</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mi class="var" mathvariant="normal">a</mi>
+       </mrow>
+       <mrow>
+        <mi class="var" mathvariant="normal">b</mi>
+       </mrow>
+      </mfrac>
+     </mrow>
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mi class="var" mathvariant="normal">c</mi>
+       </mrow>
+       <mrow>
+        <mi class="var" mathvariant="normal">d</mi>
+       </mrow>
+      </mfrac>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mn>3</mn>
+       </mrow>
+       <mrow>
+        <mn>4</mn>
+       </mrow>
+      </mfrac>
+     </mrow>
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mn>5</mn>
+       </mrow>
+       <mrow>
+        <mn>2</mn>
+       </mrow>
+      </mfrac>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mn>0.3</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">B</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">4</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mi class="var" mathvariant="normal">a</mi>
+     </mrow>
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mi class="var" mathvariant="normal">b</mi>
+       </mrow>
+       <mrow>
+        <mi class="var" mathvariant="normal">c</mi>
+       </mrow>
+      </mfrac>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mn>3</mn>
+     </mrow>
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mn>4</mn>
+       </mrow>
+       <mrow>
+        <mn>5</mn>
+       </mrow>
+      </mfrac>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mn>3.75</mn>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <msub>
+     <mrow>
+      <mi class="var" mathvariant="normal">B</mi>
+     </mrow>
+     <mrow>
+      <mtext class="sub">7</mtext>
+     </mrow>
+    </msub>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mfrac linethickness="1px">
+         <mrow>
+          <mi class="var" mathvariant="normal">a</mi>
+         </mrow>
+         <mrow>
+          <mi class="var" mathvariant="normal">b</mi>
+         </mrow>
+        </mfrac>
+       </mrow>
+       <mrow>
+        <mi class="var" mathvariant="normal">c</mi>
+       </mrow>
+      </mfrac>
+     </mrow>
+     <mrow>
+      <mi class="var" mathvariant="normal">d</mi>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mfrac linethickness="1px">
+       <mrow>
+        <mfrac linethickness="1px">
+         <mrow>
+          <mn>3</mn>
+         </mrow>
+         <mrow>
+          <mn>4</mn>
+         </mrow>
+        </mfrac>
+       </mrow>
+       <mrow>
+        <mn>5</mn>
+       </mrow>
+      </mfrac>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mn>0.075</mn>
+   </math>
+  </span>
+ </p>
+</div>

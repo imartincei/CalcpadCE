@@ -1,0 +1,23 @@
+'<h1>MathML: custom CSS</h1>
+'<b>Check:</b>
+'<ul>
+'<li>Variables are orange, units are bold purple, and numbers are green.</li>
+'<li>Fraction lines are red with extra space above and below them.</li>
+'<li>Matrix cells are larger, and their brackets still fit.</li>
+'</ul>
+#val
+'<style>
+'  .eq .var { color: darkorange; }
+'  .eq mi.unit, .eq mo.unit { color: purple; font-weight: bold; }
+'  .eq mn { color: green; }
+'  .eq mfrac { color: crimson; }
+'  .eq mfrac > * { color: black; padding-block: 0.4em; }
+'  .eq .m-matrix mtd { font-size: 120%; }
+'</style>
+#end val
+#settings {"mathRenderer": "mathml"}
+F = 12kN
+A = 3m^2
+σ = F/A
+x = (1 + 1/2)/(2 + 1/3)
+M = [1; 2|3; 4]

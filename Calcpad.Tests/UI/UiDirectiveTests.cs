@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace Calcpad.Tests
 {
@@ -1026,6 +1027,91 @@ namespace Calcpad.Tests
             var html = Render("#UI M = matrix(300; 300)", enableUi: true);
             Assert.DoesNotContain("Error", html);
             Assert.Contains("data-ui-rows=\"300\" data-ui-columns=\"300\"", html);
+        }
+
+        [GeneratedRegex(@"<select .*?</select>|<span class=""calcpad-ui-radio[^>]*>.*?</span>|<div class=""calcpad-ui-datagrid[^>]*></div>|<input [^>]*>")]
+        private static partial Regex Control();
+
+        private static (string[] Controls, string Html) RenderWith(string renderer, string source, bool calculate, Dictionary<string, string> overrides)
+        {
+            var parser = new ExpressionParser
+            {
+                Settings = new Settings(),
+                EnableUi = true,
+                UiOverrides = overrides,
+                ShowErrorLines = false
+            };
+            parser.Parse($"#settings {{\"mathRenderer\": \"{renderer}\"}}\n{source}", calculate, false);
+            var html = parser.HtmlResult;
+            return (Control().Matches(html).Select(m => m.Value).ToArray(), html);
+        }
+
+        // The controls match the classic ones, and only MathML surrounds them.
+        private static string AssertSameControls(string source, bool calculate = true, Dictionary<string, string> overrides = null)
+        {
+            var (classic, _) = RenderWith("html", source, calculate, overrides);
+            var (controls, html) = RenderWith("mathml", source, calculate, overrides);
+            Assert.NotEmpty(controls);
+            Assert.Equal(classic, controls);
+
+            var rest = Control().Replace(html, "§");
+            foreach (Match math in Regex.Matches(rest, "<math>.*?</math>"))
+            {
+                Assert.DoesNotContain("§", math.Value);
+                Assert.DoesNotContain("<var>", math.Value);
+                Assert.DoesNotContain("<i>", math.Value);
+                XElement.Parse(math.Value);
+            }
+            foreach (Match eq in Regex.Matches(rest, "<span class=\"eq\">(.*?)</span>(?=</p>| )"))
+                Assert.Matches("^(§|<math>(?:(?!</math>).)*</math>)*$", eq.Groups[1].Value);
+
+            return html;
+        }
+
+        [Theory]
+        [InlineData("#UI L = 10m")]
+        [InlineData("#UI n = 4")]
+        [InlineData("#UI n = -3.5")]
+        [InlineData("#UI q = 3kN/m")]
+        [InlineData("#UI a = 9.81m/s^2")]
+        [InlineData("#UI T = 20°C")]
+        [InlineData("#UI t = 12°")]
+        [InlineData("#UI {\"forceUnits\": false} L = 10m")]
+        [InlineData("#UI {\"allowExpression\": true} k = 2*3m + 1m")]
+        [InlineData("a = [1; 2]\n#UI {\"allowExpression\": true} k_a = a*2")]
+        [InlineData("#UI {\"allowExpression\": true} k = $Sum{i^2 @ i = 1 : 3}")]
+        [InlineData("#UI {\"type\": \"dropdown\", \"keys\": [\"a\", \"b\"], \"values\": [\"1\", \"2\"]} g = 2")]
+        [InlineData("#UI {\"type\": \"radio\", \"keys\": [\"a\", \"b\"], \"values\": [\"200GPa\", \"25GPa\"]} E = 25GPa")]
+        [InlineData("#UI {\"type\": \"checkbox\"} flag = 1")]
+        [InlineData("#UI v = [1m; 2m]")]
+        [InlineData("#UI {\"reportStyle\": \"boxed\"} P = 25kN")]
+        [InlineData("#UI x_1 = 10m\n#UI d = 1', 'd = 2")]
+        [InlineData("#nosub\n#UI L = 10m")]
+        [InlineData("#noc\n#UI L = 10m")]
+        [InlineData("#split\n#UI L = 10m")]
+        [InlineData("#equ\n#UI L = 10m")]
+        [InlineData("#UI {\"allowExpression\": true} k = 1/0 + x")]
+        public void MathMl_HasTheClassicControlsBetweenTheMath(string source)
+        {
+            AssertSameControls(source);
+            AssertSameControls(source, calculate: false);
+        }
+
+        [Fact]
+        public void MathMl_OverriddenControls_MatchTheClassicOnes()
+        {
+            var overrides = new Dictionary<string, string> { ["L:1"] = "7", ["E:1"] = "25GPa" };
+            var html = AssertSameControls("#UI L = 10m\n#UI {\"type\": \"radio\", \"keys\": [\"a\", \"b\"], \"values\": [\"200GPa\", \"25GPa\"]} E = 200GPa", overrides: overrides);
+            Assert.Contains("value=\"7\"", html);
+            Assert.Contains("value=\"25GPa\" checked", html);
+        }
+
+        [Fact]
+        public void MathMl_Entry_SitsBetweenTheNameAndTheUnit()
+        {
+            var (_, html) = RenderWith("mathml", "#UI L = 10m", true, null);
+            Assert.Matches("<span class=\"eq\"><math><mi class=\"var\" mathvariant=\"normal\">L</mi><mo form=\"infix\"[^>]*>=</mo></math><input [^>]*>" +
+                "<math><mspace width=\"0.17em\"/><mi class=\"unit\" mathvariant=\"normal\">m</mi></math></span>", html);
         }
     }
 }

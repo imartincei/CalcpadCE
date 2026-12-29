@@ -29,7 +29,9 @@ namespace Calcpad.Highlighter.Snippets.Data
             "'    font-size: 11pt;",
             "'  }",
             "'  .eq, input[type=\"text\"], table.matrix,",
-            "'  .eq small var, .eq small i {",
+            "'  .eq small var, .eq small i,",
+            "'  .eq mi, .eq mn, .eq mtext,          /* MathML text */",
+            "'  .eq mo:not([symmetric], .m-nary, .m-vec) {",
             "'    font-family: \"Georgia Pro\", \"Century Schoolbook\", \"Times New Roman\", Times, serif;",
             "'  }",
             "'  .eq var { font-size: 11.5pt; }      /* variable names */",
@@ -45,6 +47,14 @@ namespace Calcpad.Highlighter.Snippets.Data
             "'    font-weight: 300;",
             "'    font-size: 240%;",
             "'  }",
+            "'  /* MathML equations. Keep these relative, so scripts stay small. */",
+            "'  .eq .var { font-size: 105%; }                  /* variable names */",
+            "'  .eq mi.unit, .eq mo.unit { font-size: 90%; }   /* units */",
+            "'  .eq msub > :last-child { font-size: math; }    /* subscripts, math = automatic */",
+            "'  .eq munderover > :not(:first-child) { font-size: math; }  /* n-ary limits */",
+            "'  .eq .m-matrix mtd { font-size: 91%; }          /* matrix cells */",
+            "'  .eq .m-nary { font-size: 150%; }               /* n-ary symbol */",
+            "'  .eq .m-int { font-size: 190%; }                /* integral symbol */",
             StyleClose,
             "#end val");
 
@@ -209,6 +219,8 @@ namespace Calcpad.Highlighter.Snippets.Data
                 Documentation =
                     "Restyles the rendered output, seeded with the template's stock sizes so it is a " +
                     "no-op until a number is changed.\n\n" +
+                    "Classic and MathML equations (`mathRenderer`) use different markup, so each " +
+                    "has its own rules.\n\n" +
                     "`body` is the master size control: `.eq` has no size of its own and inherits it, " +
                     "and `.eq sub`, `.eq small` and `.nary` are percentages that follow it. The `pt` " +
                     "entries do not — variable names, units, matrix cells and input fields are fixed " +

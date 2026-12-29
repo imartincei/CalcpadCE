@@ -585,12 +585,20 @@ namespace Calcpad.Core
             {
                 try
                 {
-                    var varHtml = new HtmlWriter(null, _parser.Phasor).FormatVariable(varName, string.Empty, false);
+                    var isMathMl = Settings.Math.MathRenderer == MathRenderers.MathMl;
+                    OutputWriter writer = isMathMl ?
+                        new MathMlWriter(Settings.Math, _parser.Phasor) :
+                        new HtmlWriter(null, _parser.Phasor);
+                    var format = isMathMl ? OutputWriter.OutputFormat.MathMl : OutputWriter.OutputFormat.Html;
+                    var varHtml = writer.FormatVariable(varName, string.Empty, false);
                     _parser.Parse(startExpr);
-                    var startHtml = _parser.ToHtml();
+                    var startHtml = _parser.Render(format, false);
                     _parser.Parse(endExpr);
-                    var endHtml = _parser.ToHtml();
-                    _sb.Append($"<p{HtmlId}><span class=\"cond\">#for</span> <span class=\"eq\">{varHtml} = {startHtml} : {endHtml}</span></p><div class=\"indent\">");
+                    var endHtml = _parser.Render(format, false);
+                    var header = isMathMl ?
+                        MathMlWriter.Wrap(string.Concat(varHtml, writer.FormatOperator('='), startHtml, writer.FormatOperator(':'), endHtml)) :
+                        $"{varHtml} = {startHtml} : {endHtml}";
+                    _sb.Append($"<p{HtmlId}><span class=\"cond\">#for</span> <span class=\"eq\">{header}</span></p><div class=\"indent\">");
                 }
                 catch (MathParserException ex)
                 {

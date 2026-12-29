@@ -478,58 +478,172 @@
             bottom: 0.6em;
         }
 
-        .eq math {
+        .eq :where(math) {
             font-family: 'DejaVu Math TeX Gyre', 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', math;
             math-style: normal;
             padding-block: 0.1em;
         }
 
-        .eq mfrac > * {
+        .eq :where(mfrac > *, mtable) {
             math-style: normal;
         }
 
-        .eq mi, .eq mn, .eq mtext {
+        .eq :where(mfrac > *) {
+            padding-block: 0.12em;
+        }
+
+        .eq :where(mi, mn, mtext) {
             font-family: 'DejaVu Serif Condensed', 'Century Schoolbook', 'Times New Roman', Times, serif;
         }
 
-        .eq mi.var {
+        .eq .var {
             color: #06d;
+            font-size: 105%;
             font-style: italic;
             text-transform: none;
         }
 
-        .eq mi.fn, .eq mi.bold {
+        .eq :where(mi).fn, .eq :where(mi).bold {
             font-weight: 600;
         }
 
-        .eq mi.unit, .eq mo.unit {
+        .eq :where(mi, mo).unit {
             color: #086;
-            font-size: 85%;
+            font-size: 90%;
         }
 
-        .eq mtext.sub {
+        .eq :where(mtext).sub {
             font-family: 'Segoe UI', 'Gill Sans', 'Gill Sans MT', 'Trebuchet MS', sans-serif;
         }
 
-        .eq mo.m-nary {
+        .eq :where(mo).m-nary {
             color: #C080F0;
+            font-size: 150%;
+            padding-block: 0.05em;
         }
 
-        .eq mo.m-vec {
+        .eq :where(mo).m-int {
+            font-size: 190%;
+        }
+
+        .eq :where(.m-group, .m-open, .m-close, .m-radicand) {
+            position: relative;
+        }
+
+        .eq :where(.m-group, .m-open) {
+            padding-left: 0.45em;
+        }
+
+        .eq :where(.m-group:has(> .m-right), .m-close) {
+            padding-right: 0.45em;
+        }
+
+        .eq :where(mo.m-left, mo.m-right, .m-surd) {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 0.4em;
+            margin: 0;
+            background: currentColor;
+        }
+
+        .eq :where(.m-left) {
+            left: 0.02em;
+        }
+
+        .eq :where(.m-right) {
+            right: 0.02em;
+        }
+
+        .eq :where(.m-paren.m-left) {
+            clip-path: polygon(0.31em 0, 0.239em 8%, 0.156em 20%, 0.092em 35%, 0.07em 50%, 0.092em 65%, 0.156em 80%, 0.239em 92%, 0.31em 100%, calc(0.31em + 1.1px) 100%, calc(0.239em + 1.1px) 92%, calc(0.156em + 1.1px) 80%, calc(0.092em + 1.1px) 65%, calc(0.07em + 1.1px) 50%, calc(0.092em + 1.1px) 35%, calc(0.156em + 1.1px) 20%, calc(0.239em + 1.1px) 8%, calc(0.31em + 1.1px) 0);
+        }
+
+        .eq :where(.m-paren.m-right) {
+            clip-path: polygon(0.09em 0, 0.161em 8%, 0.244em 20%, 0.308em 35%, 0.33em 50%, 0.308em 65%, 0.244em 80%, 0.161em 92%, 0.09em 100%, calc(0.09em - 1.1px) 100%, calc(0.161em - 1.1px) 92%, calc(0.244em - 1.1px) 80%, calc(0.308em - 1.1px) 65%, calc(0.33em - 1.1px) 50%, calc(0.308em - 1.1px) 35%, calc(0.244em - 1.1px) 20%, calc(0.161em - 1.1px) 8%, calc(0.09em - 1.1px) 0);
+        }
+
+        .eq :where(.m-brace.m-left) {
+            clip-path: polygon(0.34em 0, 0.24em 0.04em, 0.18em 0.13em, 0.17em 0.25em, 0.17em calc(50% - 0.2em), 0.15em calc(50% - 0.08em), 0.05em 50%, 0.15em calc(50% + 0.08em), 0.17em calc(50% + 0.2em), 0.17em calc(100% - 0.25em), 0.18em calc(100% - 0.13em), 0.24em calc(100% - 0.04em), 0.34em 100%, 0.34em calc(100% - 1px), calc(0.24em + 0.7px) calc(100% - 0.04em - 0.8px), calc(0.18em + 1px) calc(100% - 0.13em - 0.3px), calc(0.17em + 1.1px) calc(100% - 0.25em), calc(0.17em + 1.1px) calc(50% + 0.2em), calc(0.16em + 1.1px) calc(50% + 0.08em), calc(0.09em + 1.1px) 50%, calc(0.16em + 1.1px) calc(50% - 0.08em), calc(0.17em + 1.1px) calc(50% - 0.2em), calc(0.17em + 1.1px) 0.25em, calc(0.18em + 1px) calc(0.13em + 0.3px), calc(0.24em + 0.7px) calc(0.04em + 0.8px), 0.34em 1px);
+        }
+
+        .eq :where(.m-brace.m-right) {
+            clip-path: polygon(0.06em 0, 0.16em 0.04em, 0.22em 0.13em, 0.23em 0.25em, 0.23em calc(50% - 0.2em), 0.25em calc(50% - 0.08em), 0.35em 50%, 0.25em calc(50% + 0.08em), 0.23em calc(50% + 0.2em), 0.23em calc(100% - 0.25em), 0.22em calc(100% - 0.13em), 0.16em calc(100% - 0.04em), 0.06em 100%, 0.06em calc(100% - 1px), calc(0.16em - 0.7px) calc(100% - 0.04em - 0.8px), calc(0.22em - 1px) calc(100% - 0.13em - 0.3px), calc(0.23em - 1.1px) calc(100% - 0.25em), calc(0.23em - 1.1px) calc(50% + 0.2em), calc(0.24em - 1.1px) calc(50% + 0.08em), calc(0.31em - 1.1px) 50%, calc(0.24em - 1.1px) calc(50% - 0.08em), calc(0.23em - 1.1px) calc(50% - 0.2em), calc(0.23em - 1.1px) 0.25em, calc(0.22em - 1px) calc(0.13em + 0.3px), calc(0.16em - 0.7px) calc(0.04em + 0.8px), 0.06em 1px);
+        }
+
+        .eq :where(mo.m-bracket, mo.m-bar) {
+            font-size: 0;
+            width: 0;
+            margin: 0 1px;
+            border: 0 solid;
+            background: none;
+        }
+
+        .eq :where(mo.m-bracket) {
+            padding-right: 4px;
+            border-width: 1px 0 1px 1px;
+        }
+
+        .eq :where(mo.m-bracket.m-right) {
+            border-width: 1px 1px 1px 0;
+        }
+
+        .eq :where(mo.m-bar) {
+            margin: 0 2px;
+            border-left-width: 1px;
+        }
+
+        .eq :where(.m-divider) {
+            margin: 0 0 0 0.4em;
+            padding-left: 3px;
+            border-left: 1px solid;
+            clip-path: inset(0 calc(100% - 2px) 0 0);
+        }
+
+        .eq :where(msqrt, mroot) {
+            visibility: hidden;
+        }
+
+        .eq :where(msqrt, mroot) > * {
+            visibility: visible;
+        }
+
+        .eq :where(.m-radicand) {
+            padding: 0.1em 0.1em 0;
+            border-top: 1px solid;
+        }
+
+        .eq :where(.m-surd) {
+            top: -1px;
+            left: auto;
+            right: calc(100% - 1px);
+            width: 0.65em;
+            clip-path: polygon(0.05em 62%, 0.19em 55%, 0.385em 88%, calc(0.65em - 1.1px) 0, 0.65em 0, 0.4em 100%, 0.33em 100%, 0.14em 60%, 0.07em calc(62% + 1px));
+        }
+
+        .eq :where(msup > mrow:has(> msqrt, > mroot) + :not(:has(mfrac))) {
+            position: relative;
+            top: 0.65em;
+        }
+
+        .eq :where(mo).m-vec {
             color: #06d;
         }
 
-        .eq mtable.m-cases mtd, .eq mtable.m-block mtd {
+        .eq :where(mtable).m-cases :where(mtd), .eq :where(mtable).m-block :where(mtd) {
             text-align: left;
-            padding: 0.1em 0.3em;
+            padding: 0.2em 0.3em;
         }
 
-        .eq mtable.m-block {
+        .eq :where(mtable).m-block {
             border-left: solid 1pt #80b0e8;
+            background: linear-gradient(to right, rgba(0, 192, 255, 0.06), rgba(0, 192, 255, 0.03));
         }
 
-        .eq mtable.m-matrix mtd {
-            padding: 0.15em 0.5em;
+        .eq :where(mtable).m-matrix :where(mtd) {
+            font-size: 91%;
+            min-width: 10pt;
+            padding: 0.45em 2pt;
         }
 
 
@@ -538,6 +652,29 @@
             display: inline-block;
             position: relative;
             top: 1.2em;
+        }
+
+        .eq :where(math mi.value) {
+            padding: 0 1pt;
+            margin: 0 -1pt;
+        }
+
+        .eq :where(math) mi.value:after {
+            content: none;
+        }
+
+        .eq :where(math) var {
+            padding: 0;
+        }
+
+        .eq :where(math) .value:after {
+            top: -2.4em;
+        }
+
+        .eq :where(math mrow:hover > mtext) > .value:after {
+            content: attr(data-value);
+            display: block;
+            opacity: 1;
         }
 
         .cond {

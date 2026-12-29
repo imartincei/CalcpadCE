@@ -1,0 +1,235 @@
+<div class="calcpad-output">
+ <h1>MathML: slash in units</h1>
+ <p>With the Report Fonts snippet and Georgia Pro installed, the slash in a unit such as kN/m must not touch the letters in MathML.</p>
+ <p>The slash is used where the value of a variable or a result is shown. Units typed in an equation are drawn as fractions.</p>
+ <p>Compare the two sections. Remove the style block to see the default font, where the spacing is fine.</p>
+ <style>
+  /* Base size for body text and equations. Everything in % scales with this. */  body {    font-size: 11pt;  }  .eq, input[type="text"], table.matrix,  .eq small var, .eq small i,  .eq mi, .eq mn, .eq mtext,          /* MathML text */  .eq mo:not([symmetric], .m-nary, .m-vec) {    font-family: "Georgia Pro", "Century Schoolbook", "Times New Roman", Times, serif;  }  .eq var { font-size: 11.5pt; }      /* variable names */  .eq i { font-size: 10pt; }          /* units */  .eq sub { font-size: 85%; }         /* subscripts */  .eq small { font-size: 70%; }       /* n-ary limits */  .eq small var { font-size: 8.5pt; }  .eq small i { font-size: 6pt; }  .matrix .td { font-size: 10pt; }    /* matrix cells */  input[type="text"] { font-size: 10pt; }  .nary {    font-family: "Georgia Pro Light", "Georgia Pro", serif;    font-weight: 300;    font-size: 240%;  }  /* MathML equations. Keep these relative, so scripts stay small. */  .eq .var { font-size: 105%; }                  /* variable names */  .eq mi.unit, .eq mo.unit { font-size: 90%; }   /* units */  .eq msub > :last-child { font-size: math; }    /* subscripts, math = automatic */  .eq munderover > :not(:first-child) { font-size: math; }  /* n-ary limits */  .eq .m-matrix mtd { font-size: 91%; }          /* matrix cells */  .eq .m-nary { font-size: 150%; }               /* n-ary symbol */  .eq .m-int { font-size: 190%; }                /* integral symbol */
+ </style>
+ <h3>Classic</h3>
+ <p>
+  <span class="eq">
+   <var>w</var>
+   =
+   <var>q</var>
+   · 2 = 3
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+   · 2 = 6
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>F</var>
+   =
+   <var>q</var>
+   ·
+   <var>L</var>
+   = 3
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+   · 2
+   <i>m</i>
+   = 6
+   <i>kN</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>r</var>
+   =
+   <var>p</var>
+   · 2 = 5
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+   <sup class="unit">2</sup>
+   · 2 = 10
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>t</var>
+   =
+   <span class="dvc">
+    <var>E</var>
+    <sub>s</sub>
+    <span class="dvl">
+    </span>
+    2
+   </span>
+   =
+   <span class="dvc">
+    200
+    <i>kN</i>
+    <i class="unit">∕</i>
+    <i>mm</i>
+    <sup class="unit">2</sup>
+    <span class="dvl">
+    </span>
+    2
+   </span>
+   = 100
+   <i>kN</i>
+   <i class="unit">∕</i>
+   <i>mm</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <h3>MathML</h3>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">w</mi>
+    <mo>=</mo>
+    <mi class="var" mathvariant="normal">q</mi>
+    <mo>·</mo>
+    <mn>2</mn>
+    <mo>=</mo>
+    <mn>3</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <mi class="unit" mathvariant="normal">m</mi>
+    <mo>·</mo>
+    <mn>2</mn>
+    <mo>=</mo>
+    <mn>6</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <mi class="unit" mathvariant="normal">m</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">F</mi>
+    <mo>=</mo>
+    <mi class="var" mathvariant="normal">q</mi>
+    <mo>·</mo>
+    <mi class="var" mathvariant="normal">L</mi>
+    <mo>=</mo>
+    <mn>3</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <mi class="unit" mathvariant="normal">m</mi>
+    <mo>·</mo>
+    <mn>2</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">m</mi>
+    <mo>=</mo>
+    <mn>6</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">r</mi>
+    <mo>=</mo>
+    <mi class="var" mathvariant="normal">p</mi>
+    <mo>·</mo>
+    <mn>2</mn>
+    <mo>=</mo>
+    <mn>5</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">m</mi>
+     </mrow>
+     <mn>2</mn>
+    </msup>
+    <mo>·</mo>
+    <mn>2</mn>
+    <mo>=</mo>
+    <mn>10</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">m</mi>
+     </mrow>
+     <mn>2</mn>
+    </msup>
+   </math>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <math>
+    <mi class="var" mathvariant="normal">t</mi>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <msub>
+       <mrow>
+        <mi class="var" mathvariant="normal">E</mi>
+       </mrow>
+       <mrow>
+        <mtext class="sub">s</mtext>
+       </mrow>
+      </msub>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac linethickness="1px">
+     <mrow>
+      <mn>200</mn>
+      <mspace width="0.17em">
+      </mspace>
+      <mi class="unit" mathvariant="normal">kN</mi>
+      <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+      <msup>
+       <mrow>
+        <mi class="unit" mathvariant="normal">mm</mi>
+       </mrow>
+       <mn>2</mn>
+      </msup>
+     </mrow>
+     <mrow>
+      <mn>2</mn>
+     </mrow>
+    </mfrac>
+    <mo>=</mo>
+    <mn>100</mn>
+    <mspace width="0.17em">
+    </mspace>
+    <mi class="unit" mathvariant="normal">kN</mi>
+    <mo class="unit" lspace="0.05em" rspace="0.05em">/</mo>
+    <msup>
+     <mrow>
+      <mi class="unit" mathvariant="normal">mm</mi>
+     </mrow>
+     <mn>2</mn>
+    </msup>
+   </math>
+  </span>
+ </p>
+</div>

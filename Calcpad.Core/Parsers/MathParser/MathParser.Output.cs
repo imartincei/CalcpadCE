@@ -37,6 +37,7 @@ namespace Calcpad.Core
                     _ => new TextWriter(_parser._settings, _parser.Phasor)
                 };
                 _stringBuilder.Clear();
+                var splitAt = -1;
                 var delimiter = writer.FormatOperator(';');
                 var assignment = writer.FormatOperator('=');
                 var globalAssignment = writer.FormatOperator('←');
@@ -97,10 +98,7 @@ namespace Calcpad.Core
                                                 _stringBuilder.Append($"<br/><span class=\"indent\">");
                                             }
                                             else if (_parser.Split && wrap && format == OutputWriter.OutputFormat.MathMl)
-                                            {
-                                                isSplit = true;
-                                                _stringBuilder.Append("</math><br/><span class=\"indent\"><math>");
-                                            }
+                                                splitAt = _stringBuilder.Length;
                                         }
                                         _stringBuilder.Append(subst);
                                     }
@@ -118,7 +116,10 @@ namespace Calcpad.Core
                             Matrix matrix => RenderMatrix(matrix, writer),
                             _ => null
                         };
-                        if (hasOperators && res != subst || string.IsNullOrEmpty(subst))
+                        var isRepeated = format == OutputWriter.OutputFormat.MathMl ?
+                            MathMlWriter.LooksSame(res, subst) :
+                            res == subst;
+                        if (hasOperators && !isRepeated || string.IsNullOrEmpty(subst))
                         {
                             if (_stringBuilder.Length > 0)
                                 _stringBuilder.Append(assignment);
@@ -126,15 +127,16 @@ namespace Calcpad.Core
                             _stringBuilder.Append(res);
                         }
                         if (isSplit)
-                            _stringBuilder.Append(format == OutputWriter.OutputFormat.MathMl ?
-                                "</math></span><math>" :
-                                "</span>");
+                            _stringBuilder.Append("</span>");
                     }
                 }
-                if (wrap && format == OutputWriter.OutputFormat.MathMl)
-                    return MathMlWriter.Wrap(_stringBuilder.ToString());
+                var output = _stringBuilder.ToString();
+                if (!wrap || format != OutputWriter.OutputFormat.MathMl)
+                    return output;
 
-                return _stringBuilder.ToString();
+                return splitAt < 0 ?
+                    MathMlWriter.Wrap(output) :
+                    $"{MathMlWriter.Wrap(output[..splitAt])}<br/><span class=\"indent\">{MathMlWriter.Wrap(output[splitAt..])}</span>";
             }
 
             private static readonly sbyte PlusOrder = Calculator.OperatorOrder[Calculator.OperatorIndex['+']];
@@ -414,7 +416,7 @@ namespace Calcpad.Core
                                 var isDivision = content == "/" || content == "÷";
                                 if (b.Order > t.Order ||
                                     b.Order == t.Order && (content == "-" || isDivision) ||
-                                    b.Order == 2 && sb.ContainsAny('·', '∕') && isDivision ||
+                                    b.Order == 2 && (sb.ContainsAny('·', '∕') || sb.Contains(MathMlWriter.UnitDivision)) && isDivision ||
                                     IsNegative(b) && !IsAssignment(content))
                                     sb = AddBrackets(sb, b.Level, b.MinOffset, b.MaxOffset, '(', ')');
                             }
@@ -511,11 +513,13 @@ namespace Calcpad.Core
                 {
                     if (writer is MathMlWriter)
                     {
+                        // Only a lone, optionally negated number, as in classic
                         ReadOnlySpan<char> span = s;
-                        int i2 = span.IndexOf("</");
-                        int i1 = i2 > 0 ? span[..i2].LastIndexOf('>') + 1 : 0;
-                        if (i1 > 0 && double.TryParse(span[i1..i2], out var d))
-                            return string.Concat(span[..i1], d.ToString(), span[i2..]);
+                        var i1 = span.IndexOf("<mn>");
+                        if (i1 >= 0 && span.EndsWith("</mn>") &&
+                            (i1 == 0 || span[..i1].SequenceEqual(writer.FormatOperator(NegateChar))) &&
+                            double.TryParse(span[(i1 + 4)..^5], out var d))
+                            return string.Concat(span[..(i1 + 4)], d.ToString(), "</mn>");
                     }
                     else if (writer is XmlWriter)
                     {
@@ -909,7 +913,14 @@ namespace Calcpad.Core
                 {
                     var c = s[i];
                     if (c == '<')
+                    {
+                        // A root is a boundary, like √ in classic
+                        var tag = s.AsSpan(i);
+                        if (tag.StartsWith("<msqrt") || tag.StartsWith("<mroot"))
+                            break;
+
                         isTag = true;
+                    }
                     else if (c == '>')
                         isTag = false;
                     else if (isTag)

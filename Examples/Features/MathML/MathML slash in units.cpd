@@ -1,0 +1,57 @@
+"MathML: slash in units
+'With the Report Fonts snippet and Georgia Pro installed, the slash in a unit such as kN/m must not touch the letters in MathML.
+'The slash is used where the value of a variable or a result is shown. Units typed in an equation are drawn as fractions.
+'Compare the two sections. Remove the style block to see the default font, where the spacing is fine.
+#val
+'<style>
+'  /* Base size for body text and equations. Everything in % scales with this. */
+'  body {
+'    font-size: 11pt;
+'  }
+'  .eq, input[type="text"], table.matrix,
+'  .eq small var, .eq small i,
+'  .eq mi, .eq mn, .eq mtext,          /* MathML text */
+'  .eq mo:not([symmetric], .m-nary, .m-vec) {
+'    font-family: "Georgia Pro", "Century Schoolbook", "Times New Roman", Times, serif;
+'  }
+'  .eq var { font-size: 11.5pt; }      /* variable names */
+'  .eq i { font-size: 10pt; }          /* units */
+'  .eq sub { font-size: 85%; }         /* subscripts */
+'  .eq small { font-size: 70%; }       /* n-ary limits */
+'  .eq small var { font-size: 8.5pt; }
+'  .eq small i { font-size: 6pt; }
+'  .matrix .td { font-size: 10pt; }    /* matrix cells */
+'  input[type="text"] { font-size: 10pt; }
+'  .nary {
+'    font-family: "Georgia Pro Light", "Georgia Pro", serif;
+'    font-weight: 300;
+'    font-size: 240%;
+'  }
+'  /* MathML equations. Keep these relative, so scripts stay small. */
+'  .eq .var { font-size: 105%; }                  /* variable names */
+'  .eq mi.unit, .eq mo.unit { font-size: 90%; }   /* units */
+'  .eq msub > :last-child { font-size: math; }    /* subscripts, math = automatic */
+'  .eq munderover > :not(:first-child) { font-size: math; }  /* n-ary limits */
+'  .eq .m-matrix mtd { font-size: 91%; }          /* matrix cells */
+'  .eq .m-nary { font-size: 150%; }               /* n-ary symbol */
+'  .eq .m-int { font-size: 190%; }                /* integral symbol */
+'</style>
+#end val
+#hide
+q = 3kN/m
+L = 2m
+p = 5kN/m^2
+E_s = 200kN/mm^2
+#show
+'<h3>Classic</h3>
+#settings {"mathRenderer": "html"}
+w = q*2
+F = q*L
+r = p*2
+t = E_s/2
+'<h3>MathML</h3>
+#settings {"mathRenderer": "mathml"}
+w = q*2
+F = q*L
+r = p*2
+t = E_s/2

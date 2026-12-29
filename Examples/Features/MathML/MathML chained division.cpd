@@ -1,0 +1,22 @@
+"MathML: chained division
+'The space around the fraction lines must be close to classic. In MathML the lines have almost the same length, which is expected.
+#hide
+a = 3
+b = 4
+c = 5
+d = 2
+#show
+'<h3>Classic</h3>
+#settings {"mathRenderer": "html"}
+B_1 = a/b
+B_2 = (a/b)/c
+B_3 = (a/b)/(c/d)
+B_4 = a/(b/c)
+B_7 = a/b/c/d
+'<h3>MathML</h3>
+#settings {"mathRenderer": "mathml"}
+B_1 = a/b
+B_2 = (a/b)/c
+B_3 = (a/b)/(c/d)
+B_4 = a/(b/c)
+B_7 = a/b/c/d
