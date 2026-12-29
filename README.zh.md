@@ -117,7 +117,7 @@ npm run dev
 
 要生成当前平台的安装包，在同一目录运行 `./build-desktop.sh`（Windows 用 `.\build-desktop.ps1`）。
 
-命令行解释器可独立构建：在仓库根目录运行 `dotnet build Calcpad.Cli`。它主要作为开发工具，用来渲染文档中的示例，不随正式版发布。
+命令行工具可独立构建：在仓库根目录运行 `dotnet build Calcpad.Web/frontend/calcpad-cli`。它随桌面应用和 VS Code 扩展一起发布，也用来渲染文档中的示例。
 
 ### VS Code 任务
 

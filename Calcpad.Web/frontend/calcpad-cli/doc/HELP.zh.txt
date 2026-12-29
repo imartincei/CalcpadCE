@@ -210,3 +210,6 @@ To:  °  ′ (single prime)  ″ (double prime/second)
     附加参数:
         -s             - 静默模式（不打开输出文件），例如:
         cli input.cpd output.html -s
+        -b             - 仅输出报告正文 (html)，不含页面样式；
+
+    input.cpd 也可以是已编译的 .cpdz 工作表。

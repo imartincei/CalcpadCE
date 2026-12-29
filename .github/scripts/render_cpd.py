@@ -20,12 +20,13 @@ def find_cli(repo_root: Path) -> Path:
     rid = "win-x64" if is_win else "linux-x64"
     tfm = "net10.0"
 
+    cli_bin = repo_root / "Calcpad.Web" / "frontend" / "calcpad-cli" / "bin"
     candidates = [
         repo_root / "cli-build" / exe_name,
-        repo_root / "Calcpad.Cli" / "bin" / "Release" / tfm / rid / "publish" / exe_name,
-        repo_root / "Calcpad.Cli" / "bin" / "Debug" / tfm / rid / "publish" / exe_name,
-        repo_root / "Calcpad.Cli" / "bin" / "Debug" / tfm / exe_name,
-        repo_root / "Calcpad.Cli" / "bin" / "Release" / tfm / exe_name,
+        cli_bin / "Release" / tfm / rid / "publish" / exe_name,
+        cli_bin / "Debug" / tfm / rid / "publish" / exe_name,
+        cli_bin / "Debug" / tfm / exe_name,
+        cli_bin / "Release" / tfm / exe_name,
     ]
 
     for candidate in candidates:
@@ -38,7 +39,7 @@ def find_cli(repo_root: Path) -> Path:
         "Calcpad CLI executable not found.\n"
         f"Searched:\n  {searched}\n"
         "Build or publish it first, for example:\n"
-        "  dotnet build Calcpad.Cli/"
+        "  dotnet build Calcpad.Web/frontend/calcpad-cli"
     )
 
 

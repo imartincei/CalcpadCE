@@ -324,18 +324,18 @@ def _stub_path(cpd_path: Path) -> Path:
     return cpd_path.with_suffix(".html.stub")
 
 
-def _runtime_settings_path(cli_path: Path) -> Path:
+def _runtime_settings_path() -> Path:
     if os.name == "nt":
-        return cli_path.parent / "Settings.xml"
+        return Path(os.environ["APPDATA"]) / "CalcpadCE" / "Cli" / "Settings.xml"
 
     return Path.home() / "Documents" / ".config" / "calcpad" / "Settings.xml"
 
 
-def _prepare_runtime_settings(cli_path: Path) -> tuple[Path, bytes | None]:
+def _prepare_runtime_settings() -> tuple[Path, bytes | None]:
     if not COMPARISON_SETTINGS.is_file():
         raise FileNotFoundError(f"Comparison settings file not found: {COMPARISON_SETTINGS}")
 
-    runtime_settings = _runtime_settings_path(cli_path)
+    runtime_settings = _runtime_settings_path()
     try:
         original = runtime_settings.read_bytes() if runtime_settings.exists() else None
         runtime_settings.parent.mkdir(parents=True, exist_ok=True)
@@ -518,7 +518,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cli_path = find_cli(REPO_ROOT)
         cpd_paths = _discover()
-        runtime_settings, original_settings = _prepare_runtime_settings(cli_path)
+        runtime_settings, original_settings = _prepare_runtime_settings()
         try:
             rendered_by_cpd = render_many(cli_path, cpd_paths, extra_env=STUB_RENDER_ENV)
         finally:

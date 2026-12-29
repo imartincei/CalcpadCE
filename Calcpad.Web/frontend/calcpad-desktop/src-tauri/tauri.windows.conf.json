@@ -18,6 +18,7 @@
       "binaries/THIRD-PARTY-NOTICES.txt": "./",
       "binaries/LICENSE.txt": "./",
       "binaries/Calcpad.Server.exe": "./",
+      "binaries/Cli.exe": "./",
       "binaries/template.html": "./",
       "binaries/Fonts/*": "./Fonts/",
       "binaries/bg/*": "./bg/",

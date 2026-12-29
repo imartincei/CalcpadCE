@@ -18,14 +18,14 @@ namespace Calcpad
             ms.CopyTo(ds);
         }
 
-        internal static SpanLineEnumerator Decompress(Stream fs)
+        internal static string Decompress(Stream fs)
         {
             using var ms = new MemoryStream();
             using (var ds = new DeflateStream(fs, CompressionMode.Decompress))
                 ds.CopyTo(ms);
             ms.Position = 0;
             using var sr = new StreamReader(ms);
-            return sr.ReadToEnd().AsSpan().EnumerateLines();
+            return sr.ReadToEnd();
         }
     }
 }

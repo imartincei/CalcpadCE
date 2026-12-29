@@ -365,9 +365,9 @@ any crate that only one platform reaches. That takes 553 lock entries down to
 and the four font trees. Nothing else in this tooling would find them, and they
 are all redistributed.
 
-`Calcpad.Tests` and `Calcpad.Cli` are deliberately excluded, as neither is shipped
-in a release. The CLI is still built, but only to render the documentation's
-`.cpd` examples, so nothing it resolves is ever redistributed.
+`Calcpad.Tests` is deliberately excluded, as it is not shipped in a release.
+The CLI is shipped, but its only reference is `Calcpad.Server`, so the server's
+closure already covers everything it redistributes.
 
 **Runtime packs are different, and depend on how the component is published.**
 `build-desktop.sh` calls `sync-bundled-server.mjs` without

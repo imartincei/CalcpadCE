@@ -97,7 +97,7 @@ namespace Calcpad.Cli {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Invalid input file extension. Must be &apos;cpd&apos; or &apos;txt&apos;..
+        ///   Looks up a localized string similar to Invalid input file extension. Must be &apos;cpd&apos;, &apos;cpdz&apos;, or &apos;txt&apos;..
         /// </summary>
         internal static string InvalidInputFileExtensionMustBeCpdOrTxt {
             get {
@@ -120,15 +120,6 @@ namespace Calcpad.Cli {
         internal static string Loading_The_Settings_File {
             get {
                 return ResourceManager.GetString("Loading_The_Settings_File", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to PDF export is not currently available in the CLI. It is planned for a future release. In the meantime, use the CalcpadCE desktop app to export PDF, or run the standalone CalcpadCE server if you need PDF export as a background task.
-        /// </summary>
-        internal static string PdfExportNotAvailable {
-            get {
-                return ResourceManager.GetString("PdfExportNotAvailable", resourceCulture);
             }
         }
 

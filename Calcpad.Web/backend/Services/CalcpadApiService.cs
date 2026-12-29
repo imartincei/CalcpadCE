@@ -256,6 +256,14 @@ namespace Calcpad.Server.Services
             }
         }
 
+        /// <summary>The server's configuration for callers that use its services without hosting it.</summary>
+        public static IConfiguration LoadConfiguration() =>
+            new ConfigurationBuilder()
+                .SetBasePath(ResolveContentRoot())
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddEnvironmentVariables()
+                .Build();
+
         // appsettings*.json load from the content root, eagerly inside CreateBuilder, so
         // pointing it at an empty directory is the only way to skip them.
         private static string ResolveContentRoot()

@@ -38,7 +38,7 @@ jobs:
 
       - name: Publish Calcpad CLI
         run: |
-          dotnet publish Calcpad.Cli/Calcpad.Cli.csproj \
+          dotnet publish Calcpad.Web/frontend/calcpad-cli/Calcpad.Cli.csproj \
             -c Release -r linux-x64 --self-contained \
             -o cli-build
 

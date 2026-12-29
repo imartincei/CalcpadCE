@@ -69,7 +69,7 @@ nav:
     - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
   - New Features (beta):
-    - New Beta Feature Placeholder: new-beta-feature-placeholder.md
+    - Command Line: new-command-line.md
   - Quick Reference:
     - quick-reference.md
 

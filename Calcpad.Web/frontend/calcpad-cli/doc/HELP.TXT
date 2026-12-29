@@ -211,3 +211,6 @@ To:  °  ′ (single prime)  ″ (double prime/second)
     Additional arguments:
         -s             - silent mode (do not open the output file), e.g.:
         cli input.cpd output.html -s
+        -b             - write only the report body (html), without page styles;
+
+    input.cpd can also be a compiled .cpdz worksheet.
