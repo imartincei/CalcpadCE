@@ -1,6 +1,6 @@
 # PyCalcpad API Surface Reference
 
-Everything below is the actual surface of `Calcpad.Api/PyCalcpad`. The namespace is `PyCalcpad`, and its settings classes deliberately shadow the `Calcpad.Core` ones — the wrapper's job is to expose plain, serializable settings and convert them at the boundary.
+Everything below is the actual surface of `Calcpad.Web/frontend/pycalcpad`. The namespace is `PyCalcpad`, and its settings classes deliberately shadow the `Calcpad.Core` ones — the wrapper's job is to expose plain, serializable settings and convert them at the boundary.
 
 ## Calculator Class
 
@@ -21,19 +21,19 @@ public class Calculator
 
 ## Parser Class
 
-Document-level parsing and file conversion. Wraps `Calcpad.Core.ExpressionParser` plus `MacroParser` for `#include`/macro expansion.
+Document-level parsing and file conversion. `Parse` wraps `Calcpad.Core.ExpressionParser` alone, without macros or `#include`. `Convert` runs the full Calcpad.Server export.
 
 ```csharp
 public class Parser
 {
-    public Settings Settings;                          // public field, not a property
+    public Settings Settings = new();                          // public field, not a property
 
     public string Parse(string code);                  // returns HtmlResult
     public bool Convert(string inputFileName, string outputFileName);
 }
 ```
 
-`Convert` chooses its output by extension. `outputFileName` may be a full path, empty (defaults to `.html` beside the input), or just `"html"` / `"htm"` / `"docx"` / `"pdf"` to mean "same name, this extension". Anything else returns `false`. It sets the process's current directory to the input file's folder so relative `#include` and `#read` paths resolve. A line that macro expansion rejects (a failed call or `#include`) shows as an error in the report, and the rest still runs.
+`Convert` chooses its output by extension. `outputFileName` may be a path, empty (defaults to `.html` beside the input), or just `"html"` / `"htm"` / `"docx"` / `"pdf"` to mean "same name, this extension". Anything else returns `false`. Relative paths start from the current directory. The export switches it to the input file's folder while it runs, then restores it. The output is a report, so `#pre` is hidden and `#post` is shown. PDF needs a Chromium-based browser.
 
 ## Settings Classes
 
@@ -42,7 +42,6 @@ public class Settings
 {
     public MathSettings Math { get; set; } = new();
     public PlotSettings Plot { get; set; } = new();
-    public string Units { get; set; } = "m";           // "m" | "i" | "u"
 }
 
 public class MathSettings
@@ -80,13 +79,16 @@ public class PlotSettings
 
 `Shadows` is not a plain auto-property: its getter returns false for the `Gray` scale even when set true, and true for `None` regardless. Read it back rather than assuming what you wrote.
 
-## Internal Types
+## Shared Export Code
 
-Not part of the public API — they exist to serve `Parser.Convert`:
+`Parser.Convert` and the CLI both call these in `Calcpad.Web/backend/Services`:
 
-- **`Converter`** (`internal`) — renders `HtmlResult` into a file: `ToHtml`, `ToOpenXml` (via `Calcpad.OpenXml.OpenXmlWriter`), `ToPdf`. It applies the HTML worksheet template from `doc/`.
-- **`Reader`** (`internal static`) — `Read`, `Include`, `CodeToHtml`. File loading and the highlighted-source fallback listing.
-- **`Program`** — the console entry point; `Program.AppPath` is what `Converter` resolves its template and assets against.
+- **`DocumentExport.ExportFileAsync`** — reads the worksheet, renders it, and writes HTML, Word, or PDF.
+- **`CalcpadApiService.ConfigureInProcess`** — sends logs to the user's data folder, keeps them off stdout, and sets `AppContext.BaseDirectory`, which Python.NET leaves empty.
+
+## Python Wrapper
+
+`python/PyCalcpadWrapper.py` mirrors the C# classes. It must load CoreCLR with `PyCalcpad.runtimeconfig.json`, since the default runtime has no ASP.NET Core framework. The project builds for the current platform, so the native SkiaSharp library lands beside the DLL, where Python.NET can find it.
 
 ## Usage Examples
 
@@ -107,8 +109,7 @@ var parser = new Parser
 {
     Settings = new Settings
     {
-        Math = new MathSettings { Decimals = 4, Degrees = (int)MathSettings.TrigUnits.Rad },
-        Units = "m"
+        Math = new MathSettings { Decimals = 4, Degrees = (int)MathSettings.TrigUnits.Rad }
     }
 };
 
@@ -128,7 +129,7 @@ parser.Convert("calcs/beam.cpd", "out/report.docx"); // explicit path
 
 There is no `CalculationException`. Calculation errors are **rendered into the output**, not thrown: `ExpressionParser` writes them into `HtmlResult` as `<span class="err">` spans, and `MathParser` errors surface in the result string. To detect failure, inspect the returned HTML — the same convention the web backend and every editor use.
 
-`Parser.Convert` returns `false` only for an unrecognized output extension. Missing files and IO errors propagate as ordinary .NET exceptions.
+`Parser.Convert` returns `false` only for an unrecognized output extension. Missing files, browser, and IO errors propagate as ordinary .NET exceptions.
 
 ## Integration with Core
 
@@ -150,6 +151,6 @@ internal static Calcpad.Core.MathSettings ConvertMathSettings(MathSettings setti
     };
 ```
 
-When you add a setting, it must be added in three places: the PyCalcpad class, the `Convert*Settings` mapper, and the `Calcpad.Core` counterpart. A field added to only the first is silently ignored.
+When you add a setting, it must be added in four places: the PyCalcpad class, the `Convert*Settings` mapper, the `Calcpad.Core` counterpart, and `PyCalcpadWrapper.py`. A field added to only the first is silently ignored.
 
-`Parser.Convert` shows the full document pipeline the wrapper exposes: `Reader.Read` → `MacroParser.Parse` (includes + macros, carrying `PathRoots`) → `ExpressionParser.Parse` → `Converter`.
+`Parser.Convert` runs `WorksheetReader.Read` → `CalcpadService.Convert` (macros, includes, and expressions) → the HTML, Word, or PDF writer, all inside `DocumentExport.ExportFileAsync`.

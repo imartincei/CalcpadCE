@@ -10,6 +10,7 @@ using System.Threading;
 using System.Xml.Serialization;
 using Calcpad.Core;
 using Calcpad.Server;
+using Calcpad.Server.Services;
 
 namespace Calcpad.Cli
 {
@@ -97,11 +98,7 @@ namespace Calcpad.Cli
 
         static void Run(string[] args)
         {
-            // Read once, on the logger's first use. The install directory may be read-only.
-            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CALCPAD_LOG_DIR")))
-                Environment.SetEnvironmentVariable("CALCPAD_LOG_DIR", Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "CalcpadCE", "logs"));
-            FileLogger.EchoToConsole = false;
+            CalcpadApiService.ConfigureInProcess();
 
             Thread.CurrentThread.CurrentUICulture = new CultureInfo(_currentCultureName);
             try
@@ -324,7 +321,8 @@ namespace Calcpad.Cli
             try
             {
                 var command = ExportCommand.Parse(args);
-                Exporter.ExportAsync(command, settings).GetAwaiter().GetResult();
+                DocumentExport.ExportFileAsync(command.Input, command.Output, settings, command.IsBodyOnly)
+                    .GetAwaiter().GetResult();
                 if (!isSilent && !command.IsBodyOnly)
                     Process.Start(new ProcessStartInfo(command.Output) { UseShellExecute = true });
             }

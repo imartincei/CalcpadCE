@@ -256,6 +256,23 @@ namespace Calcpad.Server.Services
             }
         }
 
+        /// <summary>
+        /// Prepares logging and paths for a host that runs the services in its own process.
+        /// Call it before anything logs: the log folder is read only once.
+        /// </summary>
+        public static void ConfigureInProcess()
+        {
+            // The install directory may be read-only.
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CALCPAD_LOG_DIR")))
+                Environment.SetEnvironmentVariable("CALCPAD_LOG_DIR", Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "CalcpadCE", "logs"));
+            // Python.NET leaves this empty.
+            if (string.IsNullOrEmpty(AppContext.BaseDirectory))
+                AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY",
+                    Path.GetDirectoryName(typeof(CalcpadApiService).Assembly.Location) + Path.DirectorySeparatorChar);
+            FileLogger.EchoToConsole = false;
+        }
+
         /// <summary>The server's configuration for callers that use its services without hosting it.</summary>
         public static IConfiguration LoadConfiguration() =>
             new ConfigurationBuilder()

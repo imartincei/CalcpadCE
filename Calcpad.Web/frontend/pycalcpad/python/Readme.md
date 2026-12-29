@@ -1,29 +1,53 @@
 # How to use CalcpadCE with Python
 
-Since version VM 7.1.0 you can access the CalcpadCE math engine from Python via the new PyCalcpad.dll API library. It is wrapped on its turn by PyCalcpadWrapper.py that allows you to call all methods entirely in Python language. Because CalcpadCE is a .NET application, the wrapper relies on the third party library [Python.NET](https://pythonnet.github.io/) that provides the connection between Python and .NET based languages.
+You can access the CalcpadCE math engine from Python through the PyCalcpad.dll library.
+PyCalcpadWrapper.py wraps it, so you can call all methods in Python.
+CalcpadCE is a .NET application, so the wrapper uses the third-party library [Python.NET](https://pythonnet.github.io/) to connect the two.
 
 ## Prerequisites
-In order to use CalcpadCE with Python, you need to install the following prerequisites:
-1. Python for Linux: https://www.python.org/downloads/
-2. Python.NET by typing the following command in the Command Editor: ```pip install pythonnet``` 
-3. Install the latest CalcpadCE: https://github.com/imartincei/CalcpadCE/releases
+1. Python: https://www.python.org/downloads/
+2. The .NET 10 SDK, which includes the ASP.NET Core runtime that PyCalcpad needs: https://dotnet.microsoft.com/download
+3. Python.NET: `pip install pythonnet`. The Eval and Run samples also need `pip install termcolor`.
+4. For PDF export, a Chromium-based browser, such as Chrome, Edge, or Chromium.
+
+## Building
+PyCalcpad is not included in the CalcpadCE installers.
+Build it from the root of the repository:
+
+```shell
+dotnet build Calcpad.Web/frontend/pycalcpad -c Release
+```
+
+The wrapper looks for PyCalcpad.dll in its own folder, and then in the build output.
+To keep the library elsewhere, copy the whole build output folder there and set the `PYCALCPAD_DIR` environment variable to its path.
+
+## Samples
+| Script | Shows |
+| ------ | ----- |
+| PyCalcpadEval.py | A calculator that prints only the results |
+| PyCalcpadRun.py | A calculator that prints the complete equations |
+| PyCalcpadParse.py | Rendering CalcpadCE code to HTML |
+| PyCalcpadConvert.py | Converting a CalcpadCE file to HTML, Word, or PDF. Takes an optional file path |
 
 ## Classes and methods
 The available classes and methods you can use in PyCalcpad.dll and PyCalcpadWrapper.py are as follows:
 
 ```class Calculator:```  
 &emsp;&emsp;```Calculator(mathSettings : MathSettings)``` - creates a new Calculator object with predefined math settings.  
-&emsp;&emsp;```SetVariable(name : str, value  : float)``` - sets the value of a variable with the specified name.  
+&emsp;&emsp;```SetVariable(name : str, value  : float)``` - sets the value of a variable with the specified name.   
 &emsp;&emsp;```Run(code : str)``` - calculates a single expression, specified in the 'code' string and returns the complete output containing the original expression, substituted variables and the result.  
 &emsp;&emsp;```Eval(code : str)```- the same as above, but returns only the final result. It is also automatically saved to a variable named 'ans', which can be used in further calculations.  
 
 ```class Parser:```  
 &emsp;&emsp;```Parser()``` - creates a new Parser object with the default settings.  
-&emsp;&emsp;```Parse(code : str)``` - parses and calculates an entire CalcpadCE worksheet, contained in the 'code' string.  
+&emsp;&emsp;```Parse(code : str)``` - parses and calculates an entire CalcpadCE worksheet, contained in the 'code' string, and returns the report body as HTML, without the page styles. It does not expand macros and '#include'.  
 &emsp;&emsp;```Convert(inputFileName : str, outputFileName : str)``` - parses and calculates a CalcpadCE worksheet, contained in file with path 'inputFileName' and saves the result to 'outputFileName'.  
 &emsp;&emsp;Notes:  
-&emsp;&emsp;&emsp;&emsp;1.'outputFileName' must be a file path/name with one of the following extensions: 'html', 'pdf' or 'docx'. The program will use the appropriate file format.  
-&emsp;&emsp;&emsp;&emsp;2.Alternatively, you can specify only the output format by writing either 'html', 'pdf' or 'docx', without file name. Then, the program will use the input file name by replacing the extension, accordingly.  
+&emsp;&emsp;&emsp;&emsp;1.'outputFileName' must be a file path/name with one of the following extensions: 'html', 'pdf', or 'docx'. The program will use the appropriate file format.  
+&emsp;&emsp;&emsp;&emsp;2.Alternatively, you can specify only the output format by writing either 'html', 'pdf', or 'docx', without file name. Then, the program will use the input file name by replacing the extension, accordingly.  
+&emsp;&emsp;&emsp;&emsp;3.Relative paths start from the current folder.  
+&emsp;&emsp;&emsp;&emsp;4.The output is a report: `#pre` content is hidden and `#post` content is shown. `#write` and `#append` write their files.  
+&emsp;&emsp;&emsp;&emsp;5.Returns 'False' if the output format is not supported. Other failures raise an exception. Errors inside the calculation appear in the report instead.  
 &emsp;&emsp;```Settings :  Settings``` - Assigns a settings object of class 'Settings' as described below.  
 
 ```class Settings:```  
@@ -45,6 +69,9 @@ The available classes and methods you can use in PyCalcpad.dll and PyCalcpadWrap
 ```class PlotSettings:```  
 &emsp;&emsp;```PlotSettings()``` - creates a new 'PlotSettings' object. Default values are assigned to all fields as specified further.  
 &emsp;&emsp;```IsAdaptive : bool``` = True - enables adaptive plotting. It means that the nodes where the function is calculated are not spaced equally but in dependence of the curvature.  
+&emsp;&emsp;```ScreenScaleFactor : float``` = 2.0 - sets the resolution of raster plots.  
+&emsp;&emsp;```ImagePath : str``` = '' - the folder where plot images are saved. If empty, they are embedded in the output.  
+&emsp;&emsp;```ImageUri : str``` = '' - the address of that folder, used in the image links.  
 &emsp;&emsp;```VectorGraphics : bool``` = False - specifies whether the plots are generated as vector (SVG) images - 'True', or raster (PNG) - 'False'.  
 &emsp;&emsp;```ColorScale : ColorScales``` = ColorScales.Rainbow - sets the current color scale of surface ($map) plots to one of the predefined scales (0-6).  
 &emsp;&emsp;```SmoothScale : bool``` = False - if 'True', the scale colors fuse as a smooth gradient, otherwise - uniformly colored isobands are displayed.  

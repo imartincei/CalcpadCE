@@ -10,6 +10,68 @@ namespace Calcpad.Server.Services
     public static class DocumentExport
     {
         private static readonly FileExtensionContentTypeProvider _contentTypes = new();
+        private static readonly string[] _extensions = [".html", ".htm", ".docx", ".pdf"];
+
+        /// <summary>Whether <see cref="ExportFileAsync"/> can write to the path, by its extension.</summary>
+        public static bool IsSupported(string path) =>
+            _extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Renders a worksheet to a file, in this process. Both paths must be absolute.</summary>
+        /// <param name="bodyOnly">Write only the report body, for HTML output.</param>
+        public static async Task ExportFileAsync(string input, string output, Settings settings, bool bodyOnly = false)
+        {
+            var source = Path.GetExtension(input).Equals(".cpdz", StringComparison.OrdinalIgnoreCase)
+                ? CpdzCodec.Decode(await File.ReadAllBytesAsync(input)).Text
+                : await File.ReadAllTextAsync(input);
+            var directory = Path.GetDirectoryName(input)!;
+            var previousDirectory = Directory.GetCurrentDirectory();
+            Directory.SetCurrentDirectory(directory);
+            try
+            {
+                await RenderFileAsync(source, input, output, directory, settings, bodyOnly);
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(previousDirectory);
+            }
+        }
+
+        private static async Task RenderFileAsync(
+            string source, string input, string output, string directory, Settings settings, bool bodyOnly)
+        {
+            var content = WorksheetReader.Read(source);
+            var format = Path.GetExtension(output).ToLowerInvariant();
+            var service = new CalcpadService();
+            if (format == ".docx")
+            {
+                await File.WriteAllBytesAsync(output, service.ConvertToDocx(
+                    content, settings, sourceFilePath: input, forPrint: true, write: true, throwOnFailure: true));
+                return;
+            }
+
+            // A fragment is embedded in another page, so it keeps the #pre content.
+            var isFragment = bodyOnly && format != ".pdf";
+            var html = service.Convert(
+                content, settings, sourceFilePath: input, forPrint: !isFragment, debug: false,
+                write: true, fragment: isFragment, throwOnFailure: true).Html;
+
+            if (isFragment)
+            {
+                await File.WriteAllTextAsync(output, $"<div class=\"calcpad-output\">{html}</div>");
+                return;
+            }
+
+            html = EmbedImages(html, directory);
+            if (format != ".pdf")
+            {
+                await File.WriteAllTextAsync(output, html);
+                return;
+            }
+
+            await using var pdf = new PdfGeneratorService(CalcpadApiService.LoadConfiguration());
+            var options = GetPdfSettings(source, Path.GetFileNameWithoutExtension(input));
+            await File.WriteAllBytesAsync(output, await pdf.GeneratePdfAsync(html, options));
+        }
 
         /// <summary>
         /// PDF options the document sets in its <c>pdf</c> metadata comments, merged key by key.

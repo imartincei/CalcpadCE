@@ -36,9 +36,8 @@ Load the reference file relevant to your task — don't read all up front.
 Calcpad.Cli (Command Line, in Calcpad.Web/frontend/calcpad-cli)
 └── Calcpad.Server
 
-PyCalcpad (API wrapper)
-├── Calcpad.Core (Math Engine)
-└── Calcpad.OpenXml
+PyCalcpad (API wrapper, in Calcpad.Web/frontend/pycalcpad)
+└── Calcpad.Server
 
 Calcpad.Server (Web API)
 ├── Calcpad.Core
