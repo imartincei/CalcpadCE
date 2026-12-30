@@ -84,12 +84,43 @@ A local webserver will spawn to serve the rendered documentation:
 
 `mkdocs serve`
 
+## Branches
+
+| Branch | Purpose | Docs |
+| --- | --- | --- |
+| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/) |
+| `release/X.Y` | Fixes for the stable `X.Y` version, released as `vX.Y.Z` | [Site root](https://imartincei.github.io/CalcpadCE/), newest release branch only |
+| `feat/*`, `fix/*`, `docs/*`, etc. | Short-lived work, merged by PR | PR preview |
+
+- All PRs are squash merged, so each PR is one commit.
+- Only merge a feature into `main` when it is ready for the next beta.
+- Never merge a release branch into `main`, or `main` into a release branch.
+- Document beta features in the normal docs pages on `main`.
+
+### Patching a Stable Release
+
+- 🫵 Merge the fix into `main` first.
+- 🫵 Cherry-pick the squashed commit to a branch from the release branch, and open a PR into the release branch:
+
+```sh
+git fetch origin
+git switch -c fix/my-fix-8.0 --no-track origin/release/8.0
+git cherry-pick -x <commit>
+```
+
+- If the bug does not exist on `main`, or the code has changed too much to cherry-pick, fix it directly in a PR to the release branch.
+- 🫵 When the patch is ready, follow [Stable Release](#stable-release).
+
+Corrections to the stable docs work the same way, and are published when the PR is merged, without a new release.
+
 ## Application versions
 
-Change the application version only in `Directory.Build.props`.
-Local desktop, web, extension UI, and server builds use that version.
-PR and main CI append the short Git revision.
-Release tags must match the props version with a leading `v`.
+Release builds take their version from the tag, without the leading `v`.
+They ignore `Directory.Build.props`.
+
+Local desktop, web, extension UI, and server builds use the version in `Directory.Build.props`.
+PR, main, and release branch CI builds use it too, and append the short Git revision.
+Bump it after each release, so that these builds show the version being worked on.
 The VS Code plugin uses a development placeholder when building locally.
 Release packaging uses the resolved version.
 
@@ -109,6 +140,8 @@ Items marked with 🫵, require an action by you.
 
 ### Stable Release
 
+Tag `vX.Y.0` on `main`, and patches (`vX.Y.1` and later) on `release/X.Y`.
+
 - 🫵 Push a tag in the format `vX.Y.Z`.
 - The artifacts for all platforms are built.
 - A release draft is created on the repo's Releases page.
@@ -120,7 +153,13 @@ Items marked with 🫵, require an action by you.
 - 🫵 Click on "Publish Release".
 - The `Publish to WinGet` workflow is triggered to create a PR in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+calcpadce) with the Windows setup installer. If it fails, rerun it manually with the release tag.
 - 🫵 Write an announcement on GitHub Discussions.
-- 🫵 Bump the version in `Directory.Build.props`
+- 🫵 Bump the version in `Directory.Build.props` on `release/X.Y` to the next patch, for example `8.0.1` after `v8.0.0`.
+
+After releasing `vX.Y.0`, also:
+
+- 🫵 Create `release/X.Y` from the tag, before the version bump above. The previous release branch is then retired, and its docs are no longer deployed.
+- 🫵 Run the `Deploy docs to GitHub Pages` workflow on `release/X.Y` to update the stable docs.
+- 🫵 Bump the version in `Directory.Build.props` on `main` to the next beta, for example `8.1.0-beta1` after `v8.0.0`.
 
 ### Pre-Release
 
@@ -134,12 +173,12 @@ Same build, but three deliberate differences from the stable flow:
 - **No website bump and no WinGet submission.**
 
 The steps:
-- 🫵 Push a tag in the format `vX.Y.Z-<suffix>`, for example `v8.0.0-beta.1`.
+- 🫵 Push a tag on `main` in the format `vX.Y.Z-<suffix>`, for example `v8.0.0-beta1`.
 - The artifacts for all platforms are built.
 - A pre-release draft is created on the repo's Releases page.
 - 🫵 Edit the draft to say what is being tested and what feedback you want.
 - 🫵 Click on "Publish Release".
-- 🫵 Bump the version in `Directory.Build.props`
+- 🫵 Bump the version in `Directory.Build.props` on `main` to the next pre-release, for example `8.1.0-beta2` after `v8.1.0-beta1`.
 
 In most cases, there is no announcement step on Github: a pre-release is published for testers and is not broadcast.
 Pre-releases should be posted on Discord, and major pre-releases can also be posted in a Github Discussion.
