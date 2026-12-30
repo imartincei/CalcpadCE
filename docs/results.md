@@ -85,6 +85,8 @@ You can select between two different styles for equation formatting: "**professi
 The professional style uses division bar, large and small brackets, radical, etc.
 Numerator and denominator are displayed one above the other.
 The inline style uses slash for displaying division and all symbols are arranged in a single line.
+You can also switch the equations to MathML, which the browser lays out.
+See [Math Renderer](math-renderer.md).
 The following formatting rules apply:
 
 - Intervals are maintained automatically.

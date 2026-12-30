@@ -50,6 +50,7 @@ nav:
     - Programming: programming.md
     - UI Mode: ui-mode.md
     - Results: results.md
+    - Math Renderer: math-renderer.md
     - Exports: exports.md
     - Working with Files: working-with-files.md
     - Metadata Comments: metadata-comments.md
@@ -68,10 +69,11 @@ nav:
     - High Performance Functions: high-performance-vectors-and-matrices.md
     - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
-  - New Features (beta):
-    - Math Renderer: new-math-renderer.md
   - Quick Reference:
     - quick-reference.md
+
+extra:
+  beta_docs: !ENV [DOCS_BETA, false]
 
 markdown_extensions:
   - toc:

@@ -83,6 +83,7 @@ You can also use some of the many free WYSIWYG HTML editors available on the Int
 
 To style the whole report, put a `<style>` element in an `#html` block or in `'` comments under `#val`.
 The **CSS** section of the **Insert** tab has snippets to start from, such as report fonts and table styles.
+To style the equations, see the [selectors for both math renderers](math-renderer.md#selectors).
 
 ### Predefined Classes
 

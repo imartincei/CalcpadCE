@@ -188,6 +188,9 @@ A = area$
 
 Unlike the other keys, `macroCalls` in `#settings` is applied before the calculation runs, so it still runs in a false `#if` branch.
 
+`mathRenderer` selects how equations are laid out, `"html"` (default) or `"mathml"`.
+See [Math Renderer](math-renderer.md).
+
 ## See also
 
 - [The CalcpadCE Panel](calcpadce-panel.md)
