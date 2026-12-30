@@ -1,6 +1,6 @@
 # Command Line
 
-The desktop app and the VS Code extension now include a command line interface.
+The desktop app and the VS Code extension include a command line interface.
 It uses the same calculation engine as the editors, so it renders the same reports without opening a window.
 
 ## Starting it

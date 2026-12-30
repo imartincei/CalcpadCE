@@ -21,8 +21,8 @@ export function snapshotVersion() {
 }
 
 export function releaseVersion(tag) {
-    const version = propsVersion();
-    if (tag !== `v${version}`) throw new Error(`Release tag ${tag} must match v${version} from Directory.Build.props`);
+    const version = tag?.match(/^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/)?.[1];
+    if (!version) throw new Error(`Release tag ${tag} must be vX.Y.Z or vX.Y.Z-<suffix>`);
     return version;
 }
 

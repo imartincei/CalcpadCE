@@ -78,6 +78,11 @@ y = x + 1
 
 See [Output Control](programming.md#output-control) for the other keywords that show and hide content.
 
+## Exporting from the command line
+
+You can export a worksheet to HTML, Word, or PDF without opening an editor.
+See [Command Line](command-line.md).
+
 ## Plots
 
 The **Plots** section of the Export tab lists every plot the document emits, each with a thumbnail, filename, and size:

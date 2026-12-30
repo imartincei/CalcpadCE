@@ -66,12 +66,14 @@ nav:
     - Vectors: vectors.md
     - Matrices: matrices.md
     - High Performance Functions: high-performance-vectors-and-matrices.md
+    - Command Line: command-line.md
     - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
-  - New Features (beta):
-    - Command Line: new-command-line.md
   - Quick Reference:
     - quick-reference.md
+
+extra:
+  beta_docs: !ENV [DOCS_BETA, false]
 
 markdown_extensions:
   - toc:
