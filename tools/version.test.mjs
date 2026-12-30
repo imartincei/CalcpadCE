@@ -19,13 +19,12 @@ test('snapshots append the checked-out Git revision', () => {
     assert.equal(snapshotVersion(), `${base}-${revision}${metadata ? `+${metadata}` : ''}`);
 });
 
-test('release tags must match props even with a CI override', () => {
-    const previous = process.env.CALCPAD_VERSION;
-    process.env.CALCPAD_VERSION = '0.0.0-mismatch';
-    assert.equal(releaseVersion(`v${propsVersion()}`), propsVersion());
-    assert.throws(() => releaseVersion('v0.0.0-mismatch'), /must match/);
-    if (previous === undefined) delete process.env.CALCPAD_VERSION;
-    else process.env.CALCPAD_VERSION = previous;
+test('release version comes from the tag, not props', () => {
+    assert.equal(releaseVersion('v99.1.2'), '99.1.2');
+    assert.equal(releaseVersion('v99.1.0-beta.1'), '99.1.0-beta.1');
+    for (const tag of [undefined, 'main', '1.2.3', 'v1.2', 'v1.2.3-', 'v1.2.3-beta 1']) {
+        assert.throws(() => releaseVersion(tag), /must be vX\.Y\.Z/);
+    }
 });
 
 test('Arch represents prerelease and build metadata without forbidden characters', () => {

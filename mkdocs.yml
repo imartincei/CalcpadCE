@@ -56,6 +56,7 @@ nav:
     - Expressions: expressions.md
     - Constants: constants.md
     - Variables: variables.md
+    - String Variables: string-variables.md
     - Operators: operators.md
     - Brackets: brackets.md
     - Functions: functions.md
@@ -68,10 +69,11 @@ nav:
     - High Performance Functions: high-performance-vectors-and-matrices.md
     - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
-  - New Features (beta):
-    - String Variables: new-string-variables.md
   - Quick Reference:
     - quick-reference.md
+
+extra:
+  beta_docs: !ENV [DOCS_BETA, false]
 
 markdown_extensions:
   - toc:

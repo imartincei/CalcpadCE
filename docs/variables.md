@@ -17,6 +17,7 @@ It can also contain superscripts: " **⁰** " - " **⁹** ", " **ⁿ** ", " **�
 The first occurrence of an underscore in a name starts a subscript.
 For example, "a_1_1" will be formatted as $a_{1\_1}$.
 Variables can store either real or complex numbers (in "Complex" mode), vectors, or matrices.
+To store text, use a [string variable](string-variables.md), whose name ends with `$`.
 
 A name cannot contain a dot.
 A dot after a name is always element access, so `v.2` is the second element of the vector `v`.

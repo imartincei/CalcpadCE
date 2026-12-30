@@ -437,6 +437,10 @@ See [How It Works](how-it-works.md).
             …
         #end def
         ```
+    - **String variables**
+      - `name$ = 'text'` - declares or changes a string
+      - `t$ = ['a'; 'b' | 'c'; 'd']` - declares a string table
+      - See [String functions](string-variables.md#string-functions) and [Table functions](string-variables.md#table-functions)
     - **Input forms**
       - `#UI *name* = *value*` - declares an input
       - `#UI {"type": "dropdown", "keys": […], "values": […]} *name* = *value*` - input with JSON properties.
@@ -459,7 +463,8 @@ See [How It Works](how-it-works.md).
     - Sheet, range, TYPE, and SEP can be omitted.  
     - For `#read` command, TYPE can be any of \[R\|D\|C\|S\|U\|L\|V\]. For hp matrices add \_HP to the type.  
     - A `#read` can carry its data instead of naming a file: `#read M from data:text/csv;base64,MSwzCjIsNAo=`. This is what compiling to a `*.cpdz` writes.  
-    - For `#write` and `#append` commands, TYPE can be Y or N.
+    - For `#write` and `#append` commands, TYPE can be Y or N.  
+    - For strings and string tables, TYPE is X for a string or T for a table, as in `#read text$ from notes.txt TYPE=X`.
 
 ??? info "Output Control"
 

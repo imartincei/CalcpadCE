@@ -170,13 +170,13 @@ x = 6.12345
 y = 6.12345
 ```
 
-`macroCalls` controls when `name$` is parsed as a macro call.
+`macroCalls` controls when `name$` is parsed as a macro call or a [string variable](string-variables.md).
 
 | Value | Behavior |
 | --- | --- |
-| `"auto"` (default) | Once a macro has been defined with `#def`. |
-| `"on"` | Always. An undefined `name$` is an error, even before any `#def`. |
-| `"off"` | Never. `$` stays as text, so `'name$` is safe after a `#def`. |
+| `"auto"` (default) | Once a macro has been defined with `#def`, or a string has been assigned. |
+| `"on"` | Always. An undefined `name$` is an error, even before any `#def` or string. |
+| `"off"` | Never. `$` stays as text, so `'name$` is safe after a `#def` or a string. |
 
 ```calcpad
 #def area$ = b*h

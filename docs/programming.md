@@ -163,6 +163,8 @@ Normally, a comparison is used like "#If *a* < 0", but it is not obligatory.
 If it evaluates to any non-zero number, the condition is assumed to be satisfied.
 Otherwise, it is not satisfied.
 Any result which absolute value is ≤ 0.00000001 is assumed to be zero.
+A condition can also compare strings or be a string on its own.
+See [Strings as conditions](string-variables.md#strings-as-conditions).
 
 Let us look again at the quadratic equation example that we used earlier.
 If we enter "*c* = 5", the discriminant will be negative, and the result will be NaN.
@@ -286,6 +288,7 @@ To bring in data instead of code, use `#read` (see [Import/Export of External Da
 Macros and string constants are convenient ways to organize your code inside a single file and prevent repetitions.
 They can be inline or multiline.
 Unlike string constants, macros can have parameters.
+To store text that can change later in the code, use a [string variable](string-variables.md).
 You can define them by using the following statements:
 
 Inline string constant:
@@ -368,6 +371,7 @@ For a macro whose parameters are all required, an empty argument list passes emp
 
 You can import and export numerical data from/to text, CSV, and Excel files.
 Inside CalcpadCE, data should be stored in a matrix/vector variable.
+Text can be stored in a [string or a string table](#strings-and-string-tables).
 You can also read and write partial data by specifying the desired range.
 Structured storage of special matrices is supported for saving space.
 File paths can start with [`{project}`, `{library}`, or `{user}`](working-with-files.md#path-roots-project-library-and-user), the same as for `#include`.
@@ -520,3 +524,49 @@ Command options:
     ![Excel example](media/Image%2051.png){style="width: 300px;"}
 
 - `TYPE=R` type of matrix/vector for structured storage \[optional\]. The same rules apply as for text/CSV files above.
+
+### Strings and String Tables
+
+`#read` fills a [string or a string table](string-variables.md) from a file, and `#write` and `#append` save one.
+The name ends with `$`, and the `TYPE` says which kind it is.
+
+| `TYPE` | `#read` | `#write` and `#append` |
+| ------ | ------- | ---------------------- |
+| `X` | the whole file as one string | a string, as it is |
+| `T` | delimited data as a table of text | a table, one line per row |
+
+```calcpad
+#read text$ from notes.txt TYPE=X
+#read cells$ from table.csv TYPE=T SEP=';'
+n = len$(text$)
+first$ = cells$(1; 1)
+#write text$ to copy.txt TYPE=X
+#write cells$ to copy.csv TYPE=T SEP=','
+```
+
+The name is declared on the `#read` line, so the lines after it can use it.
+
+With `TYPE=X`:
+
+- The file is read as text, and line endings become a single line feed.
+- A row range such as `@R2:R5` picks lines. Column bounds do not apply.
+- A spreadsheet is read as a range and joined, with `SEP` between the cells.
+- `#write` and `#append` add no line ending, and a spreadsheet cannot be written.
+
+With `TYPE=T`:
+
+- The cells are kept as text, so `007` stays `007`.
+- In a CSV file, `#write` puts a cell in double quotes when it holds the separator, a double quote, or a line break, and doubles the quotes inside it. `#read` reads quoted fields the same way, with separators and line breaks inside the quotes.
+- In an Excel file, every cell of a table is written as text, so `007` and `1e3` come back unchanged.
+- `SEP`, the range, and the Excel sheet and range work as they do for a matrix.
+- Rows that are shorter than the longest are padded with empty cells.
+
+On `#write` and `#append` the `TYPE` can be left out.
+The kind the name holds decides: a string is written as text and a table as rows.
+`TYPE=X` on a table, or `TYPE=T` on a string, is an error.
+
+These are errors:
+
+- `#read s$ from file` with no `TYPE`, because `s$` could be either kind
+- `TYPE=X` or `TYPE=T` with a name that does not end with `$`
+- writing a string that was never defined (`CPD-3303`)

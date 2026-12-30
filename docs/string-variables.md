@@ -752,95 +752,10 @@ A cell that is not a number is an error that names the cell, as in "cell (1; 2) 
 A table of one cell gives a number.
 With `'true'` the units in the cells are kept.
 
-## Reading and writing files
+## Files and inputs
 
-`#read` fills a string or a table from a file, and `#write` and `#append` save one.
-The name ends with `$`, and the `TYPE` says which kind it is.
-
-| `TYPE` | `#read` | `#write` and `#append` |
-| ------ | ------- | ---------------------- |
-| `X` | the whole file as one string | a string, as it is |
-| `T` | delimited data as a table of text | a table, one line per row |
-
-```calcpad
-#read text$ from notes.txt TYPE=X
-#read cells$ from table.csv TYPE=T SEP=';'
-n = len$(text$)
-first$ = cells$(1; 1)
-#write text$ to copy.txt TYPE=X
-#write cells$ to copy.csv TYPE=T SEP=','
-```
-
-The name is declared on the `#read` line, so the lines after it can use it.
-
-With `TYPE=X`:
-
-- The file is read as text, and line endings become a single line feed.
-- A row range such as `@R2:R5` picks lines. Column bounds do not apply.
-- A spreadsheet is read as a range and joined, with `SEP` between the cells.
-- `#write` and `#append` add no line ending, and a spreadsheet cannot be written.
-
-With `TYPE=T`:
-
-- The cells are kept as text, so `007` stays `007`.
-- In a CSV file, `#write` puts a cell in double quotes when it holds the separator, a double quote, or a line break, and doubles the quotes inside it. `#read` reads quoted fields the same way, with separators and line breaks inside the quotes.
-- In an Excel file, every cell of a table is written as text, so `007` and `1e3` come back unchanged.
-- `SEP`, the range, and the Excel sheet and range work as they do for a matrix.
-- Rows that are shorter than the longest are padded with empty cells.
-
-On `#write` and `#append` the `TYPE` can be left out.
-The kind the name holds decides: a string is written as text and a table as rows.
-`TYPE=X` on a table, or `TYPE=T` on a string, is an error.
-
-These are errors:
-
-- `#read s$ from file` with no `TYPE`, because `s$` could be either kind
-- `TYPE=X` or `TYPE=T` with a name that does not end with `$`
-- writing a string that was never defined (`CPD-3303`)
-
-## Strings as `#UI` inputs
-
-`#UI` on a string makes a text input.
-The text you enter replaces the default, the way a number does for a numeric input:
-
-```calcpad
-#UI name$ = 'Beam'
-#UI {"type": "dropdown", "keys": ["Steel", "Concrete"], "values": ["S355", "C30"]} grade$ = 'S355'
-label$ = name$ + ' / ' + grade$
-```
-
-- `entry` is the default for a string and is a text input.
-- `dropdown` and `radio` work as they do for numbers. The `values` are the texts the string takes, and the one equal to the current string is selected.
-- `checkbox` on `f$` gives the text `'true'` or `'false'`, so it works directly as `#if f$`. A default or entered value of `'1'` or `'true'` in any case ticks it, and anything else gives `'false'`. A checkbox on a plain name `f` gives the number `1` or `0` instead, used as `#if f`.
-- `datagrid` is the default for a table. See [Tables as inputs](#tables-as-inputs).
-- The default must be a string expression or a table, and the line holds only that one assignment.
-- `"mode": "string"` is accepted, and it needs a name ending with `$`.
-
-Entered text is always quoted, with `'` doubled, so it cannot end the string early.
-It is also escaped in the input.
-Like any substituted string, a quote in it breaks an expression that receives it.
-
-A saved value is kept in the `uiOverrides` comment under the control key, such as `name$:1`.
-It is never written into the `#UI` line.
-In a report, a `#UI` string line shows nothing, like any other string assignment.
-
-### Tables as inputs
-
-`#UI` on a table makes an editable grid of text:
-
-```calcpad
-#UI {"columnHeaders": ["Member", "Section"]} t$ = ['B1'; 'W12x26' | 'B2'; 'W14x30']
-#UI notes$ = table$(3; 2)
-```
-
-- The default can be a table literal, a table function, or another table.
-- For `string$` of a vector or matrix, set `"type": "datagrid"`.
-- The grid has the size of the default. `rows` and `columns` override it: extra cells are dropped, and missing cells are empty.
-- The headers and widths work as for a [numeric grid](ui-mode.md#datagrid-an-editable-grid).
-- A cell can hold any text, including `;`, `|`, and quotes. Text that starts with `=` is not a formula.
-
-A saved table is a table literal of quoted cells, such as `['B1'; 'W12x26']`, under the control key `t$:1`.
-Its cells are read as plain text and are never calculated.
+- `#read`, `#write`, and `#append` work with strings and tables. See [Strings and String Tables](programming.md#strings-and-string-tables).
+- `#UI` makes a text input for a string, and an editable grid for a table. See [String inputs](ui-mode.md#string-inputs).
 
 ## Strings and macros
 
@@ -930,43 +845,6 @@ count$ = '3'
 A `#def` that holds the library does not suit one with `$` names.
 Its body is read where it is called, and with `off` there the call is not expanded either.
 
-## Error codes
-
-These codes are new, except `CPD-3302` and `CPD-3303`, which now also cover strings.
-For the others, see [Linter and Diagnostics](linter.md).
-
-| Code | Severity | Meaning |
-| ---- | -------- | ------- |
-| CPD-2214 | Error | Macro name is a built-in string function |
-| CPD-3208 | Error | Unknown character name in `chr$` (reported only when the document runs) |
-| CPD-3209 | Error | `parsejson$` error: invalid JSON or path (reported only when the document runs) |
-| CPD-3211 | Error | String literal not closed |
-| CPD-3212 | Error | String name is a built-in string function |
-| CPD-3213 | Warning | String name ends with a macro or macro parameter name |
-| CPD-3214 | Error | A table row or column index is out of range, or a table has no rows or columns (reported only when the document runs) |
-| CPD-3215 | Error | A table cell is not a number in `val$` (reported only when the document runs) |
-| CPD-3216 | Error | A table is used as a string, or a string is used as a table |
-| CPD-3217 | Error | A string or a table is assigned to a name that does not end with `$` |
-| CPD-3218 | Error | A string, a text function, a join, or a table cell is used in math |
-| CPD-3219 | Error | Invalid type comparison: a text with a number, or a text with `<`, `>`, `≤`, or `≥` |
-| CPD-3220 | Error | `eval$` cannot run its text, or is used in text, a heading, `#html`, or `#markdown` |
-| CPD-3221 | Error | `raw$` is used where no text is inserted |
-| CPD-3222 | Error | `js$` cannot write a value: different units, infinity, or a complex number without `'true'`. Found when the document runs, not by the linter |
-| CPD-3223 | Error | A string cannot be the text inside an HTML tag, as in `<s$>`. Found when the document runs, not by the linter |
-| CPD-3302 | Error | Function or string function called with the wrong number of parameters |
-| CPD-3303 | Error | Macro or string variable not defined |
-
-## Changes to existing worksheets
-
-Three existing patterns change:
-
-- `#def` with the name of a built-in string function, such as `#def left$ = …`, is an error (`CPD-2214`).
-- A `$` macro call that has the same name as a built-in string function now uses the function. `#def t$ = …`, `left$` used to be `lef` followed by the macro `t$`. It now calls the function `left$` instead.
-- `#if`, `#else if`, or `#while` followed only by quoted text, such as `#if 'note'`, is now a [string condition](#strings-as-conditions): it is false for `''` and `'false'`, and true for any other text, such as `'note'`. It used to test the last calculated result.
-
-Rename the macro or the macro call that ends with it.
-Put a note after a real condition, as in `#if x > 0 'note`, or on its own line.
-
 ## Limitations
 
 - **Custom functions** keep the value that `eval$` or a string function had when the function was defined.
@@ -977,5 +855,5 @@ Put a note after a real condition, as in `#if x > 0 'note`, or on its own line.
 
 ## See also
 
-- [Settings](settings.md) · [Linter](linter.md)
+- [Settings](settings.md) · [Linter](linter.md) · [Migration Guide](migration-guide.md#string-variables-change-some-macros-and-conditions)
 - [Keyword Arguments](functions.md#optional-parameters-and-keyword-arguments) for macro parameters

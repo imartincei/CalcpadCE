@@ -4,6 +4,23 @@ Most changes to CalcpadCE are additive, and documents written for an earlier ver
 Changes that alter how existing code is interpreted are listed here.
 These sections also note how to migrate to supported syntax.
 
+## Migrate from 8.0.x
+
+### String variables change some macros and conditions
+
+[String variables](string-variables.md) add built-in functions with names that end in `$`, and let a condition be a text.
+
+#### What breaks
+
+- `#def` with the name of a built-in string function, such as `#def left$ = …`, is an error (`CPD-2214`).
+- A `$` macro call that has the same name as a built-in string function now uses the function. `#def t$ = …`, `left$` used to be `lef` followed by the macro `t$`. It now calls the function `left$` instead.
+- `#if`, `#else if`, or `#while` followed only by quoted text, such as `#if 'note'`, is now a [string condition](string-variables.md#strings-as-conditions): it is false for `''` and `'false'`, and true for any other text, such as `'note'`. It used to test the last calculated result.
+
+#### How to update
+
+Rename the macro or the macro call that ends with it.
+Put a note after a real condition, as in `#if x > 0 'note`, or on its own line.
+
 ## Migrate from 7.x.x
 
 ### `#input` is deprecated

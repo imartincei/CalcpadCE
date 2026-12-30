@@ -146,8 +146,7 @@ Copyright (c) 2014-2026 Ned Ganchovski.
 后续修改与新增内容 Copyright (c) 2026 CalcpadCE Contributors.
 
 项目还使用了若干第三方组件、软件和设计，均按各自作者的许可条件免费再分发：
-1. 新图标使用 [icons8.com](https://icons8.com/) 制作。
-2. 部分符号使用 [indestructible type\*](https://indestructibletype.com/) 的 Jost\* 字体，遵循 [SIL 开源字体许可](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web)；方括号为适配应用做了微调。
-3. Web、桌面和 VS Code 编辑器默认字体为 cormullion 的 [JuliaMono](https://github.com/cormullion/juliamono)，遵循 [SIL 开源字体许可](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web)。
-4. 计算输出使用 DejaVu fonts 团队的 [DejaVu Serif Condensed](https://dejavu-fonts.github.io/) 字体，遵循 [DejaVu Fonts License](https://dejavu-fonts.github.io/License.html)（Bitstream Vera 衍生许可）。
-5. 预览中的交互式数据表格由 Paul Hodel 的 [jspreadsheet-ce](https://github.com/jspreadsheet/ce) 和 [jsuites](https://github.com/jsuites/jsuites) 提供，遵循 [MIT 许可](https://opensource.org/licenses/MIT)。
+1. 部分符号使用 [indestructible type\*](https://indestructibletype.com/) 的 Jost\* 字体，遵循 [SIL 开源字体许可](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web)；方括号为适配应用做了微调。
+2. Web、桌面和 VS Code 编辑器默认字体为 cormullion 的 [JuliaMono](https://github.com/cormullion/juliamono)，遵循 [SIL 开源字体许可](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web)。
+3. 计算输出使用 DejaVu fonts 团队的 [DejaVu Serif Condensed](https://dejavu-fonts.github.io/) 字体，遵循 [DejaVu Fonts License](https://dejavu-fonts.github.io/License.html)（Bitstream Vera 衍生许可）。
+4. 预览中的交互式数据表格由 Paul Hodel 的 [jspreadsheet-ce](https://github.com/jspreadsheet/ce) 和 [jsuites](https://github.com/jsuites/jsuites) 提供，遵循 [MIT 许可](https://opensource.org/licenses/MIT)。

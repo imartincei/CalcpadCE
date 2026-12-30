@@ -77,7 +77,7 @@ This can make debugging issues from values input into the form easier.
 The JSON properties are optional.
 Without it, the input properties are derived from the right-hand side.
 
-`#UI` is only allowed where the right-hand side is a plain value or a vector/matrix function by itself:
+`#UI` is only allowed where the right-hand side is a plain value, a vector/matrix function by itself, or a text for a string variable:
 
 | Right-hand side | Accepted | Example |
 | --------------- | -------- | ------- |
@@ -85,7 +85,8 @@ Without it, the input properties are derived from the right-hand side.
 | Vector or matrix literal | ✔ | `#UI v = [1; 2; 3]`, `#UI M = [1; 2 \| 3; 4]` |
 | `vector()` / `matrix()` constructor | ✔ | `#UI Z = vector(5)`, `#UI G = matrix(r; c)` |
 | An expression (unless allowExpression is true) | ✘ | `#UI k = 2*E`, `#UI k = max(v)`, `#UI v = [1; sqrt(4)]` |
-| Text | ✘ | `#UI text = 'text'` |
+| Text or a string table, for a name ending with `$` | ✔ | `#UI name$ = 'Beam'`, `#UI t$ = ['a'; 'b']` |
+| Text, for any other name | ✘ | `#UI text = 'text'` |
 
 Some considerations:
 
@@ -114,7 +115,7 @@ They share the line's JSON properties but are saved and overridden separately.
 | Property | Type | Applies to | Meaning |
 | -------- | ---- | ---------- | ------- |
 | `type` | string | all | `entry`, `datagrid`, `dropdown`, `radio`, `checkbox`. Auto-detected when omitted |
-| `mode` | string | all | Only `number` is currently accepted; string inputs are planned but not yet supported |
+| `mode` | string | all | `number` or `string`. `string` needs a name ending with `$`. Auto-detected when omitted |
 | `style` | string | all | CSS class applied to the input element |
 | `reportStyle` | string | all | CSS class applied to the line in the report |
 | `forceUnits` | bool | entry, datagrid | Default `true`: the unit stays in the document and only the number is editable. `false` puts the unit in the control |
@@ -255,6 +256,50 @@ Click into the cell or hover over a header to read it in full.
 
 >Note:
 >Setting a datagrid with a row length of 1 will output a vector instead of matrix due to limitations in how vectors/matricies are input. This is planned to be fixed in a future version. As this is mostly an issue when dynamically defining row lengths from a variable, you can check if the row length is one and convert it to a matrix using vec2row() where this is an issue.
+
+### String inputs
+
+`#UI` on a [string variable](string-variables.md) makes a text input.
+The text you enter replaces the default, the way a number does for a numeric input:
+
+```calcpad
+#UI name$ = 'Beam'
+#UI {"type": "dropdown", "keys": ["Steel", "Concrete"], "values": ["S355", "C30"]} grade$ = 'S355'
+label$ = name$ + ' / ' + grade$
+```
+
+- `entry` is the default for a string and is a text input.
+- `dropdown` and `radio` work as they do for numbers. The `values` are the texts the string takes, and the one equal to the current string is selected.
+- `checkbox` on `f$` gives the text `'true'` or `'false'`, so it works directly as `#if f$`. A default or entered value of `'1'` or `'true'` in any case ticks it, and anything else gives `'false'`. A checkbox on a plain name `f` gives the number `1` or `0` instead, used as `#if f`.
+- `datagrid` is the default for a table. See [Tables as inputs](#tables-as-inputs).
+- The default must be a string expression or a table, and the line holds only that one assignment.
+- `"mode": "string"` is accepted, and it needs a name ending with `$`.
+
+Entered text is always quoted, with `'` doubled, so it cannot end the string early.
+It is also escaped in the input.
+Like any substituted string, a quote in it breaks an expression that receives it.
+
+A saved value is kept in the `uiOverrides` comment under the control key, such as `name$:1`.
+It is never written into the `#UI` line.
+In a report, a `#UI` string line shows nothing, like any other string assignment.
+
+#### Tables as inputs
+
+`#UI` on a table makes an editable grid of text:
+
+```calcpad
+#UI {"columnHeaders": ["Member", "Section"]} t$ = ['B1'; 'W12x26' | 'B2'; 'W14x30']
+#UI notes$ = table$(3; 2)
+```
+
+- The default can be a table literal, a table function, or another table.
+- For `string$` of a vector or matrix, set `"type": "datagrid"`.
+- The grid has the size of the default. `rows` and `columns` override it: extra cells are dropped, and missing cells are empty.
+- The headers and widths work as for a [numeric grid](#datagrid-an-editable-grid).
+- A cell can hold any text, including `;`, `|`, and quotes. Text that starts with `=` is not a formula.
+
+A saved table is a table literal of quoted cells, such as `['B1'; 'W12x26']`, under the control key `t$:1`.
+Its cells are read as plain text and are never calculated.
 
 ## Styling with CSS
 
@@ -524,7 +569,9 @@ The step is not saved with the values, so the form starts again from the first s
 | ------- | ----- |
 | The `#UI` keyword requires a variable assignment. | The line assigns nothing |
 | `#UI` does not support expressions unless `'allowExpression'` is true. | The right-hand side is computed, not a value, and `allowExpression` is off |
-| String mode is not supported by the `#UI` keyword. | The variable ends with `$`, or `"mode"` is not `number` |
+| The UI mode must be "number" or "string". | `"mode"` has another value |
+| The UI mode … does not match … | `"mode"` is `string` for a name without `$`, or `number` for a name with it |
+| A `#UI` line with a string variable can hold only that one assignment. | The line declares more than one control |
 | Improper format for `#UI` keyword. Missing closing brace. | The JSON block is unterminated |
 | Invalid JSON in `#UI`. | The block is not valid JSON |
 | A `#UI` value has the wrong type. | A property was given the wrong kind of value |
