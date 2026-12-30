@@ -68,10 +68,11 @@ nav:
     - High Performance Functions: high-performance-vectors-and-matrices.md
     - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
-  - New Features (beta):
-    - New Beta Feature Placeholder: new-beta-feature-placeholder.md
   - Quick Reference:
     - quick-reference.md
+
+extra:
+  beta_docs: !ENV [DOCS_BETA, false]
 
 markdown_extensions:
   - toc:

@@ -1,8 +1,8 @@
-name: Push to Main
+name: Push to Main or Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
     paths-ignore:
       - 'Examples/**/*.html.stub'
       - 'docs/**'
