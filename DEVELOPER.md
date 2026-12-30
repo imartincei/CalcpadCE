@@ -88,16 +88,24 @@ A local webserver will spawn to serve the rendered documentation:
 
 | Branch | Purpose | Docs |
 | --- | --- | --- |
-| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/) |
-| `release/X.Y` | Fixes for the stable `X.Y` version, released as `vX.Y.Z` | [Site root](https://imartincei.github.io/CalcpadCE/), newest release branch only |
+| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/), updated by pre-release tags |
+| `release/X.Y` | Fixes for the stable `X.Y` version, released as `vX.Y.Z`. Only created when a fix is needed | [Site root](https://imartincei.github.io/CalcpadCE/), updated by stable tags |
 | `feat/*`, `fix/*`, `docs/*`, etc. | Short-lived work, merged by PR | PR preview |
 
 - All PRs are squash merged, so each PR is one commit.
 - Only merge a feature into `main` when it is ready for the next beta.
 - Never merge a release branch into `main`, or `main` into a release branch.
 - Document beta features in the normal docs pages on `main`.
+- Docs are deployed when a tag is pushed, so they always match a released version. Only the newest stable tag and the newest pre-release tag are deployed.
 
 ### Patching a Stable Release
+
+- 🫵 If `release/X.Y` does not exist yet, create it from the latest `vX.Y.Z` tag:
+
+```sh
+git fetch origin --tags
+git push origin 'v8.0.0^{commit}:refs/heads/release/8.0'
+```
 
 - 🫵 Merge the fix into `main` first.
 - 🫵 Cherry-pick the squashed commit to a branch from the release branch, and open a PR into the release branch:
@@ -108,10 +116,11 @@ git switch -c fix/my-fix-8.0 --no-track origin/release/8.0
 git cherry-pick -x <commit>
 ```
 
+- 🫵 In the first PR after a release, also set the version in `Directory.Build.props` to the next patch, for example `8.0.1` after `v8.0.0`.
 - If the bug does not exist on `main`, or the code has changed too much to cherry-pick, fix it directly in a PR to the release branch.
 - 🫵 When the patch is ready, follow [Stable Release](#stable-release).
 
-Corrections to the stable docs work the same way, and are published when the PR is merged, without a new release.
+Corrections to the stable docs work the same way, and are published with the next patch release.
 
 ## Application versions
 
@@ -120,7 +129,7 @@ They ignore `Directory.Build.props`.
 
 Local desktop, web, extension UI, and server builds use the version in `Directory.Build.props`.
 PR, main, and release branch CI builds use it too, and append the short Git revision.
-Bump it after each release, so that these builds show the version being worked on.
+Keep it up to date as described below, so that these builds show the version being worked on.
 The VS Code plugin uses a development placeholder when building locally.
 Release packaging uses the resolved version.
 
@@ -146,6 +155,7 @@ Tag `vX.Y.0` on `main`, and patches (`vX.Y.1` and later) on `release/X.Y`.
 - The artifacts for all platforms are built.
 - A release draft is created on the repo's Releases page.
 - A workflow is triggered to create a PR updating the version on the website.
+- The stable docs are deployed to the site root.
 - 🫵 Edit the draft and the automatically generated release notes. Remove all release notes lines:
   - starting with `chore:`, `CI:`, `docs:`
   - refactorings, which are not relevant from the user's perspective
@@ -153,13 +163,7 @@ Tag `vX.Y.0` on `main`, and patches (`vX.Y.1` and later) on `release/X.Y`.
 - 🫵 Click on "Publish Release".
 - The `Publish to WinGet` workflow is triggered to create a PR in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+calcpadce) with the Windows setup installer. If it fails, rerun it manually with the release tag.
 - 🫵 Write an announcement on GitHub Discussions.
-- 🫵 Bump the version in `Directory.Build.props` on `release/X.Y` to the next patch, for example `8.0.1` after `v8.0.0`.
-
-After releasing `vX.Y.0`, also:
-
-- 🫵 Create `release/X.Y` from the tag, before the version bump above. The previous release branch is then retired, and its docs are no longer deployed.
-- 🫵 Run the `Deploy docs to GitHub Pages` workflow on `release/X.Y` to update the stable docs.
-- 🫵 Bump the version in `Directory.Build.props` on `main` to the next beta, for example `8.1.0-beta1` after `v8.0.0`.
+- 🫵 After releasing `vX.Y.0`, bump the version in `Directory.Build.props` on `main` to the next beta, for example `8.1.0-beta1` after `v8.0.0`. The previous release branch, if any, is then retired.
 
 ### Pre-Release
 
@@ -176,6 +180,7 @@ The steps:
 - 🫵 Push a tag on `main` in the format `vX.Y.Z-<suffix>`, for example `v8.0.0-beta1`.
 - The artifacts for all platforms are built.
 - A pre-release draft is created on the repo's Releases page.
+- The beta docs are deployed to `/beta/`.
 - 🫵 Edit the draft to say what is being tested and what feedback you want.
 - 🫵 Click on "Publish Release".
 - 🫵 Bump the version in `Directory.Build.props` on `main` to the next pre-release, for example `8.1.0-beta2` after `v8.1.0-beta1`.
