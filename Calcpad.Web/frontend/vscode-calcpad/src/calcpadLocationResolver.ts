@@ -49,7 +49,7 @@ export async function resolveIncludeDirectiveLocation(
 ): Promise<vscode.Location | null> {
     const { expanded: tokenExpanded, ok } = expandPathRootToken(rawPath.trim(), roots, os.homedir());
     if (!ok) {
-        outputChannel.appendLine(`${logPrefix} Include target's path root is not declared: ${rawPath}`, 'verbose');
+        outputChannel.appendLine(`${logPrefix} Include target has no local path, or its root is not declared: ${rawPath}`, 'verbose');
         return null;
     }
     const expanded = expandEnvVars(tokenExpanded);

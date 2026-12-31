@@ -177,7 +177,7 @@ namespace Calcpad.Server.Services
 
         /// <summary>
         /// Creates the Include delegate for MacroParser. Core only invokes this when the
-        /// resolved path exists on disk, so a bare File.ReadAllText is sufficient and any I/O
+        /// resolved path exists on disk, so reading it directly is sufficient and any I/O
         /// failure surfaces through the catch as a Calcpad error comment (URL-hosted includes
         /// are not currently supported).
         /// </summary>
@@ -187,7 +187,7 @@ namespace Calcpad.Server.Services
             {
                 try
                 {
-                    return MacroParser.FilterIncludedContent(File.ReadAllText(fileName));
+                    return MacroParser.FilterIncludedContent(FileMetadata.ReadText(fileName));
                 }
                 catch (Exception ex)
                 {

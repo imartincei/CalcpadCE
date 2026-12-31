@@ -1,18 +1,20 @@
 <template>
   <div class="modal-backdrop" @click.self="emit('resolve', null)">
-    <div class="modal-card file-conflict-card" role="dialog" aria-modal="true" :aria-label="t('File changed on disk')">
-      <div class="modal-title">{{ t('File changed on disk') }}: {{ title }}</div>
-      <div class="modal-message">{{ t('Another program changed this file while you had unsaved edits. Choose which version to keep.') }}</div>
+    <div class="modal-card file-conflict-card" role="dialog" aria-modal="true" :aria-label="heading">
+      <div class="modal-title">{{ heading }}: {{ title }}</div>
+      <div class="modal-message">{{ server ?? t('Another program changed this file while you had unsaved edits. Choose which version to keep.') }}</div>
       <div class="file-conflict-path">{{ filePath }}</div>
-      <div class="file-conflict-labels">
-        <span>{{ t('On disk (theirs)') }}</span>
-        <span>{{ t('Your edits (mine)') }}</span>
-      </div>
-      <div ref="diffHost" class="file-conflict-diff"></div>
+      <template v-if="comparable">
+        <div class="file-conflict-labels">
+          <span>{{ server ? t('On the server (theirs)') : t('On disk (theirs)') }}</span>
+          <span>{{ server ? t('Your version (mine)') : t('Your edits (mine)') }}</span>
+        </div>
+        <div ref="diffHost" class="file-conflict-diff"></div>
+      </template>
       <div class="modal-actions">
-        <button ref="mineButton" class="modal-btn" :title="t('Keep your edits; saving will overwrite the file on disk')" @click="emit('resolve', 'mine')">{{ t('Keep Mine') }}</button>
-        <button class="modal-btn secondary" :title="t('Discard your edits and load the file from disk')" @click="emit('resolve', 'theirs')">{{ t('Keep Theirs') }}</button>
-        <button class="modal-btn secondary" :title="t('Save each version as a copy next to the file')" @click="emit('resolve', 'both')">{{ t('Keep Both') }}</button>
+        <button ref="mineButton" class="modal-btn" :title="server ? t('Upload your version as a new version over the one on the server') : t('Keep your edits; saving will overwrite the file on disk')" @click="emit('resolve', 'mine')">{{ t('Keep Mine') }}</button>
+        <button class="modal-btn secondary" :title="server ? t('Discard your changes and take the server\'s version') : t('Discard your edits and load the file from disk')" @click="emit('resolve', 'theirs')">{{ t('Keep Theirs') }}</button>
+        <button class="modal-btn secondary" :title="server ? t('Save your version as a separate file, and take the server\'s version') : t('Save each version as a copy next to the file')" @click="emit('resolve', 'both')">{{ t('Keep Both') }}</button>
       </div>
     </div>
   </div>
@@ -20,7 +22,7 @@
 
 <script setup lang="ts">
 import * as monaco from 'monaco-editor'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FileConflictChoice } from '../services/file-change-tracker'
 import { disposeDiffEditor } from '../editor/diff-editor'
@@ -28,8 +30,9 @@ import { disposeDiffEditor } from '../editor/diff-editor'
 const props = defineProps<{
   title: string
   filePath: string
-  mine: string
-  theirs: string
+  mine: string | null
+  theirs: string | null
+  server?: string
 }>()
 
 const emit = defineEmits<{
@@ -37,6 +40,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const comparable = computed(() => props.mine !== null && props.theirs !== null)
+const heading = computed(() => props.server ? t('Newer version on the server') : t('File changed on disk'))
 const diffHost = ref<HTMLElement>()
 const mineButton = ref<HTMLButtonElement>()
 let diffEditor: monaco.editor.IStandaloneDiffEditor | null = null
@@ -50,9 +55,9 @@ function onKeydown(e: KeyboardEvent): void {
   }
 }
 
-onMounted(() => {
-  const original = monaco.editor.createModel(props.theirs, 'calcpad')
-  const modified = monaco.editor.createModel(props.mine, 'calcpad')
+function showDiff(theirs: string, mine: string): void {
+  const original = monaco.editor.createModel(theirs, 'calcpad')
+  const modified = monaco.editor.createModel(mine, 'calcpad')
   models = [original, modified]
   diffEditor = monaco.editor.createDiffEditor(diffHost.value!, {
     readOnly: true,
@@ -63,6 +68,10 @@ onMounted(() => {
     scrollBeyondLastLine: false,
   })
   diffEditor.setModel({ original, modified })
+}
+
+onMounted(() => {
+  if (props.mine !== null && props.theirs !== null) showDiff(props.theirs, props.mine)
   window.addEventListener('keydown', onKeydown, true)
   mineButton.value?.focus()
 })

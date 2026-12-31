@@ -21,19 +21,21 @@ services:
       retries: 30
 
   garage-init:
-    image: dxflrs/garage:v2.1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.init
     depends_on:
       garage:
         condition: service_healthy
     environment:
       - GARAGE_RPC_SECRET=${GARAGE_RPC_SECRET}
-      - GARAGE_RPC_HOST=garage:3901
       - CALCPAD_KEY_NAME=${CALCPAD_KEY_NAME:-calcpad-s3-server}
       - CALCPAD_CREDS_FILE=/shared/garage-creds.env
     volumes:
-      - ./garage-init.sh:/init.sh:ro
+      # The CLI reads the node id and address from these.
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta:ro
       - garage-creds:/shared
-    entrypoint: ["/bin/sh", "/init.sh"]
     restart: "no"
     networks:
       - calcpad-s3
@@ -59,6 +61,7 @@ services:
       - /bin/sh
       - -c
       - |
+        set -e
         set -a; . /garage-creds/garage-creds.env; set +a
         exec dotnet Calcpad.S3Server.dll
     restart: unless-stopped

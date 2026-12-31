@@ -277,8 +277,8 @@
           </SettingRow>
           <SettingRow v-if="versionConfig.isVSCode || versionConfig.isDesktop" section="user" row="s3Url">
             <label for="s3Url">
-              <CalcpadSearchHighlight text="S3 Server URL:" :query="query" />
-              <span class="setting-info" title="Address of the S3 server. When set, the S3 tab lets you sign in, browse buckets, and upload files.">ⓘ</span>
+              <CalcpadSearchHighlight :text="t('S3 Server URL:')" :query="query" />
+              <span class="setting-info" :title="t('Address of the S3 server. When set, the S3 tab lets you sign in, browse buckets, and upload files.')">ⓘ</span>
             </label>
             <input
               id="s3Url"

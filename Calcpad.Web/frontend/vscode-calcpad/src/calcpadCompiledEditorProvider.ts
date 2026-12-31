@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import type { ILogger } from 'calcpad-frontend';
 import * as path from 'path';
-import { writeUiOverrides, stampFileInfoText, patchFileInfoText, onlyReviewChanged } from 'calcpad-frontend';
+import { writeUiOverrides, stampFileInfoText, patchFileInfoText, onlyReviewChanged, applyLineEdits } from 'calcpad-frontend';
+import type { LineEdit } from 'calcpad-frontend';
 import type { CalcpadApiClient, UiEditHistory, UiOverrideStore, UiPauseStore } from 'calcpad-frontend';
 import { handleFrameStateMessage } from './previewFrame';
 
@@ -13,6 +14,8 @@ import { handleFrameStateMessage } from './previewFrame';
 class CompiledWorksheetDocument implements vscode.CustomDocument {
     /** Changed since last written in place, which is what makes a save an update. */
     public dirty = false;
+    /** The file was replaced under unsaved values. */
+    public diverged = false;
     /** The source as last read or written, so a save that only records a review isn't an update. */
     public savedText: string;
 
@@ -122,6 +125,38 @@ export class CalcpadCompiledEditorProvider
         return true;
     }
 
+    /** The source as a save would write it, entered values included. */
+    public textWithValues(uri: vscode.Uri): string | undefined {
+        const document = this._docs.get(uri.toString());
+        return document && this._withValues(document);
+    }
+
+    private _withValues(document: CompiledWorksheetDocument): string {
+        const overrides = this._uiOverrides.toRecord(document.uri.toString());
+        return overrides ? writeUiOverrides(document.text, overrides) : document.text;
+    }
+
+    /** Re-reads a worksheet without unsaved values from disk; false if it has some. */
+    public async reload(uri: vscode.Uri): Promise<boolean> {
+        const document = this._docs.get(uri.toString());
+        return !document || this._load(document, () => !document.dirty);
+    }
+
+    public markDiverged(uri: vscode.Uri): void {
+        const document = this._docs.get(uri.toString());
+        if (document?.dirty) document.diverged = true;
+    }
+
+    /** Applies footer edits, ids included; false when the worksheet is no longer open. */
+    public applyFooterEdits(uri: vscode.Uri, edits: LineEdit[]): boolean {
+        const document = this._docs.get(uri.toString());
+        if (!document) return false;
+        document.text = applyLineEdits(document.text, edits);
+        document.dirty = true;
+        this._onDidChange.fire({ document });
+        return true;
+    }
+
     /** Re-renders an open compiled worksheet's form and report. */
     public async refresh(uri: vscode.Uri): Promise<void> {
         const document = this._docs.get(uri.toString());
@@ -221,22 +256,31 @@ export class CalcpadCompiledEditorProvider
         document: CompiledWorksheetDocument,
         destination: vscode.Uri,
     ): Promise<void> {
-        await this._write(document, destination, { stamp: true });
+        // Saved elsewhere, the open worksheet keeps its own ids
+        const inPlace = destination.toString() === document.uri.toString();
+        await this._write(document, destination, { stamp: true, inPlace, newIdentity: !inPlace });
     }
 
     async revertCustomDocument(document: CompiledWorksheetDocument): Promise<void> {
+        await this._load(document);
+    }
+
+    private async _load(document: CompiledWorksheetDocument, still = () => true): Promise<boolean> {
         const bytes = await vscode.workspace.fs.readFile(document.uri);
         const decoded = await this._apiClient.decodeCpdz(bytes);
         if (!decoded) throw new Error(`Could not re-read the compiled worksheet ${document.uri.fsPath}`);
+        if (!still()) return false;
         document.text = decoded.content;
         document.savedText = decoded.content;
         document.originalBytes = bytes;
         document.dirty = false;
+        document.diverged = false;
         // Drop the entered values so the form comes back as the file has it.
         this._uiOverrides.clear(document.uri.toString());
         this._uiHistory.clear(document.uri.toString());
         this._uiPause.clear(document.uri.toString());
         await this._refresh(document);
+        return true;
     }
 
     async backupCustomDocument(
@@ -261,16 +305,24 @@ export class CalcpadCompiledEditorProvider
     private async _write(
         document: CompiledWorksheetDocument,
         target: vscode.Uri,
-        { inPlace = true, stamp = false }: { inPlace?: boolean; stamp?: boolean } = {},
+        { inPlace = true, stamp = false, newIdentity = false }:
+            { inPlace?: boolean; stamp?: boolean; newIdentity?: boolean } = {},
     ): Promise<void> {
-        const overrides = this._uiOverrides.toRecord(document.uri.toString());
-        let text = overrides ? writeUiOverrides(document.text, overrides) : document.text;
+        if (inPlace && document.diverged) {
+            const choice = await vscode.window.showWarningMessage(
+                `${path.basename(target.fsPath)} was changed on disk. Overwrite it with your values?`,
+                { modal: true }, 'Overwrite');
+            if (choice !== 'Overwrite') throw new vscode.CancellationError();
+            document.diverged = false;
+        }
+        let text = this._withValues(document);
         const stamper = stamp ? this.fileInfoStamp?.() : undefined;
         if (stamper) {
             const inPlaceSave = target.toString() === document.uri.toString();
             text = stampFileInfoText(text, {
                 ...stamper,
                 fileName: target.fsPath,
+                newIdentity,
                 reviewOnly: inPlaceSave && onlyReviewChanged(document.savedText, text),
             });
         }

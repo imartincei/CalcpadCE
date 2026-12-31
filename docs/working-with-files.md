@@ -59,7 +59,7 @@ You can use them in `#include`, `#read`, `#write`, `#append`, and `<img src="...
 | `{project}` | The folder of the current job or document, for files that change from project to project | `#ProjectPath folder` |
 | `{library}` | A shared folder of reusable files, such as a firm-wide function or materials library | `#LibraryPath folder` |
 | `{user}` | The home folder of the current user: `%USERPROFILE%` on Windows, `$HOME` on macOS/Linux | Always available |
-| `{s3:bucket-name}` | A bucket on an [S3 server](s3-server.md), for shared files with version history. Read-only: `#write` and `#append` do not upload to it | Available after you sign in on the **S3** tab |
+| `{s3:bucket-name}` | A bucket on an [S3 server](s3-server.md), for shared files with version history. `#write` and `#append` to it are [uploaded when you choose](s3-server.md#writing-results-to-a-bucket) | Available after you sign in on the **S3** tab |
 
 To keep edits to a central library from breaking older files, point `#LibraryPath` to a project-specific copy of it.
 
@@ -82,6 +82,9 @@ The file is then found even if it is renamed:
 
 Both IDs are shown in the [Properties tab](calcpadce-panel.md#properties).
 If several files in the folder have the same **Base ID**, the one with the highest version is used.
+
+**Save As** gives the new file its own **Base ID** and **ID**, like a new file, so it is not found in place of the original.
+An ordinary save and renaming a file keep them.
 See [S3 Server](s3-server.md#referencing-a-file-by-id) for how IDs work with version history.
 
 ### Environment variables

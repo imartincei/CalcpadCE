@@ -5,9 +5,9 @@ db_engine = "sqlite"
 replication_factor = 1
 
 rpc_bind_addr = "[::]:3901"
-rpc_public_addr = "127.0.0.1:3901"
-# Set by the GARAGE_RPC_SECRET environment variable.
-rpc_secret = ""
+# The compose service name; garage-init connects here.
+rpc_public_addr = "garage:3901"
+# The RPC secret and admin token come from the environment.
 
 [s3_api]
 s3_region = "garage"
@@ -16,5 +16,3 @@ root_domain = ".s3.garage.localhost"
 
 [admin]
 api_bind_addr = "[::]:3903"
-# Set by the GARAGE_ADMIN_TOKEN environment variable.
-admin_token = ""

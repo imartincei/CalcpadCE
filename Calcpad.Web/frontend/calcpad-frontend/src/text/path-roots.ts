@@ -129,6 +129,7 @@ export function resolvePathRoot(
     resolve: (dir: string, file: string) => string,
     homeDir: string | null = null,
 ): string {
+    if (isS3Token(rawValue)) return rawValue;
     const withUser = homeDir !== null && isUserToken(rawValue) ? expandUserToken(rawValue, homeDir) : rawValue;
     return resolve(documentDir, expandEnvVars(withUser));
 }
@@ -156,8 +157,8 @@ export function resolveDeclaredPathRoots(
  * Expands a leading root token in `raw` against `roots` (and `{user}` against `homeDir`),
  * returning `raw` unchanged with `ok: true` for anything that isn't a token reference, so a
  * caller can run this unconditionally ahead of its own environment-variable expansion. `ok:
- * false` means the root was never declared or `homeDir` is unavailable, and the token is left
- * in place rather than guessed at.
+ * false` means the root was never declared, `homeDir` is unavailable, or the reference is to an
+ * S3 bucket, and the token is left in place rather than guessed at.
  */
 export function expandPathRootToken(
     raw: string,
@@ -175,7 +176,7 @@ export function expandPathRootToken(
     if (kind === null) return { expanded: raw, ok: true };
 
     const root = roots[kind];
-    if (root === null) return { expanded: raw, ok: false };
+    if (root === null || isS3Token(root)) return { expanded: raw, ok: false };
 
     const tokenLength = (kind === 'project' ? PROJECT_TOKEN : LIBRARY_TOKEN).length;
     let rest = raw.slice(tokenLength);
@@ -218,7 +219,7 @@ export function createReferenceResolver(
     }
 
     async function resolveRoot(rawValue: string | null, home: string | null): Promise<string | null> {
-        if (rawValue === null) return null;
+        if (rawValue === null || isS3Token(rawValue)) return rawValue;
         const withUser = home !== null && isUserToken(rawValue) ? expandUserToken(rawValue, home) : rawValue;
         return resolve(documentDir, await expandEnvVars(withUser));
     }
@@ -233,7 +234,13 @@ export function createReferenceResolver(
         }
         const home = isUserToken(raw) ? await ensureHomeDir() : null;
         const { expanded, ok } = expandPathRootToken(raw, resolvedRoots, home);
-        if (!ok) throw new Error(`Path root not declared for reference: ${raw}`);
+        if (!ok) {
+            const kind = getPathRootTokenKind(raw);
+            const root = kind && resolvedRoots[kind];
+            throw new Error(isS3Token(raw) || (root && isS3Token(root))
+                ? `S3 bucket files have no local path: ${raw}`
+                : `Path root not declared for reference: ${raw}`);
+        }
         return resolve(documentDir, await expandEnvVars(expanded));
     };
 }

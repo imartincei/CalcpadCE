@@ -2,7 +2,7 @@ import * as monaco from 'monaco-editor';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { appDataDir } from '@tauri-apps/api/path';
+import { appDataDir, documentDir } from '@tauri-apps/api/path';
 import {
     readTextFile,
     writeTextFile,
@@ -13,7 +13,7 @@ import {
     exists,
     stat,
 } from '@tauri-apps/plugin-fs';
-import { message as dialogMessage, ask as dialogAsk } from '@tauri-apps/plugin-dialog';
+import { message as dialogMessage, ask as dialogAsk, confirm as dialogConfirm } from '@tauri-apps/plugin-dialog';
 import { open as dialogOpen, save as dialogSave } from './file-dialog';
 import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
 import { Store } from '@tauri-apps/plugin-store';
@@ -573,6 +573,37 @@ export class TauriMessageBridge extends BaseMessageBridge {
             // A dialog that never opened must not be read as consent to discard.
             return 'cancel';
         }
+    }
+
+    // ---- S3 check-out prompts ----
+
+    async s3Confirm(title: string, message: string, choices: { id: string; label: string }[]): Promise<string | null> {
+        const [first, second] = choices;
+        if (!second)
+            return await dialogConfirm(message, { title, kind: 'warning', okLabel: first.label }) ? first.id : null;
+        const answer = await this.confirmThreeWay({ title, message, yesLabel: first.label, noLabel: second.label });
+        return answer === 'yes' ? first.id : answer === 'no' ? second.id : null;
+    }
+
+    /** Where to keep a copy outside the S3 folders, so it never starts in one. */
+    async s3PickKeepAs(suggestedName: string, extension: string): Promise<string | null> {
+        const last = this.getDialogDefaultPath();
+        const dir = last && !/[\\/]s3-checkouts([\\/]|$)/.test(last) ? last : await documentDir();
+        const selected = await dialogSave({
+            title: 'Save File',
+            defaultPath: pathResolve(dir, suggestedName),
+            filters: [{ name: extension, extensions: [extension] }],
+        });
+        if (!selected) return null;
+        return selected.toLowerCase().endsWith(`.${extension.toLowerCase()}`) ? selected : `${selected}.${extension}`;
+    }
+
+    async s3Reveal(path: string): Promise<void> {
+        await revealItemInDir(path);
+    }
+
+    s3Alert(message: string): void {
+        void this.showAlert('S3', message, 'warning');
     }
 
     // ---- File operations (exposed for menu actions) ----

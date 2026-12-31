@@ -15,6 +15,21 @@ namespace Calcpad.Core
 
         /// <summary>The cache path of the file in <paramref name="folderPath"/> whose id (exact) or baseId (latest) matches.</summary>
         string ResolveId(string folderPath, Guid id);
+
+        /// <summary>The cache path a path in a working folder reads from; null for any other path.</summary>
+        string MirrorPath(string fullPath);
+
+        /// <summary>True for a checked-out worksheet or a working copy record.</summary>
+        bool IsProtected(string fullPath);
+
+        /// <summary>True for a path whose writes are held for upload instead of made in place.</summary>
+        bool IsOutput(string fullPath);
+
+        /// <summary>Runs <paramref name="write"/> on the file behind an output path, and returns the file written.</summary>
+        string WriteOutput(string fullPath, string worksheetPath, bool append, Action<string> write);
+
+        /// <summary>What this worksheet wrote to the path and hasn't uploaded, or null.</summary>
+        string OwnOutput(string fullPath, string worksheetPath);
     }
 
     /// <summary>
@@ -50,11 +65,30 @@ namespace Calcpad.Core
                 && (fullPath.Length == root.Length || fullPath[root.Length] is '/' or '\\');
         }
 
+        /// <summary>Where a reference to <paramref name="fullPath"/> is read from: S3 working folders read the bucket.</summary>
+        public static string Redirect(string fullPath) =>
+            string.IsNullOrEmpty(fullPath) ? fullPath : RemoteProvider?.MirrorPath(fullPath) ?? fullPath;
+
+        public static bool IsOutput(string fullPath) => RemoteProvider?.IsOutput(fullPath) == true;
+
+        /// <summary>Why <paramref name="fullPath"/> can't be written to, or null when it can.</summary>
+        public static string OutputError(string fullPath, string target) =>
+            IsIdReference(fullPath, out _) || IsRemote(fullPath) && !IsOutput(fullPath)
+                ? string.Format(Messages.Cannot_write_to_id_or_S3_path_0, target)
+                : RemoteProvider?.IsProtected(fullPath) == true
+                    ? string.Format(Messages.Cannot_write_to_checked_out_file_0, target)
+                    : null;
+
+        /// <summary><see cref="Resolve"/> for <c>#read</c>, which sees the worksheet's own pending output.</summary>
+        public static string ResolveData(string fullPath, string worksheetPath) =>
+            (string.IsNullOrEmpty(fullPath) ? null : RemoteProvider?.OwnOutput(fullPath, worksheetPath)) ?? Resolve(fullPath);
+
         public static string Resolve(string fullPath)
         {
             if (string.IsNullOrEmpty(fullPath))
                 return fullPath;
 
+            fullPath = Redirect(fullPath);
             var remote = IsRemote(fullPath);
             if (IsIdReference(fullPath, out var id))
             {
@@ -73,8 +107,8 @@ namespace Calcpad.Core
                 return null;
 
             var key = id.ToString();
-            string latest = null;
-            var latestVersion = -1;
+            string best = null;
+            (bool Exact, int Version) bestRank = default;
             foreach (var file in Directory.EnumerateFiles(folder))
             {
                 if (!FileMetadata.IsWorksheet(file))
@@ -83,15 +117,16 @@ namespace Calcpad.Core
                 var entry = GetLocalEntry(file);
                 if (entry is null)
                     continue;
-                if (string.Equals(entry.Id, key, StringComparison.OrdinalIgnoreCase))
-                    return file;
-                if (string.Equals(entry.BaseId, key, StringComparison.OrdinalIgnoreCase) && entry.Version > latestVersion)
-                {
-                    latest = file;
-                    latestVersion = entry.Version;
-                }
+                var exact = string.Equals(entry.Id, key, StringComparison.OrdinalIgnoreCase);
+                if (!exact && !string.Equals(entry.BaseId, key, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var rank = (exact, entry.Version);
+                var order = best is null ? 1 : rank.CompareTo(bestRank);
+                if (order > 0 || order == 0 && string.CompareOrdinal(file, best) < 0)
+                    (best, bestRank) = (file, rank);
             }
-            return latest;
+            return best;
         }
 
         private static Entry GetLocalEntry(string file)
@@ -100,7 +135,17 @@ namespace Calcpad.Core
             if (LocalEntries.TryGetValue(file, out var cached) && cached.Modified == modified)
                 return cached;
 
-            var info = FileMetadata.ReadFileInfo(file);
+            string text;
+            try
+            {
+                text = FileMetadata.ReadText(file);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                // Not cached, so a locked file is retried.
+                return null;
+            }
+            var info = FileMetadata.TryReadFileInfo(text);
             var entry = new Entry(modified,
                 FileMetadata.GetString(info, FileMetadata.BaseIdKey),
                 FileMetadata.GetString(info, FileMetadata.IdKey),

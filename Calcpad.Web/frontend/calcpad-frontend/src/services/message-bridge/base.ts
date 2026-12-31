@@ -18,6 +18,8 @@ import type { ImageStorageMode, PickedImage } from '../image-utils';
 import { extractPlotsFromHtml, type ExtractedPlot } from '../plot-extract';
 import { extractUiControls, readUiOverrides, selectionLineRange } from '../ui-overrides';
 import { readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, stampFileInfoText, pdfDocumentTitle } from '../file-info';
+import { uploadToS3 } from '../s3';
+import { runS3Action, s3Translator, type S3CheckoutHost } from '../s3-checkouts';
 import { planMetadataFooter, toRangeEdits, type LineEdit } from '../metadata-footer';
 import { planUiOverridesToSource } from '../ui-source-sync';
 import type { LineRange, UiControl } from '../ui-overrides';
@@ -517,6 +519,9 @@ export abstract class BaseMessageBridge {
             case 's3Upload':
                 void this.handleS3Upload(message);
                 break;
+            case 's3Action':
+                void this.handleS3Action(message);
+                break;
             case 'updateS3Url':
                 this.setExtraSetting('s3Url', String(message.value ?? '').trim());
                 break;
@@ -959,6 +964,7 @@ export abstract class BaseMessageBridge {
                 userName: this.getExtraSetting('userName') ?? '',
                 programVersion: this.programVersion,
                 fileName: this.activeDocumentName(),
+                newIdentity: true,
             }));
         } catch (error) {
             await this.onExportError(
@@ -1286,8 +1292,7 @@ export abstract class BaseMessageBridge {
     }
 
     /** Applies footer edits through the model, since a compiled worksheet's editor is read-only. */
-    private applyFooterEdits(edits: LineEdit[]): void {
-        const model = this.getActiveMonacoEditor()?.getModel();
+    private applyFooterEdits(edits: LineEdit[], model = this.getActiveMonacoEditor()?.getModel()): void {
         if (!model || !edits.length) return;
         const ranges = toRangeEdits(edits, model.getLineCount(), i => model.getLineMaxColumn(i + 1) - 1, model.getEOL());
         model.pushStackElement();
@@ -1322,7 +1327,21 @@ export abstract class BaseMessageBridge {
         this.postToVue({ type: 's3Response', id: message.id, ...reply });
     }
 
-    /** Uploads the active document, then replaces its text with the server-stamped copy. */
+    private _s3Host?: S3CheckoutHost;
+
+    /** Lets the host's editor take part in check-outs. */
+    setS3Host(host: S3CheckoutHost): void {
+        this._s3Host = host;
+    }
+
+    private async handleS3Action(message: any): Promise<void> {
+        const reply = this._s3Host
+            ? await runS3Action(this._s3Host, message)
+            : { status: 200, data: { message: s3Translator(message.locale)('Check-out is not available here.'), error: true } };
+        this.postToVue({ type: 's3Response', id: message.id, ...reply });
+    }
+
+    /** Uploads the active document, then stamps its footer with the new version. */
     private async handleS3Upload(message: any): Promise<void> {
         const model = this.getActiveMonacoEditor()?.getModel();
         if (!model) {
@@ -1331,19 +1350,30 @@ export abstract class BaseMessageBridge {
         }
         const content = model.getValue();
         const { sourceFilePath } = await this.buildFileContext(content);
-        const reply = await this.apiClient.s3Request('POST', 'upload', {
-            bucket: message.bucket, key: message.key, content, sourceFilePath, force: !!message.force,
-        });
-        const data = reply.data as { info?: unknown; content?: unknown } | null;
-        if (reply.status === 200 && typeof data?.content === 'string') {
-            model.pushStackElement();
-            model.pushEditOperations([], [{ range: model.getFullModelRange(), text: data.content }], () => null);
-            model.pushStackElement();
-            this.refreshDocumentMetadata();
-            this.postToVue({ type: 's3Response', id: message.id, status: 200, data: { info: data.info } });
-            return;
-        }
+        const key = String(message.key ?? '');
+        const reply = await uploadToS3(
+            request => this.apiClient.s3Request('POST', 'upload', request),
+            { bucket: String(message.bucket ?? ''), key, content, sourceFilePath },
+            {
+                userName: this.getExtraSetting('userName') ?? '',
+                programVersion: this.programVersion,
+                fileName: sourceFilePath ?? key,
+            },
+            {
+                text: () => model.isDisposed() ? null : model.getValue(),
+                apply: edits => {
+                    this.applyFooterEdits(edits, model);
+                    return true;
+                },
+            },
+        );
+        this.refreshDocumentMetadata();
         this.postToVue({ type: 's3Response', id: message.id, ...reply });
+        // The S3 tab may no longer be open to show this.
+        if ((reply.data as { stamped?: boolean } | null)?.stamped === false) {
+            await this.showAlert('S3 upload',
+                `Uploaded ${key}, but its new ID and version could not be written to the file.`, 'warning');
+        }
     }
 
     /** Writes the Properties tab's saved #UI values, and hands them to the in-memory store. */
@@ -1411,7 +1441,7 @@ interface MonacoModelLike {
     getLineCount(): number;
     getLineMaxColumn(line: number): number;
     getEOL(): string;
-    getFullModelRange(): MonacoRangeLike;
+    isDisposed(): boolean;
     pushStackElement(): void;
     pushEditOperations(before: [], edits: { range: MonacoRangeLike; text: string }[], cursorComputer: () => null): unknown;
 }

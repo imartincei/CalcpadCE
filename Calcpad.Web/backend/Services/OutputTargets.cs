@@ -111,6 +111,13 @@ namespace Calcpad.Server.Services
             if (!TryExpandToken(pathRoots, ref raw, reportErrors: true, reference, owner, line, out var isToken))
                 return null; // error already recorded
 
+            var error = OutputError(raw, reference.Raw);
+            if (error is not null)
+            {
+                errors.Add($"{owner}, line {line}: {reference.Directive} {reference.Raw} — {error}");
+                return null;
+            }
+
             if (!TryResolveTarget(raw, out var isAbsolute, out _, out _))
                 return isToken ? raw : null;
 
@@ -123,8 +130,8 @@ namespace Calcpad.Server.Services
         }
 
         /// <summary>
-        /// Expands a <c>&lt;project&gt;</c>/<c>&lt;library&gt;</c>/<c>&lt;user&gt;</c> token
-        /// target in place. False only on an undeclared root, optionally reporting it — a
+        /// Expands a <c>&lt;project&gt;</c>/<c>&lt;library&gt;</c>/<c>&lt;user&gt;</c>/<c>{s3:}</c>
+        /// token target in place. False only on an undeclared root, optionally reporting it — a
         /// caller's own pre-scan does not, since the real <see cref="Rewrite"/> pass reports the
         /// same failure itself later.
         /// </summary>
@@ -142,6 +149,22 @@ namespace Calcpad.Server.Services
             if (reportErrors)
                 errors.Add($"{owner}, line {line}: {reference.Directive} {reference.Raw} — {error}");
             return false;
+        }
+
+        private string? OutputError(string expandedToken, string raw)
+        {
+            try
+            {
+                var expanded = Environment.ExpandEnvironmentVariables(expandedToken);
+                var full = rootDirectory.Length == 0
+                    ? Path.GetFullPath(expanded)
+                    : Path.GetFullPath(expanded, rootDirectory);
+                return FileReferences.OutputError(full, raw);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>

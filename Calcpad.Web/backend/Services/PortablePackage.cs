@@ -91,10 +91,12 @@ namespace Calcpad.Server.Services
             // below, will.
             outputs.Prepare(EnumerateOutputReferences(documents.Texts), pathRoots);
             foreach (var path in documents.Texts.Keys.OrderBy(p => p, StringComparer.Ordinal))
-                rewritten[path] = RewriteDocument(documents.Texts[path], path, rootDirectory, zipPaths,
+                rewritten[path] = RewriteDocument(documents.Texts[path], path, rootPath, rootDirectory, zipPaths,
                     outputs, pathRoots, errors);
             if (errors.Count > 0)
                 return Failed(errors);
+
+            DropS3Roots(rewritten, rootPath);
 
             entries[innerName] = Utf8.GetBytes(bom ? '﻿' + rewritten[rootPath] : rewritten[rootPath]);
             foreach (var (path, name) in members)
@@ -109,7 +111,9 @@ namespace Calcpad.Server.Services
                             + "be rewritten for the first — which would change the data the second "
                             + "reads. Keep the two apart.");
 
-                    entries[entryName] = Utf8.GetBytes(text);
+                    entries[entryName] = FileMetadata.IsCompiled(path)
+                        ? FileMetadata.EncodeText(text, path, File.ReadAllBytes(path))
+                        : Utf8.GetBytes(text);
                     continue;
                 }
                 try
@@ -216,7 +220,7 @@ namespace Calcpad.Server.Services
                             continue;
                         }
 
-                        if (!TryResolve(raw, ResolveDirectory(reference, directory), out var resolved))
+                        if (!TryResolve(raw, ResolveDirectory(reference, directory), Reader(reference, rootPath), out var resolved))
                         {
                             errors.Add(Unreadable(owner, lineNumber, reference, reference.Raw));
                             continue;
@@ -243,7 +247,7 @@ namespace Calcpad.Server.Services
                         }
                         try
                         {
-                            texts[resolved] = File.ReadAllText(resolved);
+                            texts[resolved] = FileMetadata.ReadText(resolved);
                             queue.Enqueue((resolved, depth + 1));
                         }
                         catch (Exception ex)
@@ -356,6 +360,7 @@ namespace Calcpad.Server.Services
         private static string RewriteDocument(
             string text,
             string path,
+            string rootPath,
             string rootDirectory,
             IReadOnlyDictionary<string, string> zipPaths,
             OutputTargets outputs,
@@ -394,11 +399,54 @@ namespace Calcpad.Server.Services
                 }
 
                 var isInclude = reference.Kind == ReferenceKind.Include;
-                if (!TryResolve(raw, isInclude ? directory : rootDirectory, out var resolved))
+                if (!TryResolve(raw, isInclude ? directory : rootDirectory, Reader(reference, rootPath), out var resolved))
                     return null;
 
                 var fromDirectory = isInclude ? ZipDirectory(zipPaths[path]) : string.Empty;
                 return ZipRelative(fromDirectory, zipPaths[resolved]);
+            }
+        }
+
+        /// <summary>
+        /// A packaged <c>{s3:}</c> root would still demand a sign-in, so one that no line uses any
+        /// more is pointed at the package itself, which keeps the line numbers.
+        /// </summary>
+        private static void DropS3Roots(Dictionary<string, string> documents, string rootPath)
+        {
+            var needed = new HashSet<bool>();
+            foreach (var text in documents.Values)
+                foreach (var (line, _) in Lines(text))
+                {
+                    var code = line.TrimStart();
+                    if (PathRoots.IsDeclaration(code.AsSpan(), out _, out _, out _))
+                        continue;
+                    // In a comment only an image source uses a root
+                    var used = code is ['\'' or '"', ..] ? string.Join(' ', Scan(line).Select(r => r.Raw)) : line;
+                    if (used.Contains("{project}", StringComparison.OrdinalIgnoreCase))
+                        needed.Add(true);
+                    if (used.Contains("{library}", StringComparison.OrdinalIgnoreCase))
+                        needed.Add(false);
+                }
+
+            foreach (var path in documents.Keys.ToList())
+            {
+                var sb = new StringBuilder();
+                foreach (var (line, terminator) in Lines(documents[path]))
+                {
+                    var code = line.TrimStart();
+                    if (PathRoots.IsDeclaration(code, out var isProject, out var start, out var length)
+                        && PathRoots.IsS3Token(code.AsSpan(start, length)) && !needed.Contains(isProject))
+                    {
+                        start += line.Length - code.Length;
+                        // Included files sit one folder down, and every declaration must agree
+                        var root = PathComparer.Equals(path, rootPath) ? "." : "..";
+                        sb.Append(line, 0, start).Append(root).Append(line[(start + length)..]);
+                    }
+                    else
+                        sb.Append(line);
+                    sb.Append(terminator);
+                }
+                documents[path] = sb.ToString();
             }
         }
 
@@ -424,19 +472,25 @@ namespace Calcpad.Server.Services
             return string.Join('/', Enumerable.Repeat("..", from.Length - common).Concat(to.Skip(common)));
         }
 
+        /// <summary>The worksheet reading a data file, which sees its own pending outputs.</summary>
+        private static string? Reader(Reference reference, string rootPath) =>
+            reference.Kind == ReferenceKind.Data ? rootPath : null;
+
         /// <summary>
         /// Resolves a written reference the way the directive that carries it does: environment
-        /// variables expanded, then taken relative to the folder of the file it was written in.
+        /// variables expanded, taken relative to the folder of the file it was written in, then
+        /// looked up by id or fetched from S3.
         /// </summary>
-        private static bool TryResolve(string raw, string directory, out string resolved)
+        private static bool TryResolve(string raw, string directory, string? reader, out string resolved)
         {
             resolved = string.Empty;
             try
             {
                 var expanded = Environment.ExpandEnvironmentVariables(raw);
-                resolved = directory.Length > 0
+                var full = directory.Length > 0
                     ? Path.GetFullPath(expanded, directory)
                     : Path.GetFullPath(expanded);
+                resolved = reader is null ? FileReferences.Resolve(full) : FileReferences.ResolveData(full, reader);
                 return true;
             }
             catch

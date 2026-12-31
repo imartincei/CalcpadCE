@@ -95,6 +95,7 @@ namespace Calcpad.Server.Services
         private static string RewriteDirectives(
             string text, string? sourceFilePath, OutputTargets outputs, PathRoots pathRoots, List<string> errors)
         {
+            var rootDirectory = Path.GetDirectoryName(sourceFilePath) ?? string.Empty;
             var sb = new StringBuilder(text.Length);
             var lineNumber = 0;
             var embedded = 0;
@@ -137,18 +138,22 @@ namespace Calcpad.Server.Services
                 var references = WorksheetReferences.Scan(line);
                 var needsRewrite = references.Exists(r => r.IsOutput
                     || r.Kind == WorksheetReferences.ReferenceKind.Image
-                        && PathRoots.IsRootToken(r.Raw));
+                        && (PathRoots.IsRootToken(r.Raw) || IsIdImage(r.Raw)));
                 sb.Append(needsRewrite ? WorksheetReferences.Rewrite(line, references, Target) : line)
                   .Append('\n');
             }
             return sb.ToString();
 
+            static bool IsIdImage(string src) =>
+                (!WorksheetReferences.IsExternalSource(src) || Path.IsPathRooted(src))
+                && FileReferences.IsIdReference(src, out _);
+
             string? Target(WorksheetReferences.Reference r)
             {
                 if (r.IsOutput)
                     return outputs.Rewrite(r, "the worksheet", lineNumber);
-                if (r.Kind != WorksheetReferences.ReferenceKind.Image
-                    || !PathRoots.IsRootToken(r.Raw))
+                var isToken = PathRoots.IsRootToken(r.Raw);
+                if (r.Kind != WorksheetReferences.ReferenceKind.Image || !isToken && !IsIdImage(r.Raw))
                     return null;
 
                 if (!pathRoots.TryExpand(r.Raw, out var expandedSrc, out var tokenError))
@@ -158,8 +163,13 @@ namespace Calcpad.Server.Services
                 }
                 try
                 {
-                    return Path.GetFullPath(Environment.ExpandEnvironmentVariables(expandedSrc))
-                        .Replace('\\', '/');
+                    var expanded = Environment.ExpandEnvironmentVariables(expandedSrc);
+                    var full = isToken || rootDirectory.Length == 0
+                        ? Path.GetFullPath(expanded)
+                        : Path.GetFullPath(expanded, rootDirectory);
+                    var resolved = FileReferences.Resolve(full);
+                    // An id that matches nothing stays as written.
+                    return isToken || resolved != full ? resolved.Replace('\\', '/') : null;
                 }
                 catch
                 {
@@ -191,7 +201,8 @@ namespace Calcpad.Server.Services
 
                 try
                 {
-                    var full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(src), directory)
+                    var full = FileReferences.Resolve(
+                            Path.GetFullPath(Environment.ExpandEnvironmentVariables(src), directory))
                         .Replace('\\', '/');
                     return $"{match.Groups[1].Value}{full}{match.Groups[3].Value}";
                 }

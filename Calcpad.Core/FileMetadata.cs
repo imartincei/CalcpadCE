@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Calcpad.Core
 {
@@ -26,6 +27,8 @@ namespace Calcpad.Core
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
+        private static readonly Regex HtmlCommentEnd = new("--(!?)>", RegexOptions.Compiled);
+
         public static bool IsWorksheet(string path)
         {
             var ext = Path.GetExtension(path);
@@ -39,21 +42,12 @@ namespace Calcpad.Core
         public static string DecodeText(byte[] bytes, string path) =>
             IsCompiled(path) ? CpdzCodec.Decode(bytes).Text : new UTF8Encoding(false).GetString(bytes);
 
+        /// <summary>The text of a worksheet or data file on disk, decompressing .cpdz.</summary>
+        public static string ReadText(string path) =>
+            IsCompiled(path) ? CpdzCodec.Decode(File.ReadAllBytes(path)).Text : File.ReadAllText(path);
+
         public static byte[] EncodeText(string text, string path, byte[] original) =>
             IsCompiled(path) ? CpdzCodec.Encode(text, original) : new UTF8Encoding(false).GetBytes(text);
-
-        /// <summary>The fileInfo object of a worksheet on disk, or null when it has none.</summary>
-        public static JsonObject ReadFileInfo(string path)
-        {
-            try
-            {
-                return TryReadFileInfo(DecodeText(File.ReadAllBytes(path), path));
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            {
-                return null;
-            }
-        }
 
         public static JsonObject TryReadFileInfo(string text)
         {
@@ -86,7 +80,7 @@ namespace Calcpad.Core
 
             if (data is not null)
             {
-                var line = $"{block.Indent}'<!--{data.ToJsonString(JsonOptions)}-->";
+                var line = $"{block.Indent}{Footer(data)}{(block.TrailingQuote ? "'" : "")}";
                 lines.RemoveRange(block.Start, block.End - block.Start + 1);
                 lines.Insert(block.Start, line);
                 return string.Join(eol, lines);
@@ -102,12 +96,19 @@ namespace Calcpad.Core
                 else
                     footer.Add(Anchor);
             }
-            footer.Add($"'<!--{new JsonObject { [FileInfoKey] = info }.ToJsonString(JsonOptions)}-->");
+            footer.Add(Footer(new JsonObject { [FileInfoKey] = info }));
 
             // A trailing newline stays where it was, after the footer.
             var insertAt = lines.Count > 0 && lines[^1].Length == 0 ? lines.Count - 1 : lines.Count;
             lines.InsertRange(insertAt, footer);
             return string.Join(eol, lines);
+        }
+
+        // An apostrophe ends the CalcpadCE comment and "-->" the HTML one.
+        private static string Footer(JsonObject data)
+        {
+            var json = data.ToJsonString(JsonOptions).Replace("'", "\\u0027");
+            return $"'<!--{HtmlCommentEnd.Replace(json, "--$1\\u003e")}-->";
         }
 
         private static string[] SplitLines(string text) =>
@@ -121,12 +122,18 @@ namespace Calcpad.Core
             return -1;
         }
 
-        private readonly record struct CommentBlock(int Start, int End, string Indent, JsonObject Data);
+        private readonly record struct CommentBlock(int Start, int End, string Indent, bool TrailingQuote, JsonObject Data);
 
         /// <summary>The <c>'&lt;!--{json}--&gt;</c> comment ending on <paramref name="end"/>, which may span lines via <c>_</c>.</summary>
         private static CommentBlock FindLastComment(IReadOnlyList<string> lines, int end)
         {
-            if (end < 0 || !lines[end].TrimEnd().EndsWith("-->", StringComparison.Ordinal))
+            if (end < 0)
+                return default;
+
+            var tail = lines[end].TrimEnd();
+            var quote = tail.EndsWith("-->'", StringComparison.Ordinal) || tail.EndsWith("-->\"", StringComparison.Ordinal)
+                ? tail[^1] : default;
+            if (quote == default && !tail.EndsWith("-->", StringComparison.Ordinal))
                 return default;
 
             var start = end;
@@ -154,9 +161,14 @@ namespace Calcpad.Core
 
             var opener = lines[start];
             var indent = opener[..(opener.Length - opener.TrimStart().Length)];
+            if (quote != default && quote != opener[indent.Length])
+                return default;
+
             try
             {
-                return new CommentBlock(start, end, indent, JsonNode.Parse(sb.ToString()) as JsonObject);
+                var data = JsonNode.Parse(sb.ToString(),
+                    documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject;
+                return new CommentBlock(start, end, indent, quote != default, data);
             }
             catch (JsonException)
             {

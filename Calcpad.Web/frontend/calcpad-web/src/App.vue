@@ -562,6 +562,7 @@
       :file-path="fileConflictState.filePath"
       :mine="fileConflictState.mine"
       :theirs="fileConflictState.theirs"
+      :server="fileConflictState.server"
       @resolve="resolveFileConflict"
     />
 
@@ -2502,8 +2503,10 @@ function resolveOpenLink(ok: boolean): void {
 interface FileConflictState {
   title: string
   filePath: string
-  mine: string
-  theirs: string
+  mine: string | null
+  theirs: string | null
+  /** Set for a refused S3 upload, instead of a change on disk. */
+  server?: string
   resolve: (choice: FileConflictChoice | null) => void
 }
 

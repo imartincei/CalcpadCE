@@ -505,16 +505,20 @@ export class CalcpadApiClient {
         }
     }
 
-    /** Calls the local server's `/api/s3` relay; a non-2xx answer is returned rather than hidden, so callers can show its `error`. */
+    /** Calls the `/api/s3` relay, returning non-2xx answers too. A GET sends `ifNoneMatch` as a header. */
     public async s3Request(method: string, path: string, body?: unknown): Promise<S3Result> {
         const url = await this.resolveUrl('/api/s3/' + path.replace(/^\/+/, ''), 'S3');
         if (url === null) return { status: 0, data: { error: NO_SERVER_ERROR } };
+        const condition = method === 'GET' ? (body as { ifNoneMatch?: string } | undefined)?.ifNoneMatch : undefined;
+        if (method === 'GET') body = undefined;
+        const headers = body === undefined ? this.authHeaders() : this.jsonHeaders();
         try {
             const response = await fetch(url, {
                 method,
-                headers: body === undefined ? this.authHeaders() : this.jsonHeaders(),
+                headers: condition ? { ...headers, 'If-None-Match': condition } : headers,
                 body: body === undefined ? undefined : JSON.stringify(body),
-                signal: AbortSignal.timeout(60000),
+                // The local server gives up on a stalled transfer, so a slow one is left to finish.
+                signal: AbortSignal.timeout(/^(upload|checkout|checkin|resolve|discard)$/.test(path) ? 600000 : 60000),
             });
             const text = await response.text();
             let data: unknown = null;

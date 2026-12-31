@@ -907,7 +907,7 @@ namespace Calcpad.Core
                 {
                     var sourceDir = !string.IsNullOrEmpty(SourceFilePath)
                         ? System.IO.Path.GetDirectoryName(SourceFilePath) : null;
-                    var options = new ReadWriteOptions(s, 0, sourceDir, _pathRoots);
+                    var options = new ReadWriteOptions(s, 0, sourceDir, _pathRoots, SourceFilePath);
                     if (options.Name.IsEmpty)
                         return;
 
@@ -940,11 +940,11 @@ namespace Calcpad.Core
                         return;
 
                     var m = _parser.GetMatrix(options.Name.ToString(), options.Type);
-                    DataExchange.Write(options, m, AllowDataWrite);
+                    var written = DataExchange.Write(options, m, AllowDataWrite, SourceFilePath);
 
                     if (_isVisible)
                         ReportDataExchageResult(options, keyword == Keyword.Write ? "written to" : "appended to",
-                            AllowDataWrite);
+                            AllowDataWrite, written);
                 }
             }
             else if (_isCheck)
@@ -956,7 +956,7 @@ namespace Calcpad.Core
             }
         }
 
-        private void ReportDataExchageResult(ReadWriteOptions options, string command, bool done = true)
+        private void ReportDataExchageResult(ReadWriteOptions options, string command, bool done = true, string written = null)
         {
             _sb.Append($"<p{HtmlId}>")
                .Append($"Matrix <span class=\"eq\">{new HtmlWriter(Settings.Math, false).FormatVariable(options.Name.ToString(), string.Empty, true)}</span>")
@@ -968,7 +968,7 @@ namespace Calcpad.Core
             {
                 var name = $"{options.Path}.{options.Ext}";
                 if (done)
-                    _sb.Append($"<a href=\"file:///{options.FullPath.Replace('\\', '/')}\">{name}</a>");
+                    _sb.Append($"<a href=\"file:///{(written ?? options.FullPath).Replace('\\', '/')}\">{name}</a>");
                 else
                     _sb.Append(name);
             }

@@ -610,4 +610,10 @@
   <data name="Unrecognized_UI_property_0" xml:space="preserve">
     <value>'{0}' не е разпознато свойство на #UI.</value>
   </data>
+  <data name="Cannot_write_to_id_or_S3_path_0" xml:space="preserve">
+    <value>Не може да се записва в {0}. Идентификаторите на файлове и файловете в S3 са само за четене.</value>
+  </data>
+  <data name="Cannot_write_to_checked_out_file_0" xml:space="preserve">
+    <value>Не може да се записва в {0}. Файлът е извлечен за редактиране от S3.</value>
+  </data>
 </root>

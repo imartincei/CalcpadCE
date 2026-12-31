@@ -188,13 +188,19 @@ namespace Calcpad.Core
             /// The target is checked whether or not <paramref name="allowWrite"/> lets the write run,
             /// so a deferred one reports what a real one would refuse.
             /// </summary>
-            internal static void Write(ReadWriteOptions options, string[][] data, bool allowWrite)
+            internal static string Write(ReadWriteOptions options, string[][] data, bool allowWrite, string worksheet)
             {
                 if ($"{options.Path}.{options.Ext}" == ".")
                     throw Exceptions.MissingFileName();
 
+                var error = FileReferences.OutputError(options.FullPath, $"{options.Path}.{options.Ext}".TrimEnd('.'));
+                if (error is not null)
+                    throw new MathParserException(error, "CPD-5707", CalcpadErrorKind.Values);
+
+                // An S3 output's folders are made as needed
+                var isOutput = FileReferences.IsOutput(options.FullPath);
                 var dir = Path.GetDirectoryName(options.FullPath);
-                if (!Directory.Exists(dir))
+                if (!isOutput && !Directory.Exists(dir))
                     throw Exceptions.PathNotFound(dir);
 
                 if (options.IsExcel &&
@@ -203,14 +209,26 @@ namespace Calcpad.Core
                     throw Exceptions.FileFormatNotSupported(options.Ext.ToString());
 
                 if (!allowWrite)
-                    return;
+                    return null;
+
+                // The options can't be captured by a lambda
+                var (excel, append, separator) = (options.IsExcel, options.Append, options.Separator);
+                var (sheet, start, end) = (options.Sheet.ToString(), options.Start.ToString(), options.End.ToString());
+                void WriteTo(string path)
+                {
+                    if (excel)
+                        ExcelData.Write(path, sheet, start, end, data, append);
+                    else
+                        WriteCSV(path, data, start, end, separator, append);
+                }
 
                 try
                 {
-                    if (options.IsExcel)
-                        WriteExcel(options, data);
-                    else
-                        WriteCSV(options, data);
+                    if (isOutput)
+                        return FileReferences.RemoteProvider.WriteOutput(options.FullPath, worksheet, append, WriteTo);
+
+                    WriteTo(options.FullPath);
+                    return options.FullPath;
                 }
                 catch (Exception e) when (e is not MathParserException)
                 {
@@ -218,15 +236,15 @@ namespace Calcpad.Core
                 }
             }
 
-            private static void WriteCSV(ReadWriteOptions options, string[][] data)
+            private static void WriteCSV(string path, string[][] data, string rangeStart, string rangeEnd, char separator, bool append)
             {
-                var (start, end) = ParseBounds(options.Start, options.End);
+                var (start, end) = ParseBounds(rangeStart, rangeEnd);
                 var i0 = Math.Max(0, start.row - 1);
                 var n = data.Length;
                 if (end.row > 0)
                     n = Math.Min(n, end.row);
 
-                using var writer = new StreamWriter(options.FullPath, options.Append);
+                using var writer = new StreamWriter(path, append);
                 var j0 = Math.Max(0, start.col - 1);
                 for (int i = i0; i < n; ++i)
                 {
@@ -237,20 +255,12 @@ namespace Calcpad.Core
                     if (m > 0)
                     {
                         var row = new ArraySegment<string>(data[i], j0, m);
-                        writer.WriteLine(string.Join<string>(options.Separator, row));
+                        writer.WriteLine(string.Join<string>(separator, row));
                     }
                     else
                         writer.WriteLine();
                 }
                 writer.Close();
-            }
-
-            private static void WriteExcel(ReadWriteOptions options, string[][] matrix)
-            {
-                var sheet = options.Sheet.ToString();
-                var start = options.Start.ToString();
-                var end = options.End.ToString();
-                ExcelData.Write(options.FullPath, sheet, start, end, matrix, options.Append);
             }
         }
     }

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using Calcpad.Core;
 using Calcpad.Server.Services.S3;
@@ -14,12 +13,18 @@ namespace Calcpad.Server.Controllers
     /// </summary>
     [ApiController]
     [Route("api/s3")]
-    public class S3Controller(S3Session session, S3RemoteFileProvider provider) : ControllerBase
+    public partial class S3Controller(S3Session session, S3RemoteFileProvider provider) : ControllerBase
     {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+        // The S3 server's limit; JSON escaping can double an upload body
+        private const long MaxObjectBytes = 100 * 1024 * 1024;
+        private const long MaxUploadBodyBytes = 2 * MaxObjectBytes + 1024 * 1024;
+
+        private sealed record RemoteObject(string Key, bool Latest, string? Id, string? BaseId, int Version,
+            string? UpdatedBy, string? UpdatedAt, string? Sha256 = null, string? UploadSha256 = null);
 
         public sealed record SessionRequest(string Url, string Username, string Password);
-        public sealed record UploadRequest(string Bucket, string Key, string Content, string? SourceFilePath, bool Force);
+        public sealed record UploadRequest(string Bucket, string Key, string Content, string? SourceFilePath);
 
         [HttpGet("session")]
         public IActionResult GetSession() => Ok(SessionInfo());
@@ -39,10 +44,13 @@ namespace Calcpad.Server.Controllers
 
             try
             {
-                using var response = await S3Session.Http.PostAsJsonAsync(new Uri(baseUrl, "api/auth/login"),
-                    new { request.Username, request.Password }, HttpContext.RequestAborted);
+                using var login = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUrl, "api/auth/login"))
+                {
+                    Content = JsonContent.Create(new { request.Username, request.Password })
+                };
+                using var response = await S3Session.SendAsync(login, S3Session.SlowAnswerWithin, ct: HttpContext.RequestAborted);
                 if (!response.IsSuccessStatusCode)
-                    return await Relay(response);
+                    return await RelayError(response);
 
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(HttpContext.RequestAborted));
                 var token = json.RootElement.GetProperty("token").GetString();
@@ -52,9 +60,13 @@ namespace Calcpad.Server.Controllers
                 session.Set(baseUrl, token, json.RootElement.GetProperty("user"));
                 return Ok(SessionInfo());
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (IsUnreachable(ex))
             {
-                return StatusCode(StatusCodes.Status502BadGateway, new { error = $"Could not reach {baseUrl}: {ex.Message}" });
+                return BadGateway($"Could not reach {baseUrl}: {ex.Message}");
+            }
+            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                return BadGateway($"{baseUrl} did not answer like a CalcpadCE S3 server.");
             }
         }
 
@@ -66,83 +78,127 @@ namespace Calcpad.Server.Controllers
         }
 
         /// <summary>
-        /// Uploads worksheet text as a new version and returns it with the footer the server stamped,
-        /// so the editor can take the new baseId/id/version.
+        /// Uploads worksheet text as a new file and returns its info, so the editor can stamp
+        /// the new baseId/id/version. An existing file is checked in instead.
         /// </summary>
         [HttpPost("upload")]
+        [RequestSizeLimit(MaxUploadBodyBytes)]
         public async Task<IActionResult> Upload([FromBody] UploadRequest request)
         {
-            if (!session.IsConnected)
+            if (session.Current is not { } connection)
                 return NotSignedIn();
 
+            var key = request.Key.Replace('\\', '/').Trim('/');
+            if (!PathRoots.IsValidBucketName(request.Bucket) || key.Length == 0 || !S3Session.HasNoDotSegments(key))
+                return BadRequest(new { error = "Invalid bucket or key." });
+
             byte[]? original = null;
-            if (FileMetadata.IsCompiled(request.Key) && request.SourceFilePath is { } source
+            if (FileMetadata.IsCompiled(key) && request.SourceFilePath is { } source
                 && FileMetadata.IsCompiled(source) && System.IO.File.Exists(source))
                 original = await System.IO.File.ReadAllBytesAsync(source, HttpContext.RequestAborted);
-            var body = FileMetadata.EncodeText(request.Content, request.Key, original);
+            var body = FileMetadata.EncodeText(request.Content, key, original);
+            if (body.LongLength > MaxObjectBytes)
+                return TooLarge();
 
-            using var upload = session.CreateRequest(HttpMethod.Put, $"buckets/{request.Bucket}/objects/{S3Session.EscapeKey(request.Key)}");
+            using var upload = connection.CreateRequest(HttpMethod.Put,
+                $"buckets/{Uri.EscapeDataString(request.Bucket)}/objects/{S3Session.EscapeKey(key)}");
             upload.Content = new ByteArrayContent(body);
-            if (request.Force)
-                upload.Headers.TryAddWithoutValidation("If-Match", "*");
+            upload.Headers.TryAddWithoutValidation("If-None-Match", "*");
 
             try
             {
-                using var response = await S3Session.Http.SendAsync(upload, HttpContext.RequestAborted);
+                using var response = await S3Session.SendAsync(upload, S3Session.SlowAnswerWithin, ct: HttpContext.RequestAborted);
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    session.Expire(connection);
                 if (!response.IsSuccessStatusCode)
-                    return await Relay(response);
+                    return await RelayError(response);
 
-                var info = await response.Content.ReadFromJsonAsync<S3RemoteFileProvider.RemoteObject>(JsonOptions, HttpContext.RequestAborted);
+                connection.Reached();
+                var info = await response.Content.ReadFromJsonAsync<RemoteObject>(JsonOptions, HttpContext.RequestAborted);
                 if (info?.Id is null || info.BaseId is null)
-                    return StatusCode(StatusCodes.Status502BadGateway, new { error = "The S3 server returned no version info." });
+                    return BadGateway("The S3 server returned no version info.");
 
-                provider.Invalidate(request.Bucket, request.Key);
-                var stamped = FileMetadata.IsWorksheet(request.Key)
-                    ? FileMetadata.WithFileInfo(request.Content, new Dictionary<string, string>
-                    {
-                        [FileMetadata.BaseIdKey] = info.BaseId,
-                        [FileMetadata.IdKey] = info.Id,
-                        [FileMetadata.VersionKey] = info.Version.ToString(),
-                        ["lastUpdatedBy"] = info.UpdatedBy ?? string.Empty,
-                        ["lastUpdatedAt"] = info.UpdatedAt ?? string.Empty
-                    })
-                    : request.Content;
-                return Ok(new { info, content = stamped });
+                provider.Invalidate(request.Bucket);
+                return Ok(new { info });
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (IsUnreachable(ex) || ex is JsonException)
             {
-                return StatusCode(StatusCodes.Status502BadGateway, new { error = ex.Message });
+                return BadGateway(ex.Message);
             }
         }
 
         /// <summary>Forwards <c>/api/s3/remote/{path}</c> to <c>{server}/api/{path}</c> with the session token.</summary>
         [AcceptVerbs("GET", "POST", "PUT", "DELETE")]
         [Route("remote/{**path}")]
+        [RequestSizeLimit(MaxObjectBytes)]
         public async Task<IActionResult> Remote(string path)
         {
-            if (!session.IsConnected)
+            if (session.Current is not { } connection)
                 return NotSignedIn();
+            if (!S3Session.HasNoDotSegments(path ?? string.Empty))
+                return BadRequest(new { error = "Invalid path." });
+            if (Request.ContentLength > MaxObjectBytes)
+                return TooLarge();
 
-            using var forward = session.CreateRequest(new HttpMethod(Request.Method), path + Request.QueryString);
+            using var forward = connection.CreateRequest(new HttpMethod(Request.Method),
+                S3Session.EscapeKey(path ?? string.Empty) + Request.QueryString);
             if (Request.ContentLength > 0 || Request.Headers.TransferEncoding.Count > 0)
             {
-                using var reader = new StreamReader(Request.Body, Encoding.UTF8);
-                forward.Content = new StringContent(await reader.ReadToEndAsync(HttpContext.RequestAborted), Encoding.UTF8,
-                    Request.ContentType ?? "application/json");
+                forward.Content = new StreamContent(Request.Body);
+                forward.Content.Headers.ContentLength = Request.ContentLength;
+                forward.Content.Headers.TryAddWithoutValidation("Content-Type", Request.ContentType ?? "application/json");
             }
+            foreach (var name in (string[])["If-Match", "If-None-Match"])
+                if (Request.Headers.TryGetValue(name, out var value))
+                    forward.Headers.TryAddWithoutValidation(name, (IEnumerable<string?>)value);
 
+            HttpResponseMessage response;
             try
             {
-                using var response = await S3Session.Http.SendAsync(forward, HttpContext.RequestAborted);
-                if (response.StatusCode == HttpStatusCode.Unauthorized)
-                    session.Clear();
-                return await Relay(response);
+                response = await S3Session.SendAsync(forward, S3Session.SlowAnswerWithin,
+                    HttpCompletionOption.ResponseHeadersRead, HttpContext.RequestAborted);
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (IsUnreachable(ex))
             {
-                return StatusCode(StatusCodes.Status502BadGateway, new { error = ex.Message });
+                return BadGateway(ex.Message);
+            }
+
+            using (response)
+            {
+                if ((int)response.StatusCode < 500)
+                    connection.Reached();
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    session.Expire(connection);
+                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound
+                    && HttpMethods.IsGet(Request.Method)
+                    && path?.Split('/') is ["buckets", var bucket, "changes"])
+                    provider.Deny(connection, bucket);
+                await Stream(response);
+                return new EmptyResult();
             }
         }
+
+        private async Task Stream(HttpResponseMessage response)
+        {
+            Response.StatusCode = (int)response.StatusCode;
+            if (response.Content.Headers.ContentType is { } type)
+                Response.ContentType = type.ToString();
+            if (response.Headers.ETag is { } etag)
+                Response.Headers.ETag = etag.ToString();
+            foreach (var (name, values) in response.Headers)
+                if (name.StartsWith("X-Calcpad-", StringComparison.OrdinalIgnoreCase))
+                    Response.Headers[name] = values.ToArray();
+
+            if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotModified)
+                return;
+            Response.ContentLength = response.Content.Headers.ContentLength;
+            await response.Content.CopyToAsync(Response.Body, HttpContext.RequestAborted);
+        }
+
+        /// <summary>A transport failure or timeout, as opposed to the caller giving up.</summary>
+        private bool IsUnreachable(Exception ex) =>
+            ex is HttpRequestException or IOException
+            || ex is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested;
 
         private object SessionInfo() => new
         {
@@ -154,7 +210,13 @@ namespace Calcpad.Server.Controllers
         private ObjectResult NotSignedIn() =>
             StatusCode(StatusCodes.Status401Unauthorized, new { error = "Not signed in to an S3 server." });
 
-        private static async Task<IActionResult> Relay(HttpResponseMessage response)
+        private ObjectResult BadGateway(string error) =>
+            StatusCode(StatusCodes.Status502BadGateway, new { error });
+
+        private ObjectResult TooLarge() =>
+            StatusCode(StatusCodes.Status413PayloadTooLarge, new { error = "Files are limited to 100 MB." });
+
+        private static async Task<IActionResult> RelayError(HttpResponseMessage response)
         {
             var body = await response.Content.ReadAsStringAsync();
             return new ContentResult

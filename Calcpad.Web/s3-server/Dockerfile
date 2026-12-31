@@ -17,9 +17,9 @@ ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     Data__Path=/app/data/s3server.db
 
-RUN groupadd -r calcpad && useradd -r -g calcpad calcpad \
-    && mkdir -p /app/data && chown -R calcpad:calcpad /app/data
-USER calcpad
+# garage-init gives the credentials file to this UID.
+RUN mkdir -p /app/data && chown -R $APP_UID:$APP_UID /app/data
+USER $APP_UID
 
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Calcpad.S3Server.dll"]

@@ -62,6 +62,8 @@ bin/logs/**
 bin/cache/**
 bin/**/*.log
 bin/.calcpad-server.lock
+bin/.calcpad-server.clients/**
+bin/s3cache/**
 bin/appsettings.Development.json
 
 # Build-time environment config

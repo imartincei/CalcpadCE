@@ -152,6 +152,7 @@ namespace Calcpad.Core
                 return false;
             }
 
+            resolved = FileReferences.Redirect(resolved);
             if (FileReferences.IsRemote(resolved))
                 Directory.CreateDirectory(resolved);
 

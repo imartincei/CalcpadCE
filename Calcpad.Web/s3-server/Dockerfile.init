@@ -1,0 +1,7 @@
+# The Garage image has no shell, so copy its binary into one that does.
+FROM dxflrs/garage:v2.1.0 AS garage
+
+FROM alpine:3.22
+COPY --from=garage /garage /garage
+COPY garage-init.sh /init.sh
+ENTRYPOINT ["/bin/sh", "/init.sh"]

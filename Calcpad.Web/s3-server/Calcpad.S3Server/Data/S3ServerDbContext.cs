@@ -1,5 +1,6 @@
 using Calcpad.S3Server.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Calcpad.S3Server.Data
 {
@@ -8,6 +9,14 @@ namespace Calcpad.S3Server.Data
         public DbSet<User> Users => Set<User>();
         public DbSet<Bucket> Buckets => Set<Bucket>();
         public DbSet<BucketGrant> BucketGrants => Set<BucketGrant>();
+        public DbSet<ObjectLock> Locks => Set<ObjectLock>();
+
+        // SQLite returns an unspecified kind, which serializes without the Z.
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcConverter>();
+
+        private sealed class UtcConverter() : ValueConverter<DateTime, DateTime>(
+            v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -29,6 +38,12 @@ namespace Calcpad.S3Server.Data
             {
                 entity.ToTable("BucketGrants");
                 entity.HasKey(g => new { g.UserId, g.BucketName });
+            });
+
+            modelBuilder.Entity<ObjectLock>(entity =>
+            {
+                entity.ToTable("Locks");
+                entity.HasKey(l => new { l.BucketName, l.Key });
             });
         }
     }

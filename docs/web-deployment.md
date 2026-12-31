@@ -31,6 +31,7 @@ Either way the address has to stay on a loopback interface, or the server refuse
 The server watches its stdin and exits when it reaches EOF, so that it doesn't outlive the process that spawned it.
 That means a launch with redirected or piped stdin (`dotnet run | tee`, most CI steps) shuts down immediately.
 Set `CALCPAD_DETACHED=1` to opt out and keep the server running independently of its parent — this is what the VS Code extension does so one server can be shared across windows.
+The extension also passes `--client-dir`, so the server stops once no window is left.
 
 ## Authentication
 

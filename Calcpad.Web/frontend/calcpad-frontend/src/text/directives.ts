@@ -7,6 +7,7 @@
 
 import {
     isUserToken,
+    isS3Token,
     expandUserToken,
     scanDeclaredPathRoots,
     type PathRootKind,
@@ -154,7 +155,7 @@ export async function resolveCompletionPathRoots(
         if (fromServer !== null) return fromServer;
 
         const raw = declared[kind];
-        if (raw === null) return null;
+        if (raw === null || isS3Token(raw)) return raw;
         const withUser = homeDir !== null && isUserToken(raw) ? expandUserToken(raw, homeDir) : raw;
         return resolve(documentDir, await expandEnvVars(withUser));
     };

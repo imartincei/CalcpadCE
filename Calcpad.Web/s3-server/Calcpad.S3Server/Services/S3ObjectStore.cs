@@ -40,19 +40,20 @@ namespace Calcpad.S3Server.Services
         public Task DeleteBucketAsync(string bucket, CancellationToken ct = default) =>
             _s3.DeleteBucketAsync(bucket, ct);
 
-        public async Task<IReadOnlyList<string>> ListKeysAsync(string bucket, string prefix, CancellationToken ct = default)
+        public async Task<IReadOnlyList<ListedObject>> ListAsync(string bucket, CancellationToken ct = default)
         {
-            var keys = new List<string>();
-            var request = new ListObjectsV2Request { BucketName = bucket, Prefix = prefix };
+            var listed = new List<ListedObject>();
+            var request = new ListObjectsV2Request { BucketName = bucket };
             ListObjectsV2Response response;
             do
             {
                 response = await _s3.ListObjectsV2Async(request, ct);
                 if (response.S3Objects is { } objects)
-                    keys.AddRange(objects.Select(o => o.Key));
+                    listed.AddRange(objects.Select(o => new ListedObject(
+                        o.Key, o.Size, o.ETag ?? string.Empty, o.LastModified)));
                 request.ContinuationToken = response.NextContinuationToken;
             } while (response.IsTruncated == true);
-            return keys;
+            return listed;
         }
 
         public async Task<StoredObject?> HeadAsync(string bucket, string key, CancellationToken ct = default)
@@ -60,7 +61,7 @@ namespace Calcpad.S3Server.Services
             try
             {
                 var response = await _s3.GetObjectMetadataAsync(bucket, key, ct);
-                return new StoredObject(key, response.ContentLength, ReadMetadata(response.Metadata));
+                return new StoredObject(key, response.ContentLength, ReadMetadata(response.Metadata), response.ETag ?? string.Empty);
             }
             catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
             {
@@ -68,18 +69,55 @@ namespace Calcpad.S3Server.Services
             }
         }
 
-        public async Task<byte[]?> GetAsync(string bucket, string key, CancellationToken ct = default)
+        public async Task<ObjectStream?> OpenReadAsync(string bucket, string key, CancellationToken ct = default)
         {
             try
             {
-                using var response = await _s3.GetObjectAsync(bucket, key, ct);
-                using var ms = new MemoryStream();
-                await response.ResponseStream.CopyToAsync(ms, ct);
-                return ms.ToArray();
+                // Disposing the stream releases the response.
+                var response = await _s3.GetObjectAsync(bucket, key, ct);
+                return new ObjectStream(response.ResponseStream, response.ContentLength, response.ETag ?? string.Empty);
             }
             catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
             {
                 return null;
+            }
+        }
+
+        public async Task<bool> AddMetadataAsync(string bucket, string key, IReadOnlyDictionary<string, string> add,
+            string etag, CancellationToken ct = default)
+        {
+            try
+            {
+                var head = await _s3.GetObjectMetadataAsync(bucket, key, ct);
+                if (head.ETag != etag)
+                    return false;
+
+                // Replacing metadata drops whatever is not sent again.
+                var request = new CopyObjectRequest
+                {
+                    SourceBucket = bucket,
+                    SourceKey = key,
+                    DestinationBucket = bucket,
+                    DestinationKey = key,
+                    MetadataDirective = S3MetadataDirective.REPLACE,
+                    ETagToMatch = etag,
+                    ContentType = head.Headers.ContentType
+                };
+                request.Headers.CacheControl = head.Headers.CacheControl;
+                request.Headers.ContentDisposition = head.Headers.ContentDisposition;
+                request.Headers.ContentEncoding = head.Headers.ContentEncoding;
+                if (head.ExpiresString is { Length: > 0 } expires)
+                    request.Headers["Expires"] = expires;
+                foreach (var (existing, current) in ReadMetadata(head.Metadata))
+                    request.Metadata[existing] = current;
+                foreach (var (name, value) in add)
+                    request.Metadata[name] = value;
+                await _s3.CopyObjectAsync(request, ct);
+                return true;
+            }
+            catch (AmazonS3Exception ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.PreconditionFailed)
+            {
+                return false;
             }
         }
 

@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as os from 'os';
-import { pdfResponseError, isBrowserNotFound, isBrowserLaunchFailed, installPdfBrowser, CalcpadApiClient, combineSignals, resolveEffectivePdfSettings, pdfSettingsFromDocument, parseConvertErrorHeader, parseConvertPauseHeader, findMetadataCommentBlock, serializeMetadataComment, computeMetadataBlock, buildSourceDefinitionResolver, extractBodyHtml, UiOverrideStore, UiPauseStore, UiEditHistory, hasPauseSteps, writeUiOverrides, extractUiControls, variantRender, inlineImageSources, createReferenceResolver, isCompiledPath, documentHasUiDirectives, COMPILED_EXTENSION, MAX_COMPILED_IMAGE_TOTAL_BYTES, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, MAX_HTML_MIRROR_CHARS, MAX_INLINE_IMAGE_TOTAL_BYTES, previewSizeLimitChars, previewLimitNoticeHtml, formatSize, truncateForOutput, consoleRelayGuardScript, coerceLogLevel, setLogLevel, getLogLevel, ConnectionMonitor , getParseModeAt, toRangeEdits, readUiOverrides, planMetadataFooter, planUiValueToSource, uiOverrideKeysFor, uiControlsWithEditedValues, planFileInfoStamp, stampFileInfoText, onlyReviewChanged, pdfDocumentTitle, pdfViewerHtml, pdfPreviewErrorHtml } from 'calcpad-frontend';
+import { pdfResponseError, isBrowserNotFound, isBrowserLaunchFailed, installPdfBrowser, CalcpadApiClient, combineSignals, resolveEffectivePdfSettings, pdfSettingsFromDocument, parseConvertErrorHeader, parseConvertPauseHeader, findMetadataCommentBlock, serializeMetadataComment, computeMetadataBlock, buildSourceDefinitionResolver, extractBodyHtml, UiOverrideStore, UiPauseStore, UiEditHistory, hasPauseSteps, writeUiOverrides, extractUiControls, variantRender, inlineImageSources, createReferenceResolver, isCompiledPath, documentHasUiDirectives, COMPILED_EXTENSION, MAX_COMPILED_IMAGE_TOTAL_BYTES, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, MAX_HTML_MIRROR_CHARS, MAX_INLINE_IMAGE_TOTAL_BYTES, previewSizeLimitChars, previewLimitNoticeHtml, formatSize, truncateForOutput, consoleRelayGuardScript, coerceLogLevel, setLogLevel, getLogLevel, ConnectionMonitor , getParseModeAt, toRangeEdits, readUiOverrides, planMetadataFooter, planUiValueToSource, uiOverrideKeysFor, uiControlsWithEditedValues, planFileInfoStamp, stampFileInfoText, onlyReviewChanged, pdfDocumentTitle, pdfViewerHtml, pdfPreviewErrorHtml, isSaveAsCopy } from 'calcpad-frontend';
+import { createS3CheckoutHost, registerS3ServerTexts } from './s3CheckoutHost';
 import type { PdfSettings as FrontendPdfSettings, ExportVariant, UiControl, UiOverrides, CalcpadError, LineEdit, SourceEdit } from 'calcpad-frontend';
 import { CalcpadServerLinter } from './calcpadServerLinter';
 import { CalcpadRunDiagnostics } from './calcpadRunDiagnostics';
@@ -284,10 +285,21 @@ async function savedTextOf(document: vscode.TextDocument): Promise<string | unde
 
 async function fileInfoStampEdits(document: vscode.TextDocument): Promise<vscode.TextEdit[]> {
     const saved = await savedTextOf(document);
+    // VS Code reports a Save As as an ordinary save of the new file
+    // VS Code keeps closed documents around, so only those in a tab count as open
+    const inTabs = new Set(vscode.window.tabGroups.all.flatMap(group => group.tabs).flatMap(({ input }) =>
+        input instanceof vscode.TabInputText ? [input.uri.toString()]
+            : input instanceof vscode.TabInputTextDiff ? [input.original.toString(), input.modified.toString()]
+                : []));
+    const newIdentity = isSaveAsCopy(document.getText(), saved, vscode.workspace.textDocuments
+        .filter(other => other.uri.toString() !== document.uri.toString() && inTabs.has(other.uri.toString())
+            && (other.uri.scheme === 'file' || other.uri.scheme === 'untitled'))
+        .map(other => other.getText()));
     const edits = planFileInfoStamp(document.getText().split(/\r?\n/), {
         ...fileInfoStamper(),
         fileName: document.isUntitled ? '' : document.fileName,
-        reviewOnly: saved !== undefined && onlyReviewChanged(saved, document.getText()),
+        newIdentity,
+        reviewOnly: !newIdentity && saved !== undefined && onlyReviewChanged(saved, document.getText()),
     });
     return metadataTextEdits(document, edits);
 }
@@ -1686,7 +1698,8 @@ async function saveAsCompiled() {
         // {library} reference to an absolute path — so this resolver only needs to expand
         // env vars in whatever plain relative/absolute src the author wrote directly.
         const resolve = createReferenceResolver(bundled.content, documentDir, expandEnvVars, path.resolve, os.homedir);
-        const stamped = stampFileInfoText(bundled.content, { ...fileInfoStamper(), fileName: saveUri.fsPath });
+        const stamped = stampFileInfoText(bundled.content,
+            { ...fileInfoStamper(), fileName: saveUri.fsPath, newIdentity: true });
         // Refused rather than trimmed: the images become the file, so a compiled worksheet
         // that quietly dropped them would be a lossy save. The catch below turns it into
         // the failure message.
@@ -2427,6 +2440,15 @@ export async function activate(context: vscode.ExtensionContext) {
     };
     vueUiProvider.getSourceEditor = () => vscode.window.activeTextEditor ?? previewSourceEditor;
     vueUiProvider.getApiClient = () => sharedApiClient;
+    vueUiProvider.getS3Host = locale => createS3CheckoutHost({
+        client: () => sharedApiClient,
+        compiled: () => compiledEditor,
+        // A compiled worksheet's entered values are saved with it
+        blocked: (docKey, compiled) => !compiled && uiOverridesDirty.has(docKey)
+            || !!vueUiProvider?.hasMetadataDraft(docKey),
+    }, locale);
+    context.subscriptions.push(registerS3ServerTexts());
+    vueUiProvider.programVersion = extensionVersion;
     vueUiProvider.getParseMode = (document, line) =>
         definitionsService?.getCachedParseMode(document.uri.toString(), line)
         ?? getParseModeAt(i => document.lineAt(i).text, line);
@@ -2486,6 +2508,9 @@ export async function activate(context: vscode.ExtensionContext) {
         return uri && text !== undefined ? { uri, text } : undefined;
     };
     vueUiProvider.updateCompiledFileInfo = (uri, patch) => { compiledEditor?.updateFileInfo(uri, patch); };
+    vueUiProvider.getCompiledText = uri => compiledEditor?.sourceFor(uri);
+    vueUiProvider.getCompiledUploadText = uri => compiledEditor?.textWithValues(uri);
+    vueUiProvider.editCompiledSource = (uri, edits) => compiledEditor?.applyFooterEdits(uri, edits) ?? false;
     // VS Code 1.82 can't save a custom document by uri, so only the active worksheet can be saved, via the workbench.
     vueUiProvider.saveCompiled = async (uri) => {
         if (!compiledEditor?.isDirty(uri)) return true;
@@ -3141,8 +3166,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 export async function deactivate() {
     if (serverManager) {
-        // Leave the server running for other VS Code instances (option C).
-        // Use the `CalcPad: Stop Server` command to actually kill it.
+        // Not a kill: the server exits itself once no window is left.
         serverManager.disconnect();
     }
     if (linter) {

@@ -18,10 +18,37 @@ namespace Calcpad.S3Server.Services
         public SymmetricSecurityKey SigningKey => new(Encoding.UTF8.GetBytes(Secret));
     }
 
+    public enum UserChange
+    {
+        Ok,
+        NotFound,
+        LastAdmin
+    }
+
     public class AuthService(S3ServerDbContext db, JwtOptions jwt)
     {
         public const string UserIdClaim = "userId";
         public const string RoleClaim = "role";
+
+        // Keeps two admins from removing each other at once.
+        private static readonly SemaphoreSlim UserChangeLock = new(1, 1);
+
+        public static bool IsPlaceholder(string value) =>
+            value.StartsWith("replace-", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Puts the stored role on the principal; false when the user may no longer sign in.</summary>
+        public async Task<bool> RefreshRoleAsync(ClaimsPrincipal principal)
+        {
+            var userId = principal.FindFirst(UserIdClaim)?.Value;
+            var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+            if (user is null || !user.IsActive || principal.Identity is not ClaimsIdentity identity)
+                return false;
+
+            foreach (var claim in identity.FindAll(RoleClaim).ToList())
+                identity.RemoveClaim(claim);
+            identity.AddClaim(new Claim(RoleClaim, ((int)user.Role).ToString()));
+            return true;
+        }
 
         public async Task<AuthResponse?> LoginAsync(LoginRequest request)
         {
@@ -61,6 +88,8 @@ namespace Calcpad.S3Server.Services
                 logger.LogWarning("No users exist and Admin__Username/Admin__Password are not set, so nobody can sign in.");
                 return;
             }
+            if (IsPlaceholder(password))
+                throw new InvalidOperationException("Admin__Password is still the placeholder value.");
             db.Users.Add(new User
             {
                 Username = username,
@@ -81,33 +110,60 @@ namespace Calcpad.S3Server.Services
         public async Task<List<UserDto>> GetAllUsersAsync() =>
             (await db.Users.OrderBy(u => u.Username).ToListAsync()).ConvertAll(UserDto.FromUser);
 
-        public async Task<bool> UpdateUserAsync(string id, UpdateUserRequest request)
+        public async Task<UserChange> UpdateUserAsync(string id, UpdateUserRequest request)
         {
-            var user = await db.Users.FindAsync(id);
-            if (user == null)
-                return false;
+            await UserChangeLock.WaitAsync();
+            try
+            {
+                var user = await db.Users.FindAsync(id);
+                if (user == null)
+                    return UserChange.NotFound;
 
-            if (request.Role.HasValue)
-                user.Role = request.Role.Value;
-            if (request.IsActive.HasValue)
-                user.IsActive = request.IsActive.Value;
-            if (!string.IsNullOrEmpty(request.Password))
-                user.PasswordHash = HashPassword(request.Password);
-            await db.SaveChangesAsync();
-            return true;
+                var role = request.Role ?? user.Role;
+                var isActive = request.IsActive ?? user.IsActive;
+                if ((role != UserRole.Admin || !isActive) && await IsLastAdminAsync(user))
+                    return UserChange.LastAdmin;
+
+                user.Role = role;
+                user.IsActive = isActive;
+                if (!string.IsNullOrEmpty(request.Password))
+                    user.PasswordHash = HashPassword(request.Password);
+                await db.SaveChangesAsync();
+                await new BucketAccess(db).DropUnusableLocksAsync(id);
+                return UserChange.Ok;
+            }
+            finally
+            {
+                UserChangeLock.Release();
+            }
         }
 
-        public async Task<bool> DeleteUserAsync(string id)
+        public async Task<UserChange> DeleteUserAsync(string id)
         {
-            var user = await db.Users.FindAsync(id);
-            if (user == null)
-                return false;
+            await UserChangeLock.WaitAsync();
+            try
+            {
+                var user = await db.Users.FindAsync(id);
+                if (user == null)
+                    return UserChange.NotFound;
+                if (await IsLastAdminAsync(user))
+                    return UserChange.LastAdmin;
 
-            db.Users.Remove(user);
-            db.BucketGrants.RemoveRange(db.BucketGrants.Where(g => g.UserId == id));
-            await db.SaveChangesAsync();
-            return true;
+                db.Users.Remove(user);
+                db.BucketGrants.RemoveRange(db.BucketGrants.Where(g => g.UserId == id));
+                db.Locks.RemoveRange(db.Locks.Where(l => l.UserId == id));
+                await db.SaveChangesAsync();
+                return UserChange.Ok;
+            }
+            finally
+            {
+                UserChangeLock.Release();
+            }
         }
+
+        private async Task<bool> IsLastAdminAsync(User user) =>
+            user.Role == UserRole.Admin && user.IsActive
+            && !await db.Users.AnyAsync(u => u.Id != user.Id && u.Role == UserRole.Admin && u.IsActive);
 
         private static string HashPassword(string password) =>
             BCrypt.Net.BCrypt.EnhancedHashPassword(password, 12);

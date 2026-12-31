@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
-import { parseHeadings, DEFAULT_PDF_SETTINGS, extractPlotsFromHtml, buildZip, serializeMetadataComment, serializeSettingsDirective, hasMetadataContent, computeMetadataBlock, buildSourceDefinitionResolver, findUiDirectiveBlock, serializeUiDirective, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, coerceWriteMode, coerceLogLevel, stripCpdSnippetWrapper, readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, readUiOverrides, planMetadataFooter, planUiOverridesToSource, toRangeEdits, selectionLineRange } from 'calcpad-frontend';
+import type { S3CheckoutHost } from 'calcpad-frontend';
+import { parseHeadings, DEFAULT_PDF_SETTINGS, extractPlotsFromHtml, buildZip, serializeMetadataComment, serializeSettingsDirective, hasMetadataContent, computeMetadataBlock, buildSourceDefinitionResolver, findUiDirectiveBlock, serializeUiDirective, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, coerceWriteMode, coerceLogLevel, stripCpdSnippetWrapper, readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, readUiOverrides, planMetadataFooter, planUiOverridesToSource, toRangeEdits, selectionLineRange, uploadToS3, runS3Action } from 'calcpad-frontend';
 import type { CalcpadApiClient, ParseMode, ExtractedPlot, MetadataCommentBlock, MetadataCommentData, MetadataLayout, SettingsValues, UiDirectiveData, UiControl, LineEdit, HotkeyBinding, CustomSnippet } from 'calcpad-frontend';
 import { readCustomizations, customizationExtras, CUSTOMIZATION_KEYS, buildSettingToggle } from 'calcpad-frontend';
 import { CalcpadSettingsManager } from './calcpadSettings';
@@ -52,6 +53,13 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     public saveCompiled?: (uri: vscode.Uri) => Promise<boolean>;
     /** The local server's client, which the S3 tab's requests go through. */
     public getApiClient?: () => CalcpadApiClient | undefined;
+    public getS3Host?: (locale: string | undefined) => S3CheckoutHost;
+    private readonly _draftDocs = new Set<string>();
+    public getCompiledText?: (uri: vscode.Uri) => string | undefined;
+    /** A compiled worksheet as a save would write it, entered values included. */
+    public getCompiledUploadText?: (uri: vscode.Uri) => string | undefined;
+    public editCompiledSource?: (uri: vscode.Uri, edits: LineEdit[]) => boolean;
+    public programVersion = '';
 
     /** Parse mode at a document line. Set by the extension, so the server cache is used first. */
     public getParseMode?: (document: vscode.TextDocument, line: number) => ParseMode;
@@ -79,12 +87,17 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     ) {
         this._view = webviewView;
         this._webviewReady = false;
+        this._draftDocs.clear();
+        // A hidden view loses its content, and the unapplied forms with it
         webviewView.onDidChangeVisibility(() => {
-            if (!webviewView.visible) this._webviewReady = false;
+            if (webviewView.visible) return;
+            this._webviewReady = false;
+            this._draftDocs.clear();
         });
         webviewView.onDidDispose(() => {
             this._view = undefined;
             this._webviewReady = false;
+            this._draftDocs.clear();
         });
         this._outputChannel.appendLine('Resolving Vue webview view', 'verbose');
 
@@ -503,6 +516,13 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
                 this._settingsManager.setExtra('userName', String(data.value ?? '').trim());
                 break;
 
+            case 's3Action':
+                await this._handleS3Action(data);
+                break;
+            case 'metadataDraftDirty':
+                if (data.dirty) this._draftDocs.add(`${data.docKey} ${data.form}`);
+                else this._draftDocs.delete(`${data.docKey} ${data.form}`);
+                break;
             case 'updateS3Url':
                 this._settingsManager.setExtra('s3Url', String(data.value ?? '').trim());
                 break;
@@ -775,11 +795,14 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
             : undefined;
     }
 
+    private _rangeEdits(document: vscode.TextDocument, edits: LineEdit[]) {
+        const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
+        return toRangeEdits(edits, document.lineCount, i => document.lineAt(i).text.length, eol);
+    }
+
     private async _applyFooterEdits(editor: vscode.TextEditor, edits: LineEdit[]): Promise<void> {
         if (!edits.length) return;
-        const document = editor.document;
-        const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
-        const ranges = toRangeEdits(edits, document.lineCount, i => document.lineAt(i).text.length, eol);
+        const ranges = this._rangeEdits(editor.document, edits);
         await editor.edit(editBuilder => {
             for (const r of ranges)
                 editBuilder.replace(new vscode.Range(r.startLine, r.startCharacter, r.endLine, r.endCharacter), r.text);
@@ -811,32 +834,62 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         this._postS3Response(data.id, reply.status, reply.data);
     }
 
-    /** Uploads the active document, then replaces its text with the server-stamped copy. */
-    private async _handleS3Upload(data: { id: unknown; bucket?: string; key?: string; force?: boolean }): Promise<void> {
-        const client = this.getApiClient?.();
-        const editor = this.getCompiledSource?.() ? undefined : this._calcpadSourceEditor();
-        if (!client || !editor) {
-            this._postS3Response(data.id, 0, { error: 'No document is open.' });
-            return;
-        }
-        const document = editor.document;
-        const reply = await client.s3Request('POST', 'upload', {
-            bucket: data.bucket,
-            key: data.key,
-            content: document.getText(),
-            sourceFilePath: document.isUntitled ? undefined : document.uri.fsPath,
-            force: !!data.force,
-        });
-        const body = reply.data as { info?: unknown; content?: unknown } | null;
-        if (reply.status === 200 && typeof body?.content === 'string') {
-            const content = body.content;
-            const whole = new vscode.Range(0, 0, document.lineCount, 0);
-            await editor.edit(editBuilder => editBuilder.replace(document.validateRange(whole), content));
-            this.refreshDocumentMetadata();
-            this._postS3Response(data.id, 200, { info: body.info });
-            return;
-        }
+    /** True when the panel holds a form for this document that was not applied. */
+    public hasMetadataDraft(docKey: string): boolean {
+        return [...this._draftDocs].some(entry => entry.startsWith(`${docKey} `));
+    }
+
+    private async _handleS3Action(data: any): Promise<void> {
+        const host = this.getS3Host?.(data.locale);
+        if (!host) return;
+        const reply = await runS3Action(host, data);
         this._postS3Response(data.id, reply.status, reply.data);
+    }
+
+    /** Uploads the active document or compiled worksheet, then stamps its footer with the new version. */
+    private async _handleS3Upload(data: { id: unknown; bucket?: string; key?: string }): Promise<void> {
+        const client = this.getApiClient?.();
+        const compiled = this.getCompiledSource?.();
+        const document = compiled ? undefined : this._calcpadSourceEditor()?.document;
+        const content = compiled ? this.getCompiledUploadText?.(compiled.uri) : document?.getText();
+        if (!client || content === undefined) {
+            this._postS3Response(data.id, 0, { error: client ? 'No document is open.' : 'No CalcpadCE server is available.' });
+            return;
+        }
+        const sourceFilePath = compiled ? compiled.uri.fsPath
+            : document!.isUntitled ? undefined : document!.uri.fsPath;
+        const key = String(data.key ?? '');
+        const reply = await uploadToS3(
+            request => client.s3Request('POST', 'upload', request),
+            { bucket: String(data.bucket ?? ''), key, content, sourceFilePath },
+            {
+                userName: this._settingsManager.getExtra('userName', ''),
+                programVersion: this.programVersion,
+                fileName: sourceFilePath ?? key,
+            },
+            compiled
+                ? {
+                    text: () => this.getCompiledText?.(compiled.uri) ?? null,
+                    apply: edits => this.editCompiledSource?.(compiled.uri, edits) ?? false,
+                }
+                : {
+                    text: () => document!.isClosed ? null : document!.getText(),
+                    // TextEditor.edit fails once the editor is hidden.
+                    apply: edits => {
+                        const change = new vscode.WorkspaceEdit();
+                        for (const r of this._rangeEdits(document!, edits))
+                            change.replace(document!.uri, new vscode.Range(r.startLine, r.startCharacter, r.endLine, r.endCharacter), r.text);
+                        return vscode.workspace.applyEdit(change);
+                    },
+                },
+        );
+        this.refreshDocumentMetadata();
+        this._postS3Response(data.id, reply.status, reply.data);
+        // The S3 tab may no longer be open to show this.
+        if ((reply.data as { stamped?: boolean } | null)?.stamped === false) {
+            void vscode.window.showWarningMessage(
+                `Uploaded ${key}, but its new ID and version could not be written to the file.`);
+        }
     }
 
     /** Moves saved values of plain `#UI` lines into the source; the controls are rendered afresh to match the text. */
@@ -903,6 +956,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
 
     /** Tell the panel to drop a document's unapplied Properties form. */
     public discardMetadataDraft(docKey: string) {
+        for (const entry of this._draftDocs) if (entry.startsWith(`${docKey} `)) this._draftDocs.delete(entry);
         this._view?.webview.postMessage({ type: 'metadataDraftDiscard', docKey });
     }
 

@@ -40,9 +40,9 @@ namespace Calcpad.Highlighter.ContentResolution
                     string raw;
                     try
                     {
-                        raw = File.ReadAllText(path);
+                        raw = FileMetadata.ReadText(path);
                     }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
                     {
                         return string.Empty;
                     }

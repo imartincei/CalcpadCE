@@ -13,7 +13,7 @@ namespace Calcpad.Core
             var sourceDir = string.IsNullOrEmpty(sourceFilePath)
                 ? null
                 : System.IO.Path.GetDirectoryName(sourceFilePath);
-            var options = new ReadWriteOptions(s, 0, sourceDir, pathRoots);
+            var options = new ReadWriteOptions(s, 0, sourceDir, pathRoots, sourceFilePath);
             if (options.Name.IsEmpty || !options.Data.IsEmpty || !TryGetDataPath(s, out var start, out var length))
                 return null;
 

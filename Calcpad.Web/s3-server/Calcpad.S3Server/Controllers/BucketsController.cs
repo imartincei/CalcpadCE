@@ -12,7 +12,7 @@ namespace Calcpad.S3Server.Controllers
     [ApiController]
     [Route("api/buckets")]
     [Authorize]
-    public class BucketsController(S3ServerDbContext db, IObjectStore store, BucketAccess access) : ControllerBase
+    public class BucketsController(S3ServerDbContext db, IObjectStore store, ObjectService objects, BucketAccess access) : ControllerBase
     {
         [HttpGet]
         public async Task<IActionResult> List()
@@ -33,6 +33,8 @@ namespace Calcpad.S3Server.Controllers
         {
             if (!PathRoots.IsValidBucketName(request.Name))
                 return BadRequest(new { error = "Bucket names are 3-63 lowercase letters, digits, dots or hyphens." });
+            if (ObjectService.IsReservedName(request.Name))
+                return BadRequest(new { error = $"'{request.Name}' is a reserved file name on Windows." });
             if (!Enum.IsDefined(request.Kind))
                 return BadRequest(new { error = "Invalid bucket kind" });
             if (await db.Buckets.FindAsync(request.Name) is not null)
@@ -73,11 +75,13 @@ namespace Calcpad.S3Server.Controllers
             }
             catch (AmazonS3Exception ex) when (ex.ErrorCode == "BucketNotEmpty")
             {
-                return Conflict(new { error = "Bucket is not empty" });
+                return Conflict(new { error = "Bucket is not empty. Archived versions of overwritten or deleted files still count." });
             }
             db.Buckets.Remove(entry);
             db.BucketGrants.RemoveRange(db.BucketGrants.Where(g => g.BucketName == bucket));
+            db.Locks.RemoveRange(db.Locks.Where(l => l.BucketName == bucket));
             await db.SaveChangesAsync();
+            objects.ForgetIndex(bucket);
             return NoContent();
         }
 
@@ -103,6 +107,7 @@ namespace Calcpad.S3Server.Controllers
             else
                 grant.Role = request.Role;
             await db.SaveChangesAsync();
+            await access.DropUnusableLocksAsync(request.UserId);
             return NoContent();
         }
 
@@ -116,6 +121,7 @@ namespace Calcpad.S3Server.Controllers
 
             db.BucketGrants.Remove(grant);
             await db.SaveChangesAsync();
+            await access.DropUnusableLocksAsync(userId);
             return NoContent();
         }
     }

@@ -1884,6 +1884,18 @@ namespace Calcpad.Core {
             }
         }
 
+        public static string Cannot_write_to_checked_out_file_0 {
+            get {
+                return ResourceManager.GetString("Cannot_write_to_checked_out_file_0", resourceCulture);
+            }
+        }
+
+        public static string Cannot_write_to_id_or_S3_path_0 {
+            get {
+                return ResourceManager.GetString("Cannot_write_to_id_or_S3_path_0", resourceCulture);
+            }
+        }
+
         public static string Invalid_S3_path_root_0 {
             get {
                 return ResourceManager.GetString("Invalid_S3_path_root_0", resourceCulture);

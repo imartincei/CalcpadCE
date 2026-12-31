@@ -1249,17 +1249,47 @@ GET /api/calcpad/snippets?category=Functions/Trigonometric
 These routes sit under `/api/s3`, not `/api/calcpad`.
 They connect this server to a Calcpad S3 server (see [../s3-server/README.md](../s3-server/README.md)), and the session token stays in this process.
 While signed in, `{s3:bucket}` path roots resolve through a local cache in `s3cache/`, a sibling of the logs folder.
+A read fetches the bucket's [change list](../s3-server/README.md#change-list-and-hashes) if the one held is older than 2 seconds, and downloads a file only when its hash differs from the copy.
+Downloads that do not match their hash are retried once and never kept.
+An upload through `/api/s3/upload` is seen by the next read.
+
+The cache holds only the files of running servers:
+
+- Each server process has its own folder, with a `.lock` file that it holds open, and a subfolder for each sign-in.
+- Signing out, signing in again, and a 401 delete that sign-in's subfolder.
+- Stopping the server deletes its folder.
+- The server started by VS Code stops about 10 seconds after the last window closes.
+- A killed server can't clean up, so each server start deletes the folders whose lock is free, in the background.
+- `s3cache/` is created when the first file is downloaded.
+
+| S3 server response | Cached copy |
+|--------------------|-------------|
+| Unreachable, timeout, 408, 429, or 5xx | Used, for path and id references alike |
+| 401 | Not used; the session ends and its cached files are deleted |
+| 403, 404, or another 4xx | Not used, and removed |
+
+A 403, 404, or another 4xx on a change list removes all of that bucket's cached copies.
+After a connection failure, timeout, 502, 503, or 504, cached copies are used without contacting the server for 30 seconds.
+Signing in again ends that wait.
+The server is given 5 seconds to start answering a change list or a download, and a download may pause for up to 10 seconds.
+Sign-ins, uploads, and relayed requests may be silent for up to 60 seconds.
+Results from `/lint`, `/highlight`, and the other content-resolution endpoints are discarded on sign-in and sign-out.
+Results that read S3 files are also discarded when a bucket's change list changes.
+Those with a local id reference, a failed local include, or a failed S3 fetch expire after 30 seconds.
 
 | Route | Description |
 |-------|-------------|
 | `GET /api/s3/session` | `{ connected, url, user }` |
-| `POST /api/s3/session` | Body `{ url, username, password }`. Signs in and returns the session. The S3 server's error is relayed on failure |
+| `POST /api/s3/session` | Body `{ url, username, password }`. Signs in and returns the session. The S3 server's error is relayed on failure, and **502** means the URL is unreachable or not an S3 server |
 | `DELETE /api/s3/session` | Signs out |
-| `POST /api/s3/upload` | Body `{ bucket, key, content, sourceFilePath?, force }`. Uploads a new version and returns `{ info, content }`, where `content` is the text with the server-stamped `fileInfo` footer |
-| `GET\|POST\|PUT\|DELETE /api/s3/remote/{path}` | Forwards to the S3 server's `/api/{path}` with the session token |
+| `POST /api/s3/upload` | Body `{ bucket, key, content, sourceFilePath? }`. Uploads a **new** file and returns `{ info }`, its `VersionInfo` |
+| `POST /api/s3/checkout`, `GET /api/s3/checkouts`, `POST /api/s3/checkin`, `POST /api/s3/resolve`, `POST /api/s3/discard` | See [Check-out and working copies](#check-out-and-working-copies) |
+| `GET\|POST\|PUT\|DELETE /api/s3/remote/{path}` | Forwards to the S3 server's `/api/{path}` with the session token. Bodies are passed through as bytes, along with `If-Match`, `If-None-Match`, `ETag`, and `X-Calcpad-*`. `.` and `..` segments are rejected |
 
-The upload returns **409** when the server's latest version is not the one the content's footer `id` names.
-Pass `force: true` to overwrite it.
+`upload` of an existing key is **409** with `code: "exists"`, even while you hold its lock; change an existing file by checking it out.
+Only an exact repeat of content you hold no lock on, such as a retry after a lost reply, returns its info.
+Files are limited to 100 MB, on upload, check-in, and through `remote`.
+A **401** from any route ends the session.
 
 ```typescript
 interface ObjectInfo {
@@ -1275,8 +1305,198 @@ interface ObjectInfo {
   author: string | null;
   updatedBy: string | null;
   updatedAt: string | null;
+  uploadSha256: string | null; // the body as sent, before the footer was stamped
 }
 ```
+
+### Check-out and working copies
+
+An existing file is changed by checking it out, editing the working copy, and syncing or checking it in.
+The editor's Save writes the working copy like any local file, and only what is on disk is ever sent or kept, so save before calling these routes.
+Locks have no expiry, and other worksheets see a change only after it is uploaded.
+
+Working copies are stored in `CalcpadCE/s3-checkouts/{server}/{user}/{bucket}/{key}` under `%APPDATA%` on Windows, `~/.local/share` on Linux, and `~/Library/Application Support` on macOS.
+Set `CALCPAD_S3_WORKING_DIR` to use another folder.
+`{server}` and `{user}` are hashes of the server URL and user id, so take paths from the responses.
+Nothing deletes a working copy or pending output except a successful upload, an explicit discard (including `resolve`), or a recalculation that makes an output match the server again.
+Sign-out, server stop, and cache cleanup leave them.
+Desktop and VS Code share the folder, and one operation at a time runs on a file.
+
+All routes need a sign-in.
+`key` uses `/`.
+
+```typescript
+// POST /api/s3/checkout
+interface CheckoutRequest { bucket: string; key: string; }
+interface CheckoutResponse {
+  bucket: string;
+  key: string;
+  path: string;                  // open this file
+  baseVersionId: string | null;  // null for a file put straight into Garage
+  baseVersion: number;
+  existing: boolean;             // a working copy was already there and was not touched
+  outdated: boolean;             // the server has moved on since that copy was checked out
+}
+
+// GET /api/s3/checkouts
+interface CheckoutsResponse { checkouts: CheckoutEntry[]; }
+interface CheckoutEntry {
+  kind: "checkout" | "output" | null;  // null when the record can't be read
+  bucket: string | null;               // null, like key and path, when the record can't be read
+  key: string | null;
+  path: string | null;
+  baseVersionId: string | null;
+  baseVersion: number | null;
+  changed: boolean | null;             // differs from the checked-out version; true for outputs; null if unreadable
+  missing: boolean | null;             // the file was deleted or moved
+  lockHeld: boolean | null;            // false for outputs; null while the server is unreachable
+  lockedBy: string | null;             // set when someone else holds the lock
+  lockedAt: string | null;
+  writtenBy: string | null;            // outputs: "bucket/key" of a worksheet in the working folder, else its path; "" if unsaved
+  writtenAt: string | null;            // outputs
+  replaces: boolean | null;            // outputs: the key exists on the server; null if unknown
+  error: string | null;                // this entry could not be read
+}
+
+// POST /api/s3/checkin
+interface CheckinRequest {
+  bucket: string;
+  key: string;
+  keep?: boolean;                // Sync: upload, keep the lock, and stay checked out
+}
+interface CheckinResponse {
+  info: VersionInfo | null;      // the server's latest version; null if it was deleted and nothing was sent
+  uploaded: boolean;             // false when there was nothing to send, or an earlier attempt had arrived
+  kept: boolean;                 // the file is still in the working folder
+  lockHeld: boolean;             // meaningful only when kept
+  replaced: boolean;             // Sync rewrote the file (new footer); reload it
+  changed: boolean;              // the file still has text that is not on the server
+}
+
+// POST /api/s3/resolve, after a refusal with code "outdated"
+interface ResolveRequest {
+  bucket: string;
+  key: string;
+  choice: "mine" | "theirs" | "both";
+  serverHash: string;            // server.hash from the refusal the user was shown
+  keepAs?: string;               // "both": full path for the user's version
+}
+interface ResolveResponse {
+  path: string;
+  savedAs: string | null;
+  replaced: boolean;             // the file now holds the server's version
+  lockHeld: boolean;
+  baseVersionId?: string | null; // absent when only savedAs was written
+  baseVersion?: number;
+  lockedBy?: string;             // "both" while someone else holds the lock
+  lockedAt?: string;
+}
+
+// POST /api/s3/discard
+interface DiscardRequest {
+  bucket: string;
+  key: string;
+  keepAs?: string;               // save the changes here first
+  force?: boolean;               // or throw them away
+}
+interface DiscardResponse {
+  discarded: boolean;            // false when newer text was saved meanwhile; the lock is released
+  savedAs: string | null;
+}
+```
+
+**Sync** (`checkin` with `keep: true`) uploads a new version and keeps the lock, and the new version becomes the copy's base.
+The file is rewritten with the server's text, which has the new footer; if it was saved again during the upload, only its footer is updated, and `changed` is true.
+Syncing an unchanged copy uploads nothing and keeps the lock.
+It is refused like a check-in, including `outdated`.
+
+A check-in without `keep` releases the lock and deletes the copy.
+If the file is saved during it, the newer text stays, checked out again.
+An unchanged copy is released and deleted without uploading, even if the server has moved on.
+On any failure, the working copy and the lock stay.
+A check-in or Sync whose reply was lost can simply be repeated.
+
+The `resolve` choices:
+
+- `mine`: takes the lock if needed and makes the seen version the base, so the next `checkin` replaces it as a new version.
+- `theirs`: replaces the working copy with the server's version, and holds the lock. Reload the file.
+- `both`: saves the user's version at `keepAs`, then does `theirs`. While someone else holds the lock, it only saves, and returns `replaced: false`.
+
+`keepAs` must be a full path with the key's extension, outside the S3 folders, and naming no existing file.
+A worksheet saved there gets a new `baseId`, `id`, and `version` 1.
+
+#### Pending outputs
+
+A `#write` or `#append` aimed at S3 is saved in the working folder, never uploaded on its own, and listed by `GET checkouts` as `kind: "output"`.
+That covers `{s3:bucket}` paths (and roots pointing there) in any worksheet while signed in, and relative paths in a file in the working folder.
+If the target is a checked-out data file, the write changes that working copy instead, and no output is listed.
+Writing onto a checked-out worksheet, a file ID, or a `{s3:}` path while signed out is an error.
+
+- Relative writes in the working folder are recorded even while signed out.
+- A new output is based on the version in the bucket's change list, which is fetched once if this sign-in has none. If that fails, the base is unknown, stays unknown, and the write still succeeds.
+- Only the worksheet that last wrote an output reads it back; all others read the server's version. Unsaved worksheets count as one.
+- `#append` is a worksheet error if the server can't be reached and nothing is pending or cached.
+- `#append` starts from the server's content, then adds to the pending output on each calculation, like a local file.
+- Output matching the server's current version is not listed.
+- `checkin` uploads it (`keep` is ignored). A new key is created; an existing one is locked, checked against the base, uploaded, and unlocked. An unknown base with an existing file is `outdated`. If it is rewritten during the upload, the newer content stays pending (`kept: true`).
+- `resolve`: `mine` makes the seen version the base (call `checkin` next), `theirs` drops the output, and `both` saves it at `keepAs` and drops it. None of them takes a lock, and `replaced` is always false.
+- `discard` needs `force: true` or `keepAs`, and works offline.
+- `checkout` of a key with a pending output is refused with `pending_output`.
+
+Errors are `{ error, code?, lockedBy?, lockedAt?, server? }`.
+Branch on `code`, not on `error`.
+
+| Status | `code` | Meaning |
+|--------|--------|---------|
+| 409 | `outdated` | The server has a newer version, given in `server`. `lockedBy` is set if someone else also holds the lock |
+| 409 | `deleted` | The file is gone from the server. Upload the copy as a new file under another name, or `discard` with `keepAs` |
+| 423 | `locked` | Someone else has the lock (`lockedBy`, `lockedAt`) |
+| 423 | `not_checked_out` | The lock was released, and the server has not moved on. Call `checkout`, which keeps the copy, then check in |
+| 403 | `forbidden` | No write access to the bucket. The copy stays, and can be discarded |
+| 409 | `changed` | `discard` without `keepAs` or `force` on a changed copy or output, or the file changed during `resolve` |
+| 409 | `exists` | `keepAs`, or the key given to `upload`, names an existing file |
+| 409 | `busy` | Another window or app is working on this file; try again |
+| 409 | `pending_output` | `checkout` of a key with a pending output; upload or discard it first |
+| 400 | `bad_path` | `keepAs` is not usable |
+| 404 | `no_copy` | Nothing checked out or pending here for that key |
+| 409 | `missing` | The file is gone from the working folder. Discard it |
+| 409 | `name_clash` | A copy of a key differing only in case is checked out |
+| 502 | `unreachable` | The S3 server can't be reached; for `discard`, the lock could not be released |
+| 500 | `io` | A local file could not be read or written |
+
+A 400 or 401, and other errors relayed from the S3 server, may have no `code`.
+
+```typescript
+// Returned by upload and checkin
+interface VersionInfo {
+  key: string;
+  latest: boolean;
+  baseId: string | null;
+  id: string | null;
+  version: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  sha256: string | null;
+  uploadSha256: string | null;
+}
+
+// "outdated" carries the version that "mine" would replace, or "theirs" would take
+interface ServerVersion {
+  hash: string;
+  versionId: string | null;
+  version: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  text: string | null;           // decoded worksheet, .csv, or .txt, without a byte order mark; null for other files
+}
+```
+
+#### References from a working copy
+
+A relative or id reference in a working copy (`#include`, `#read`, `<img src>`, `#ProjectPath`, and `#LibraryPath`) reads the bucket folder the copy came from, through the cache.
+`{s3:}` paths read the server's version too, never a working copy.
+The exception is a `#read` of something the same worksheet wrote.
+A file that was put in the working folder by hand is read where it is.
 
 ---
 

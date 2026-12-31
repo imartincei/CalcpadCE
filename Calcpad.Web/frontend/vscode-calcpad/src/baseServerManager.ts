@@ -34,7 +34,8 @@ function isValidPid(pid: unknown): pid is number {
  * Manages the lifecycle of the bundled CalcPad server process, designed for cross-instance
  * reuse: multiple VS Code windows share one server discovered via a lock file at
  * `{basePath}/bin/.calcpad-server.lock`, and only the first instance to start spawns it.
- * The server is spawned detached, so it exits only via `calcpad.stopServer` or an OS signal.
+ * Each window keeps a marker named by its PID in `.calcpad-server.clients/`; the server is spawned
+ * detached and exits once no marker is live, or on `calcpad.stopServer`.
  */
 export class BaseServerManager {
     private static readonly MAX_RESTARTS = 3;
@@ -59,6 +60,9 @@ export class BaseServerManager {
     private _spawnFailed: boolean = false;
     private _spawnFailedCode: string | null = null;
     private lockFilePath: string;
+    private clientDir: string;
+    private _clientTimer: ReturnType<typeof setInterval> | null = null;
+    private _detached: boolean = false;
     /** Last-seen mtime of last-crash.dmp.crashreport.json (ms). Seeded at boot
      *  so an old dump from a previous extension run doesn't re-fire the watcher. */
     private _lastSeenDumpMtimeMs: number = 0;
@@ -87,7 +91,51 @@ export class BaseServerManager {
         this.mainLogger = mainLogger ?? logger;
         this.dotnetPath = dotnetPath;
         this.lockFilePath = path.join(basePath, 'bin', '.calcpad-server.lock');
+        this.clientDir = path.join(basePath, 'bin', '.calcpad-server.clients');
+        this.registerClient();
         this.startCrashWatcher();
+    }
+
+    /**
+     * Counts this window as a client. Rewritten on a timer, so the marker stays newer
+     * than any process that could reuse a dead window's PID.
+     */
+    private registerClient(): boolean {
+        if (this._detached) return false;
+        const write = (): boolean => {
+            try {
+                fs.mkdirSync(this.clientDir, { recursive: true });
+                fs.writeFileSync(path.join(this.clientDir, String(process.pid)), String(process.pid));
+                return true;
+            } catch {
+                return false;
+            }
+        };
+        this._clientTimer ??= setInterval(write, 5000);
+        return write();
+    }
+
+    private unregisterClient(): void {
+        this._detached = true;
+        if (this._clientTimer) {
+            clearInterval(this._clientTimer);
+            this._clientTimer = null;
+        }
+        try {
+            fs.rmSync(path.join(this.clientDir, String(process.pid)), { force: true });
+        } catch {
+            // the server drops it once our PID is gone
+        }
+    }
+
+    /** True when the server has committed to exiting for want of clients. */
+    private async isStopping(pid: number): Promise<boolean> {
+        const flag = path.join(this.clientDir, `stopping-${pid}`);
+        // It withdraws the flag at once if it then sees our marker.
+        for (let i = 0; i < 5 && fs.existsSync(flag); i++) {
+            await new Promise(r => setTimeout(r, 100));
+        }
+        return fs.existsSync(flag);
     }
 
     /** Announces a server this window can now talk to. URL first, so a status listener may use it. */
@@ -141,6 +189,12 @@ export class BaseServerManager {
             return null;
         }
 
+        if (!lock.starting && await this.isStopping(lock.pid)) {
+            this.log(`Server (PID ${lock.pid}) is shutting down — not reusing it`, 'verbose');
+            if (this.stillNamesSameServer(lock)) this.removeLockFile();
+            return null;
+        }
+
         try {
             process.kill(lock.pid, 0);
         } catch {
@@ -157,8 +211,11 @@ export class BaseServerManager {
             if (replaceUnhealthy && !lock.starting
                 && await this.probeLockedServer(lock) && this.stillNamesSameServer(lock)) {
                 this.log(`Existing server at port ${lock.port} failed two health checks (${why}) — replacing it`, 'warning');
-                this.killByPid(lock.pid);
-                this.removeLockFile();
+                await this.endS3Session(lock.port, lock.token, 500);
+                if (this.stillNamesSameServer(lock)) {
+                    this.killByPid(lock.pid);
+                    this.removeLockFile();
+                }
             } else {
                 this.log(`Existing server at port ${lock.port} failed its health check (${why}) — ignoring`, 'verbose');
             }
@@ -201,6 +258,8 @@ export class BaseServerManager {
             return;
         }
         this.onStatusChanged?.('starting', 'start');
+        // Before looking for a server, so one we reuse already counts us.
+        const registered = this.registerClient();
 
         // Reuse an existing server from another VS Code window if one is alive.
         const existing = await this.tryReuseExistingServer(true);
@@ -284,7 +343,7 @@ export class BaseServerManager {
         }
 
         // On POSIX, `detached: true` starts the child in its own process group so it
-        // survives this window exiting; stdio is still piped while we are alive. On Windows
+        // survives this window exiting while others use it; stdio is still piped while we are alive. On Windows
         // we deliberately do NOT detach: DETACHED_PROCESS leaves the server with no console,
         // forcing every console-subsystem browser helper it spawns during PDF generation to
         // allocate its own visible console window, and orphaned children survive anyway.
@@ -340,9 +399,14 @@ export class BaseServerManager {
             env: childEnv,
             cwd: path.join(this.basePath, 'bin'),
         };
+        const serverArgs = ['--urls', serverUrl];
+        // Without a marker of our own, the server would exit under us.
+        if (registered) {
+            serverArgs.push('--client-dir', this.clientDir, '--lock-file', this.lockFilePath);
+        }
         this.serverProcess = useAppHost
-            ? spawn(exePath, ['--urls', serverUrl], spawnOpts)
-            : spawn(this.dotnetPath, [dllPath, '--urls', serverUrl], spawnOpts);
+            ? spawn(exePath, serverArgs, spawnOpts)
+            : spawn(this.dotnetPath, [dllPath, ...serverArgs], spawnOpts);
         this.serverProcess.unref();
         this._owned = true;
         // Reset spawn-failure state for this attempt; the 'error' handler below will
@@ -503,9 +567,15 @@ export class BaseServerManager {
                     this.log(`Discarding stale placeholder lock (our own PID ${lock.pid}, no child to kill)`, 'verbose');
                 } else {
                     this.log(`Stopping shared server (PID ${lock.pid})`);
-                    this.killByPid(lock.pid);
+                    await this.endS3Session(lock.port, lock.token);
                 }
-                this.removeLockFile();
+                // The wait may have let another window start a new server.
+                if (lock.pid === process.pid) {
+                    this.removeLockFile();
+                } else if (this.stillNamesSameServer(lock)) {
+                    this.killByPid(lock.pid);
+                    this.removeLockFile();
+                }
             } else if (fs.existsSync(this.lockFilePath)) {
                 // Present but unreadable or out of range — nothing safe to kill,
                 // and leaving it would make every peer wait on a phantom server.
@@ -526,6 +596,7 @@ export class BaseServerManager {
         this._isRunning = false;
 
         if (pid) {
+            await this.endS3Session(this.port, this.authToken);
             this.killByPid(pid);
         }
         if (!spawnNeverStarted) {
@@ -551,12 +622,12 @@ export class BaseServerManager {
     }
 
     /**
-     * Detach from the server without killing it. Used by `deactivate()` so the
-     * server keeps running for other VS Code windows (and for this window if
-     * the extension reactivates).
+     * Detach without killing, for `deactivate()`: the server stays up for other windows,
+     * or a reload, and exits by itself once none are left.
      */
     public disconnect(): void {
         this._disposed = true;
+        this.unregisterClient();
         if (this.serverProcess) {
             // We were the owner, and the child was spawned detached + unref'd so it already
             // survives our exit. Drop our handle so Node doesn't keep the event loop alive on
@@ -571,7 +642,21 @@ export class BaseServerManager {
             this.serverProcess = null;
         }
         this._isRunning = false;
-        this.log('Disconnected from server (left running for other instances)');
+        this.log('Disconnected from server (it stops once no window is left)');
+    }
+
+    /** Windows has no SIGTERM, so the server deletes its S3 downloads before the kill. */
+    private async endS3Session(port: number, token: string | null | undefined, timeoutMs = 1500): Promise<void> {
+        if (process.platform !== 'win32') return;
+        try {
+            await fetch(`http://localhost:${port}/api/s3/session`, {
+                method: 'DELETE',
+                headers: token ? { [API_TOKEN_HEADER]: token } : {},
+                signal: AbortSignal.timeout(timeoutMs)
+            });
+        } catch {
+            // hung or gone; the kill follows
+        }
     }
 
     private killByPid(pid: number): void {

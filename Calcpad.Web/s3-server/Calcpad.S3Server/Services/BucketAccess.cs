@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Calcpad.S3Server.Data;
 using Calcpad.S3Server.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Calcpad.S3Server.Services
 {
@@ -21,6 +22,17 @@ namespace Calcpad.S3Server.Services
                 return UserRole.None;
 
             return Resolve(user.Role, await db.BucketGrants.FindAsync(userId, bucket));
+        }
+
+        /// <summary>Releases the locks a user can no longer check in.</summary>
+        public async Task DropUnusableLocksAsync(string userId)
+        {
+            var user = await db.Users.FindAsync(userId);
+            foreach (var held in await db.Locks.Where(l => l.UserId == userId).ToListAsync())
+                if (user is null || !user.IsActive
+                    || Resolve(user.Role, await db.BucketGrants.FindAsync(userId, held.BucketName)) < UserRole.Contributor)
+                    db.Locks.Remove(held);
+            await db.SaveChangesAsync();
         }
 
         public static UserRole Resolve(UserRole globalRole, BucketGrant? grant) =>

@@ -63,7 +63,7 @@ namespace Calcpad.Core
             string documentDirectory,
             Action<string> reportError)
         {
-            if (IsExternal(src))
+            if (IsExternal(src) && !(Path.IsPathRooted(src) && FileReferences.IsIdReference(src, out _)))
                 return null;
 
             src = DecodeLeadingToken(src);
@@ -76,13 +76,21 @@ namespace Calcpad.Core
             try
             {
                 expanded = Environment.ExpandEnvironmentVariables(expanded);
-                if (!hasToken && !Path.IsPathRooted(expanded))
+                var isId = FileReferences.IsIdReference(expanded, out _);
+                // A working copy's relative images are in the bucket
+                var fromCopy = !string.IsNullOrEmpty(documentDirectory)
+                    && FileReferences.Redirect(documentDirectory) != documentDirectory;
+                if (!hasToken && !isId && !fromCopy && !Path.IsPathRooted(expanded))
                     return expanded == src ? null : expanded;
 
                 var full = string.IsNullOrEmpty(documentDirectory)
                     ? Path.GetFullPath(expanded)
                     : Path.GetFullPath(expanded, documentDirectory);
-                return FileReferences.Resolve(full).Replace('\\', '/');
+                var resolved = FileReferences.Resolve(full);
+                // An id that matches nothing stays as written.
+                if (isId && !hasToken && resolved == full)
+                    return expanded == src ? null : expanded;
+                return resolved.Replace('\\', '/');
             }
             catch
             {

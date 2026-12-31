@@ -134,6 +134,7 @@ export function registerIncludeCompletionProvider(
                 // but reinsert completions in token form so the reference stays portable.
                 const root = resolvedRoots[tokenKind];
                 if (root === null) return { suggestions: [], incomplete: true };
+                if (isS3Token(root)) return { suggestions: [] };
 
                 const tokenText = partialPath.slice(0, PATH_ROOT_TOKEN[tokenKind].length);
                 let rest = partialPath.slice(tokenText.length);

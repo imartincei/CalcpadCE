@@ -41,7 +41,18 @@ export type {
 export { CalcpadTokenType, CalcpadTypeId } from './types/api';
 
 export type { ILogger, IFileSystem } from './types/interfaces';
-export type { S3Result, S3UploadRequest, S3UploadResponse } from './types/s3';
+export type {
+    S3Result, S3UploadRequest, S3UploadResponse, S3UploadReply, S3ObjectInfo, S3Change,
+    S3Checkout, S3ServerVersion,
+} from './types/s3';
+export { normalizeS3Url, uploadToS3 } from './services/s3';
+export type { S3UploadTarget } from './services/s3';
+export { runS3Action, s3Translator, s3Time, s3KeyPath } from './services/s3-checkouts';
+export type {
+    S3CheckoutHost, S3EditorDoc, S3Conflict, S3ResolveChoice, S3Action, S3ActionResult, S3Target,
+} from './services/s3-checkouts';
+export { createS3ChangeList } from './services/s3-changes';
+export type { S3Refresh } from './services/s3-changes';
 
 export type { SettingOption, MetadataSettingKey } from './types/catalog';
 export { specForKey, validateCatalogValue } from './types/catalog';
@@ -211,7 +222,7 @@ export { UiEditHistory } from './services/ui-history';
 export {
     FILE_INFO_KEY, FILE_INFO_FIELDS, findFileInfoBlock, readFileInfo, sanitizeFileInfoPatch,
     planFileInfoEdit, writeFileInfo, stampFileInfo, planFileInfoStamp, fileStem,
-    stampFileInfoText, patchFileInfoText, savedSinceReview, onlyReviewChanged, pdfDocumentTitle,
+    stampFileInfoText, patchFileInfoText, fillFileInfo, savedSinceReview, onlyReviewChanged, pdfDocumentTitle, isSaveAsCopy, adoptFileInfo, takesFileInfo,
 } from './services/file-info';
 export type { FileInfo, FileInfoStamp } from './services/file-info';
 export {

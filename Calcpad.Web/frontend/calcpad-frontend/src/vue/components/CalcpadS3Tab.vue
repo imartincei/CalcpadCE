@@ -1,10 +1,10 @@
 <template>
-  <div class="s3-tab">
+  <div ref="root" class="s3-tab">
     <section>
       <h4 class="sub-title">{{ t('Account') }}</h4>
       <p class="note">{{ t('Server') }}: <span class="mono">{{ s3Url }}</span></p>
       <template v-if="session.connected && session.user">
-        <p class="note">{{ t('Signed in as') }} <strong>{{ session.user.username }}</strong> ({{ session.user.role }})</p>
+        <p class="note">{{ t('Signed in as') }} <strong>{{ session.user.username }}</strong> ({{ t(session.user.role) }})</p>
         <div class="actions">
           <button class="secondary" :disabled="busy" @click="signOut">{{ t('Sign out') }}</button>
         </div>
@@ -31,8 +31,8 @@
         <ul class="list">
           <li v-for="b in buckets" :key="b.name">
             <span>{{ b.name }}</span>
-            <span class="badge">{{ b.kind }}</span>
-            <span class="muted">{{ b.access }}</span>
+            <span class="badge">{{ t(b.kind) }}</span>
+            <span class="muted">{{ t(b.access) }}</span>
           </li>
           <li v-if="!buckets.length" class="muted">{{ t('No buckets.') }}</li>
         </ul>
@@ -40,8 +40,8 @@
           <label for="s3NewBucket">{{ t('Create bucket') }}</label>
           <input id="s3NewBucket" v-model="newBucketName" type="text" :placeholder="t('Name')" @keyup.enter="createBucket" />
           <select v-model="newBucketKind">
-            <option value="Library">Library</option>
-            <option value="Project">Project</option>
+            <option value="Library">{{ t('Library') }}</option>
+            <option value="Project">{{ t('Project') }}</option>
           </select>
           <div class="actions">
             <button :disabled="busy || !newBucketName.trim()" @click="createBucket">{{ t('Create') }}</button>
@@ -60,14 +60,14 @@
           </select>
         </div>
         <div v-if="selectedBucket" class="actions">
-          <button class="secondary" @click="insert(`#LibraryPath {s3:${selectedBucket}}`)">#LibraryPath</button>
-          <button class="secondary" @click="insert(`#ProjectPath {s3:${selectedBucket}}`)">#ProjectPath</button>
+          <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(`#LibraryPath {s3:${selectedBucket}}`)">#LibraryPath</button>
+          <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(`#ProjectPath {s3:${selectedBucket}}`)">#ProjectPath</button>
         </div>
         <div v-if="selectedBucket" class="field">
           <label for="s3Prefix">{{ t('Folder') }}</label>
           <input id="s3Prefix" v-model="prefix" type="text" placeholder="folder/" @keyup.enter="loadObjects" />
           <div class="actions">
-            <button :disabled="busy" @click="loadObjects">{{ t('Refresh') }}</button>
+            <button :disabled="busy" @click="loadObjects(); loadCheckouts()">{{ t('Refresh') }}</button>
           </div>
         </div>
         <div v-if="selectedBucket" class="field">
@@ -79,14 +79,20 @@
           </select>
         </div>
         <ul v-if="selectedBucket" class="list">
-          <li v-for="o in objects" :key="o.storageKey" class="object">
+          <li v-for="o in objects" :key="o.key" class="object">
             <div class="object-name" :title="o.key">{{ o.key }}</div>
             <div class="muted">
-              v{{ o.version }} · {{ shortId(o.baseId) }} · {{ shortId(o.id) }}<span v-if="!o.latest"> · {{ t('old') }}</span>
+              v{{ o.version }} · {{ shortId(o.baseId) }} · {{ shortId(o.id) }}
             </div>
+            <div v-if="o.lockedBy" class="lock">{{ lockText(o.lockedBy, o.lockedAt) }}</div>
             <div class="actions">
-              <button class="secondary" @click="insert(includeText(o))">#include</button>
-              <button class="secondary" @click="insert(readText(o))">#read</button>
+              <template v-if="canReference(o)">
+                <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(includeText(o))">#include</button>
+                <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(readText(o))">#read</button>
+              </template>
+              <button v-if="localCopy(o.key)" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Open your working copy')" @click="act('checkout', { bucket: selectedBucket, key: o.key })">{{ t('Open') }}</button>
+              <button v-else-if="canCheckOut(o)" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Lock this file, and open an editable copy of it')" @click="act('checkout', { bucket: selectedBucket, key: o.key })">{{ t('Check out') }}</button>
+              <button v-if="canRelease(o)" class="secondary" :disabled="isPending(selectedBucket, o.key)" @click="release(o)">{{ t('Release lock') }}</button>
             </div>
           </li>
           <li v-if="!objects.length" class="muted">{{ t('No files.') }}</li>
@@ -95,7 +101,57 @@
       </section>
 
       <section>
+        <h4 class="sub-title">{{ t('Checked out on this computer') }}</h4>
+        <ul class="list">
+          <li v-for="c in workingCopies" :key="`${c.bucket}/${c.key}`" class="object">
+            <div class="object-name" :title="c.path">{{ c.bucket }}/{{ c.key }}</div>
+            <div class="muted">
+              v{{ c.baseVersion }}<template v-if="c.missing"> · {{ t('File missing') }}</template><template v-else-if="c.changed"> · {{ t('Changed') }}</template>
+            </div>
+            <div :class="c.lockHeld === false ? 'lock' : 'muted'">{{ lockState(c) }}</div>
+            <p v-if="c.error" class="error">{{ c.error }}</p>
+            <div class="actions">
+              <template v-if="!c.missing">
+                <button class="secondary" :disabled="isPending(c.bucket, c.key)" @click="act('open', c)">{{ t('Open') }}</button>
+                <button :disabled="isPending(c.bucket, c.key)" :title="t('Upload your changes as a new version, and keep the file checked out and open')" @click="act('sync', c)">{{ t('Sync') }}</button>
+                <button :disabled="isPending(c.bucket, c.key)" :title="t('Upload your changes, release the lock, and close the file')" @click="act('checkin', c)">{{ t('Check in and close') }}</button>
+              </template>
+              <button v-else class="secondary" :disabled="isPending(c.bucket, c.key)" :title="t('Download the file again')" @click="act('checkout', c)">{{ t('Check out') }}</button>
+              <button class="secondary" :disabled="isPending(c.bucket, c.key)" :title="t('Release the lock without uploading')" @click="act('cancel', c)">{{ t('Cancel check-out') }}</button>
+            </div>
+          </li>
+          <li v-if="!workingCopies.length" class="muted">{{ t('No files.') }}</li>
+        </ul>
+        <p v-for="(c, i) in unreadable" :key="i" class="error">{{ c.error }}</p>
+        <p v-if="checkoutsError" class="error">{{ checkoutsError }}</p>
+      </section>
+
+      <section v-if="outputs.length">
+        <h4 class="sub-title">{{ t('Pending outputs') }}</h4>
+        <p class="note">{{ t('Files written by #write and #append. Others see them after you upload them.') }}</p>
+        <ul class="list">
+          <li v-for="c in outputs" :key="`${c.bucket}/${c.key}`" class="object">
+            <div class="object-name" :title="c.path">{{ c.bucket }}/{{ c.key }}</div>
+            <div class="muted" :title="c.writtenBy ?? ''">{{ writtenText(c) }}</div>
+            <div v-if="c.replaces !== null" class="muted">{{ c.replaces ? t('Replaces a server file') : t('New file') }}</div>
+            <div v-if="c.missing" class="muted">{{ t('File missing') }}</div>
+            <p v-if="c.error" class="error">{{ c.error }}</p>
+            <div class="actions">
+              <button v-if="!c.missing" class="secondary" :disabled="outputBusy(c)" @click="act('open', c)">{{ t('Open') }}</button>
+              <button v-if="!c.missing" :disabled="outputBusy(c)" @click="act('upload', c)">{{ t('Upload') }}</button>
+              <button class="secondary" :disabled="outputBusy(c)" @click="act('discardOutput', c)">{{ t('Discard') }}</button>
+            </div>
+          </li>
+        </ul>
+        <div class="actions">
+          <button :disabled="pendingActions.size > 0" @click="uploadAll">{{ t('Upload all') }}</button>
+        </div>
+      </section>
+
+      <section>
         <h4 class="sub-title">{{ t('Upload active file') }}</h4>
+        <p class="note">{{ t('For new files only. Check out an existing file to change it.') }}</p>
+        <p v-if="stampError" class="error">{{ stampError }}</p>
         <p v-if="!hasDocument" class="note">{{ t('No document is open.') }}</p>
         <template v-else>
           <div class="field">
@@ -110,8 +166,7 @@
             <input id="s3UploadKey" v-model="uploadKey" type="text" @input="keyEdited = true" />
           </div>
           <div class="actions">
-            <button :disabled="busy || !uploadBucket || !uploadKey.trim()" @click="upload(false)">{{ t('Upload') }}</button>
-            <button v-if="canForce" class="secondary" :disabled="busy" @click="upload(true)">{{ t('Force overwrite') }}</button>
+            <button :disabled="busy || !uploadBucket || !uploadKey.trim()" @click="upload">{{ t('Upload') }}</button>
           </div>
           <p v-if="uploadError" class="error">{{ uploadError }}</p>
           <p v-if="uploadedInfo" class="note">
@@ -119,83 +174,127 @@
           </p>
         </template>
       </section>
+      <p v-if="actionMessage" class="status" :class="{ error: actionFailed }" role="status">{{ actionMessage }}</p>
     </template>
   </div>
 </template>
 
+<script lang="ts">
+import { ref } from 'vue'
+import type { S3Session } from '../../types/s3'
+
+// Shared, so every pane shows the same account.
+const session = ref<S3Session>({ connected: false, url: null, user: null })
+const accountError = ref('')
+</script>
+
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { S3Bucket, S3BucketKind, S3ObjectInfo, S3Session } from '../../types/s3'
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
+import type { S3Bucket, S3BucketKind, S3Change, S3Checkout, S3ObjectInfo, S3Result, S3UploadReply } from '../../types/s3'
+import { CPDZ_KEY_REQUIRED, normalizeS3Url } from '../../services/s3'
+import { createS3ChangeList } from '../../services/s3-changes'
+import { s3Time, type S3Action, type S3Target } from '../../services/s3-checkouts'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 interface Props {
   s3Url: string
   /** The active document's path or URI, which names the default upload key. */
   docKey?: string
   hasDocument?: boolean
+  inputMode?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { docKey: '', hasDocument: false })
+const props = withDefaults(defineProps<Props>(), { docKey: '', hasDocument: false, inputMode: false })
 
 const emit = defineEmits<{
   'insert-text': [text: string]
   'request': [message: Record<string, unknown>]
 }>()
 
-interface Reply { status: number; data: any }
-
+// Unique across tab instances, so another pane's or a late reply can't match.
+const requestPrefix = `s3-${Math.random().toString(36).slice(2)}`
 let requestSeq = 0
-const pending = new Map<number, (reply: Reply) => void>()
+const pending = new Map<string, { resolve: (reply: S3Result) => void; quiet: boolean }>()
+const inFlight = ref(0)
+const busy = computed(() => inFlight.value > 0)
 
 const onMessage = (event: MessageEvent) => {
   const message = event.data
   if (message?.type !== 's3Response') return
-  const resolve = pending.get(message.id)
-  if (!resolve) return
+  const waiting = pending.get(message.id)
+  if (!waiting) return
   pending.delete(message.id)
-  resolve({ status: message.status, data: message.data })
+  if (!waiting.quiet) inFlight.value--
+  waiting.resolve({ status: message.status, data: message.data })
 }
 
-function send(message: Record<string, unknown>): Promise<Reply> {
-  const id = ++requestSeq
+/** A quiet request doesn't show as busy. */
+function post(message: Record<string, unknown>, quiet = false): Promise<S3Result> {
+  const id = `${requestPrefix}-${++requestSeq}`
+  if (!quiet) inFlight.value++
   return new Promise(resolve => {
-    pending.set(id, resolve)
+    pending.set(id, { resolve, quiet })
     emit('request', { ...message, id })
   })
 }
 
+const request = (method: string, path: string, body?: unknown) =>
+  post({ type: 's3Request', method, path, body })
+
+const endSession = () => request('DELETE', 'session')
+
+// Bumped whenever the session is reset, so older replies are dropped.
+let epoch = 0
+
+/** The reply, or null when the session changed or expired meanwhile. */
+async function send(message: Record<string, unknown>, quiet = false): Promise<S3Result | null> {
+  const started = epoch
+  const reply = await post(message, quiet)
+  if (started !== epoch) return null
+  if (reply.status !== 401) return reply
+  resetSession()
+  accountError.value = t('Your session has expired. Sign in again.')
+  return null
+}
+
 const call = (method: string, path: string, body?: unknown) => send({ type: 's3Request', method, path, body })
 
-const errorOf = (reply: Reply): string =>
-  reply.data?.error ? String(reply.data.error) : `${t('Request failed')} (${reply.status})`
+const errorOf = (reply: S3Result): string => {
+  const error = (reply.data as { error?: unknown } | null)?.error
+  if (error === CPDZ_KEY_REQUIRED) return t(CPDZ_KEY_REQUIRED)
+  return error ? String(error) : `${t('Request failed')} (${reply.status})`
+}
 
-const session = ref<S3Session>({ connected: false, url: null, user: null })
 const username = ref('')
 const password = ref('')
-const busy = ref(false)
-const accountError = ref('')
 const buckets = ref<S3Bucket[]>([])
 const bucketError = ref('')
 const newBucketName = ref('')
 const newBucketKind = ref<S3BucketKind>('Library')
 const selectedBucket = ref('')
 const prefix = ref('')
-const objects = ref<S3ObjectInfo[]>([])
+const objects = ref<S3Change[]>([])
 const filesError = ref('')
 const refMode = ref<'path' | 'latest' | 'pinned'>('path')
 const uploadBucket = ref('')
 const uploadKey = ref('')
 const keyEdited = ref(false)
 const uploadError = ref('')
+const stampError = ref('')
 const uploadedInfo = ref<S3ObjectInfo | null>(null)
-const canForce = ref(false)
+const checkouts = ref<S3Checkout[]>([])
+const checkoutsError = ref('')
+const actionMessage = ref('')
+const actionFailed = ref(false)
+const pendingActions = reactive(new Set<string>())
 
 const isAdmin = computed(() => session.value.user?.role === 'Admin')
 const writableBuckets = computed(() => buckets.value.filter(b => b.access !== 'Viewer'))
+const insertHint = computed(() => props.inputMode ? t('Unavailable in input mode') : '')
 
-const shortId = (id: string) => (id || '').slice(0, 8)
+const shortId = (id: string | null) => (id ?? '').slice(0, 8)
 
 function defaultKey(): string {
   let decoded = props.docKey
@@ -220,44 +319,98 @@ watch(() => props.docKey, () => {
 })
 watch(prefix, refreshDefaultKey)
 
+// Upload results only apply to the file and target they came from.
+let uploadContext = 0
+function resetUpload() {
+  uploadContext++
+  uploadError.value = ''
+  uploadedInfo.value = null
+}
+watch([() => props.docKey, uploadBucket, uploadKey], resetUpload, { flush: 'sync' })
+
 function applySession(data: S3Session | null) {
   session.value = data ?? { connected: false, url: null, user: null }
 }
 
+function clearAccountData() {
+  epoch++
+  listing++
+  shown = null
+  buckets.value = []
+  objects.value = []
+  selectedBucket.value = ''
+  uploadBucket.value = ''
+  bucketError.value = ''
+  filesError.value = ''
+  stampError.value = ''
+  checkouts.value = []
+  checkoutsError.value = ''
+  actionMessage.value = ''
+  resetUpload()
+}
+
+function resetSession() {
+  clearAccountData()
+  applySession(null)
+}
+
+// Also fires for a sign-in or sign-out in another pane.
+watch(() => session.value.connected ? session.value.user?.id : null, id => {
+  clearAccountData()
+  if (id) {
+    void loadBuckets()
+    void loadCheckouts()
+  }
+}, { flush: 'sync' })
+
 async function loadSession() {
   const reply = await call('GET', 'session')
-  applySession(reply.status === 200 ? reply.data : null)
-  if (session.value.connected) await loadBuckets()
+  if (!reply) return
+  const data = reply.status === 200 ? reply.data as S3Session : null
+  if (data?.connected && normalizeS3Url(data.url ?? '') !== normalizeS3Url(props.s3Url)) {
+    void endSession()
+    return
+  }
+  const before = epoch
+  applySession(data)
+  // An unchanged account doesn't reach the watcher.
+  if (before === epoch && session.value.connected) await Promise.all([loadBuckets(), loadCheckouts()])
 }
+
+watch(() => props.s3Url, () => {
+  resetSession()
+  accountError.value = ''
+  void loadSession()
+})
 
 async function signIn() {
   if (!username.value || !password.value) return
-  busy.value = true
   accountError.value = ''
-  const reply = await call('POST', 'session', { url: props.s3Url, username: username.value, password: password.value })
-  busy.value = false
+  const started = epoch
+  const reply = await request('POST', 'session', { url: props.s3Url, username: username.value, password: password.value })
+  // A sign-in from another pane is not a reason to end the session.
+  if (started !== epoch && !session.value.connected) {
+    if (reply.status === 200) void endSession()
+    return
+  }
   if (reply.status !== 200) {
     accountError.value = errorOf(reply)
     return
   }
   password.value = ''
-  applySession(reply.data)
-  await loadBuckets()
+  applySession(reply.data as S3Session)
 }
 
 async function signOut() {
-  busy.value = true
-  await call('DELETE', 'session')
-  busy.value = false
-  applySession(null)
-  buckets.value = []
-  objects.value = []
-  selectedBucket.value = ''
+  resetSession()
+  accountError.value = ''
+  await endSession()
 }
 
 async function loadBuckets() {
   bucketError.value = ''
   const reply = await call('GET', 'remote/buckets')
+  if (!reply) return
   if (reply.status !== 200) {
     bucketError.value = errorOf(reply)
     return
@@ -268,10 +421,9 @@ async function loadBuckets() {
 async function createBucket() {
   const name = newBucketName.value.trim()
   if (!name) return
-  busy.value = true
   bucketError.value = ''
   const reply = await call('POST', 'remote/buckets', { name, kind: newBucketKind.value })
-  busy.value = false
+  if (!reply) return
   if (reply.status < 200 || reply.status >= 300) {
     bucketError.value = errorOf(reply)
     return
@@ -280,57 +432,198 @@ async function createBucket() {
   await loadBuckets()
 }
 
+const REFRESH_MS = 30_000
+const root = ref<HTMLElement>()
+let listing = 0
+// The list on screen, and how to fetch it again.
+let shown: { refresh: (quiet: boolean) => Promise<void> } | null = null
+
+function follow(bucket: string, folder: string) {
+  const current = ++listing
+  let quietly = false
+  const newChangeList = () => createS3ChangeList(ifNoneMatch => send({
+    type: 's3Request',
+    method: 'GET',
+    path: `remote/buckets/${encodeURIComponent(bucket)}/changes`,
+    body: ifNoneMatch && { ifNoneMatch },
+  }, quietly))
+  let changes = newChangeList()
+  const trimmed = folder.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+  const start = trimmed && `${trimmed}/`
+  return {
+    async refresh(quiet: boolean) {
+      quietly = quiet
+      const result = await changes.refresh()
+      if (!result || current !== listing) return
+      const { status } = result.reply
+      if (status !== 200 && status !== 304) {
+        // Access was removed or the bucket deleted.
+        const gone = status === 403 || status === 404
+        if (gone) {
+          objects.value = []
+          // So the files are listed again if access returns.
+          changes = newChangeList()
+        }
+        if (gone || !quiet) filesError.value = errorOf(result.reply)
+        return
+      }
+      if (!result.changed) return
+      filesError.value = ''
+      objects.value = result.objects.filter(o => o.latest && o.key.startsWith(start))
+    },
+  }
+}
+
 async function loadObjects() {
   filesError.value = ''
   objects.value = []
-  if (!selectedBucket.value) return
-  busy.value = true
-  const query = prefix.value ? `?prefix=${encodeURIComponent(prefix.value)}` : ''
-  const reply = await call('GET', `remote/buckets/${encodeURIComponent(selectedBucket.value)}/objects${query}`)
-  busy.value = false
+  shown = selectedBucket.value ? follow(selectedBucket.value, prefix.value) : null
+  await shown?.refresh(false)
+}
+
+function refreshInBackground() {
+  if (document.hidden || !root.value?.getClientRects().length || !session.value.connected) return
+  void loadCheckouts(true)
+  void shown?.refresh(true)
+}
+
+async function loadCheckouts(quiet = false) {
+  const reply = await send({ type: 's3Request', method: 'GET', path: 'checkouts' }, quiet)
+  if (!reply) return
   if (reply.status !== 200) {
-    filesError.value = errorOf(reply)
+    if (!quiet) checkoutsError.value = errorOf(reply)
     return
   }
-  objects.value = Array.isArray(reply.data) ? reply.data : []
+  checkoutsError.value = ''
+  checkouts.value = (reply.data as { checkouts?: S3Checkout[] } | null)?.checkouts ?? []
 }
+
+type LocalFile = S3Checkout & { bucket: string; key: string; path: string }
+const readable = computed(() => checkouts.value.filter((c): c is LocalFile => !!c.kind && !!c.bucket && !!c.key))
+const workingCopies = computed(() => readable.value.filter(c => c.kind === 'checkout'))
+const outputs = computed(() => readable.value.filter(c => c.kind === 'output'))
+const unreadable = computed(() => checkouts.value.filter(c => !readable.value.includes(c as LocalFile) && c.error))
+
+const writtenText = (c: S3Checkout) => c.writtenBy
+  ? t('Written by {name} at {time}', { name: fileName(c.writtenBy), time: s3Time(c.writtenAt) })
+  : t('Written by an unsaved worksheet at {time}', { time: s3Time(c.writtenAt) })
+
+const localCopy = (key: string) =>
+  workingCopies.value.some(c => c.bucket === selectedBucket.value && c.key === key && !c.missing)
+
+const isMine = (user: string) => user === session.value.user?.username
+const accessTo = (bucket: string) => buckets.value.find(b => b.name === bucket)?.access
+
+const canCheckOut = (o: S3Change) =>
+  accessTo(selectedBucket.value) !== 'Viewer' && (!o.lockedBy || isMine(o.lockedBy))
+
+// Admins release anyone's lock; a user, their own that has no copy here.
+const canRelease = (o: S3Change) => !!o.lockedBy
+  && (isMine(o.lockedBy) ? !localCopy(o.key) : accessTo(selectedBucket.value) === 'Admin')
+
+const lockText = (user: string, since?: string | null) => isMine(user)
+  ? t('Checked out by you since {time}', { time: s3Time(since) })
+  : t('Checked out by {user} since {time}', { user, time: s3Time(since) })
+
+function lockState(c: LocalFile): string {
+  if (c.lockHeld === null) return t('The server can\'t be reached')
+  if (c.lockHeld) return t('Checked out by you')
+  return c.lockedBy
+    ? t('Lock lost: now checked out by {user} since {time}', { user: c.lockedBy, time: s3Time(c.lockedAt) })
+    : t('Lock released')
+}
+
+const fileName = (path?: string | null) => (path ?? '').split(/[\\/]/).pop() ?? ''
+
+const isPending = (bucket: string, key: string) => pendingActions.has(`${bucket}/${key}`)
+const outputBusy = (c: LocalFile) => isPending(c.bucket, c.key) || pendingActions.has('*')
+
+/** Runs in the host, which owns the editors and the dialogs. */
+async function act(action: S3Action['action'], target: S3Target, extra: Partial<S3Action> = {}) {
+  const id = action === 'uploadAll' ? '*' : `${target.bucket}/${target.key}`
+  pendingActions.add(id)
+  actionMessage.value = ''
+  const started = epoch
+  const { bucket, key, path } = target
+  const reply = await post(
+    { type: 's3Action', action, bucket, key, path, locale: locale.value, ...extra }, true)
+  pendingActions.delete(id)
+  if (started !== epoch) return
+  if (reply.status === 401) {
+    resetSession()
+    accountError.value = t('Your session has expired. Sign in again.')
+    return
+  }
+  const data = reply.data as { message?: string; error?: unknown } | null
+  actionMessage.value = data?.message ?? (reply.status === 200 ? '' : errorOf(reply))
+  actionFailed.value = !!data?.error
+  await Promise.all([loadCheckouts(true), shown?.refresh(true)])
+}
+
+const release = (o: S3Change) => act('release', { bucket: selectedBucket.value, key: o.key },
+  { lockedBy: isMine(o.lockedBy!) ? undefined : o.lockedBy! })
+
+const uploadAll = () => act('uploadAll', { bucket: '', key: '' },
+  { outputs: outputs.value.map(({ bucket, key, path }) => ({ bucket, key, path })) })
 
 const folderOf = (key: string) => key.slice(0, key.lastIndexOf('/') + 1)
 
-function reference(o: S3ObjectInfo): string {
+const refId = (o: S3Change) => refMode.value === 'latest' ? o.baseId : o.id
+const canReference = (o: S3Change) => refMode.value === 'path' || !!refId(o)
+
+function reference(o: S3Change): string {
   const root = `{s3:${selectedBucket.value}}/`
   if (refMode.value === 'path') return root + o.key
-  return root + folderOf(o.key) + (refMode.value === 'latest' ? o.baseId : o.id)
+  return root + folderOf(o.key) + refId(o)
 }
 
-const includeText = (o: S3ObjectInfo) => `#include ${reference(o)}`
-const readText = (o: S3ObjectInfo) => `#read M from ${reference(o)}`
+const includeText = (o: S3Change) => `#include ${reference(o)}`
+const readText = (o: S3Change) => `#read M from ${reference(o)}`
 
 const insert = (text: string) => emit('insert-text', text + '\n')
 
-async function upload(force: boolean) {
-  busy.value = true
-  uploadError.value = ''
-  uploadedInfo.value = null
-  const reply = await send({ type: 's3Upload', bucket: uploadBucket.value, key: uploadKey.value.trim(), force })
-  busy.value = false
-  if (reply.status === 200 && reply.data?.info) {
-    canForce.value = false
-    uploadedInfo.value = reply.data.info
-    if (uploadBucket.value === selectedBucket.value) await loadObjects()
-    return
-  }
-  uploadError.value = errorOf(reply)
-  canForce.value = reply.status === 409
+function uploadRefusal(reply: S3Result, key: string): string {
+  const data = reply.data as { code?: string; lockedBy?: string; lockedAt?: string } | null
+  if (data?.code !== 'exists' && reply.status !== 423) return errorOf(reply)
+  return data?.lockedBy && !isMine(data.lockedBy)
+    ? t('{key} already exists, and is checked out by {user} since {time}.', { key, user: data.lockedBy, time: s3Time(data.lockedAt) })
+    : t('{key} already exists. Check it out to change it, or check it in if you already have.', { key })
 }
 
+async function upload() {
+  uploadError.value = ''
+  uploadedInfo.value = null
+  stampError.value = ''
+  const context = uploadContext
+  const bucket = uploadBucket.value
+  const key = uploadKey.value.trim()
+  const reply = await send({ type: 's3Upload', bucket, key })
+  if (!reply) return
+  const data = reply.status === 200 ? reply.data as S3UploadReply : null
+  // Shown even after switching away, since the file is now behind the server.
+  if (data && !data.stamped) {
+    stampError.value = t('Uploaded {key}, but its new ID and version could not be written to the file.', { key })
+  }
+  if (context === uploadContext) {
+    if (data) uploadedInfo.value = data.info
+    else uploadError.value = uploadRefusal(reply, key)
+  }
+  if (data && bucket === selectedBucket.value) await loadObjects()
+}
+
+let refreshTimer: ReturnType<typeof setInterval> | undefined
+
 onMounted(() => {
+  refreshTimer = setInterval(refreshInBackground, REFRESH_MS)
   window.addEventListener('message', onMessage)
   refreshDefaultKey()
   void loadSession()
 })
 
-onUnmounted(() => window.removeEventListener('message', onMessage))
+onUnmounted(() => {
+  clearInterval(refreshTimer)
+  window.removeEventListener('message', onMessage)
+})
 </script>
 
 <style scoped>
@@ -408,6 +701,20 @@ onUnmounted(() => window.removeEventListener('message', onMessage))
 
 .object-name {
   overflow-wrap: anywhere;
+}
+
+.lock {
+  color: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+.status {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 6px 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
 }
 
 .badge {

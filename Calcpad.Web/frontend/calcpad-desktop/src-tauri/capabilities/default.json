@@ -65,6 +65,7 @@
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
         { "path": "/etc/*-release" }
       ]
     },
@@ -74,7 +75,8 @@
         { "path": "$APPDATA/**" },
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
-        { "path": "$HOME/**" }
+        { "path": "$HOME/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
       ]
     },
     {
@@ -83,7 +85,8 @@
         { "path": "$APPDATA/**" },
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
-        { "path": "$HOME/**" }
+        { "path": "$HOME/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
       ]
     },
     {
@@ -92,7 +95,8 @@
         { "path": "$APPDATA/**" },
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
-        { "path": "$HOME/**" }
+        { "path": "$HOME/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
       ]
     },
     {
@@ -119,7 +123,8 @@
         { "path": "$APPDATA/**" },
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
-        { "path": "$HOME/**" }
+        { "path": "$HOME/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
       ]
     },
     {
@@ -129,7 +134,8 @@
         { "path": "$APPDATA/**" },
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
-        { "path": "$HOME/**" }
+        { "path": "$HOME/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
       ]
     },
     {

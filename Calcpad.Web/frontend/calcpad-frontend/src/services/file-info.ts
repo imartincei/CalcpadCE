@@ -32,6 +32,8 @@ export interface FileInfoStamp {
     fileName: string;
     /** Nothing but the review changed since the file was last saved (see {@link onlyReviewChanged}). */
     reviewOnly?: boolean;
+    /** A Save As: the new file gets its own ids. */
+    newIdentity?: boolean;
     now?: Date;
 }
 
@@ -116,6 +118,15 @@ export function onlyReviewChanged(saved: string, current: string): boolean {
     return withoutReview(saved.replace(/^﻿/, '')) === withoutReview(current);
 }
 
+/** Not every extension host has a global `crypto`. */
+function newId(): string {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 3) | 8).toString(16);
+    });
+}
+
 /**
  * The info a save writes: created/author on the first save, last-updated and version on
  * every save, and the title only while it is still empty, so a renamed title sticks.
@@ -124,17 +135,59 @@ export function onlyReviewChanged(saved: string, current: string): boolean {
  */
 export function stampFileInfo(current: FileInfo | null, stamp: FileInfoStamp): FileInfo {
     const now = (stamp.now ?? new Date()).toISOString();
-    const base = current ?? { ...emptyFileInfo(), author: stamp.userName, createdAt: now };
+    const base = !current ? { ...emptyFileInfo(), author: stamp.userName, createdAt: now }
+        : stamp.newIdentity ? { ...current, baseId: '', id: '', version: '' }
+            : current;
     const update = current && stamp.reviewOnly ? {} : { lastUpdatedBy: stamp.userName, lastUpdatedAt: now };
     return {
         ...base,
         ...update,
         title: base.title || fileStem(stamp.fileName),
         programVersion: stamp.programVersion,
-        baseId: base.baseId || crypto.randomUUID(),
-        id: base.id || crypto.randomUUID(),
+        baseId: base.baseId || newId(),
+        id: base.id || newId(),
         version: base.version || '1',
     };
+}
+
+/**
+ * True when a save looks like a Save As in a host that doesn't report one: another open
+ * document holds the text's id, and the file on disk is new, empty, or a different lineage.
+ */
+export function isSaveAsCopy(text: string, saved: string | undefined, others: string[]): boolean {
+    const infoOf = (source: string) => readFileInfo(source.split(/\r?\n/));
+    const info = infoOf(text);
+    if (!info?.id) return false;
+    if (saved?.trim()) {
+        const disk = infoOf(saved);
+        if (!disk || disk.baseId === info.baseId) return false;
+    }
+    return others.some(other => infoOf(other)?.id === info.id);
+}
+
+/** Whether a save of {@link text} to {@link path} writes the footer; data files only keep one they have. */
+export function takesFileInfo(path: string, text: string): boolean {
+    return !/\.(csv|tsv|txt)$/i.test(path) || !!findFileInfoBlock(text.split(/\r?\n/));
+}
+
+/** {@link text} with the version details of {@link disk}'s footer. */
+export function adoptFileInfo(text: string, disk: string): string {
+    const lines = text.split(/\r?\n/);
+    const current = readFileInfo(lines);
+    const saved = readFileInfo(disk.split(/\r?\n/));
+    if (!saved) return text;
+    const { baseId, id, version, lastUpdatedBy, lastUpdatedAt } = saved;
+    return applyLineEdits(text, planFileInfoEdit(lines,
+        { ...(current ?? saved), baseId, id, version, lastUpdatedBy, lastUpdatedAt }));
+}
+
+/** {@link current} with its blank fields filled the way a first save fills them. */
+export function fillFileInfo(current: FileInfo | null, stamp: FileInfoStamp): FileInfo {
+    const first = stampFileInfo(null, stamp);
+    if (!current) return first;
+    const info = { ...current };
+    for (const field of FILE_INFO_FIELDS) info[field] ||= first[field];
+    return info;
 }
 
 /** The PDF header title: the file info's title, else the file name. */

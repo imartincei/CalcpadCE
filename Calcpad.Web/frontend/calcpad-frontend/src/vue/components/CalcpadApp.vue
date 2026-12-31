@@ -215,6 +215,7 @@
         :s3-url="s3Url"
         :doc-key="fileInfoDocKey"
         :has-document="fileInfoHasDocument"
+        :input-mode="inputMode"
         @insert-text="handleInsertText"
         @request="postMessage"
       />
@@ -237,6 +238,7 @@ import CalcpadExportTab from './CalcpadExportTab.vue'
 import CalcpadFilesTab from './CalcpadFilesTab.vue'
 import CalcpadMetadataTab from './CalcpadMetadataTab.vue'
 import CalcpadS3Tab from './CalcpadS3Tab.vue'
+import { normalizeS3Url } from '../../services/s3'
 import { postMessage } from '../services/messaging'
 import type { FileInfo } from '../../services/file-info'
 import type { MetadataCommentBlock, MetadataCommentData, SettingsValues } from '../../text/metadata-comment'
@@ -387,6 +389,13 @@ const storedStartTab = (): string => {
   const tabId = stored === 'formatting' ? 'settings' : stored
   return tabs.value.find(t => t.id === tabId)?.id ?? 'insert'
 }
+// The S3 tab only exists once the settings arrive, so it is restored then.
+let restoreS3Tab = false
+try {
+  restoreS3Tab = localStorage.getItem(START_TAB_KEY) === 's3'
+} catch {
+  // ignore unavailable storage
+}
 panes.value[0].activeTab = storedStartTab()
 
 /**
@@ -511,10 +520,9 @@ const activateTab = (pane: Pane, tabId: string) => {
     postMessage({ type: 'getPrettifySettings' })
   }
 
-  if (tabId === 'metadata') {
-    postMessage({ type: 'getMetadataContext' })
-    postMessage({ type: 'getDocumentMetadata' })
-  }
+  if (tabId === 'metadata') postMessage({ type: 'getMetadataContext' })
+  // The S3 tab uploads the active document.
+  if (tabId === 'metadata' || tabId === 's3') postMessage({ type: 'getDocumentMetadata' })
 
   // Fetch the current document's plots the first time the Export tab is opened.
   // Users can refresh manually after that.
@@ -781,8 +789,12 @@ const handleUpdateS3Url = (value: string) => {
   postMessage({ type: 'updateS3Url', value })
 }
 
-// Clearing the URL removes the S3 tab, so move any pane still showing it.
-watch(s3Url, url => {
+watch(s3Url, (url, previous) => {
+  // The session belongs to the old server.
+  if (previous && normalizeS3Url(previous) !== normalizeS3Url(url)) {
+    postMessage({ type: 's3Request', method: 'DELETE', path: 'session', id: 's3-url-changed' })
+  }
+  // Clearing the URL removes the S3 tab, so move any pane still showing it.
   if (!url) panes.value.filter(p => p.activeTab === 's3').forEach(p => activateTab(p, 'settings'))
 })
 
@@ -932,6 +944,11 @@ const handleMessage = (event: MessageEvent) => {
       if (Array.isArray(message.availableFonts)) availableFonts.value = message.availableFonts
       if (typeof message.userName === 'string') userName.value = message.userName
       if (typeof message.s3Url === 'string') s3Url.value = message.s3Url
+      if (restoreS3Tab) {
+        restoreS3Tab = false
+        // 'insert' is the fallback, so the user hasn't picked another tab since.
+        if (s3Url.value && panes.value[0].activeTab === 'insert') switchTab('s3')
+      }
       if (message.customizations) {
         const raw = message.customizations as Record<string, unknown>
         customizations.value = readCustomizations(key => raw[key] === undefined ? undefined : JSON.stringify(raw[key]))

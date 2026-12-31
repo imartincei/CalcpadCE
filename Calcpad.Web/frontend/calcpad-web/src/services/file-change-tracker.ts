@@ -34,6 +34,7 @@ function sameStamp(a: FileStamp | null, b: FileStamp | null): boolean {
 export class FileChangeTracker {
     private baselines = new Map<string, Baseline>();
     private queue: Promise<unknown> = Promise.resolve();
+    private holds = new Map<string, Promise<void>>();
     private polling = false;
     private timer: ReturnType<typeof setInterval> | null = null;
     private openPaths: () => string[] = () => [];
@@ -61,6 +62,16 @@ export class FileChangeTracker {
         return next;
     }
 
+    /** Runs `task`, which rewrites `path`, with that file left unchecked; other work carries on. */
+    hold<T>(path: string, task: () => Promise<T>): Promise<T> {
+        const run = task();
+        const done: Promise<void> = run.then(() => {}, () => {}).then(() => {
+            if (this.holds.get(path) === done) this.holds.delete(path);
+        });
+        this.holds.set(path, done);
+        return run;
+    }
+
     start(openPaths: () => string[], onChange: ExternalChangeHandler): void {
         this.openPaths = openPaths;
         this.onChange = onChange;
@@ -73,8 +84,27 @@ export class FileChangeTracker {
         void this.exclusive(() => this.poll()).finally(() => { this.polling = false; });
     }
 
+    /** The file's text as this window last read or wrote it. */
+    knownContent(path: string): string | undefined {
+        return this.baselines.get(path)?.content;
+    }
+
+    /** True when a save would find the file changed by another program. */
+    changedOnDisk(path: string): Promise<boolean> {
+        return this.exclusive(() => this.differs(path));
+    }
+
+    private async differs(path: string): Promise<boolean> {
+        const baseline = this.baselines.get(path);
+        if (!baseline || !await this.stampOf(path)) return false;
+        return await this.deps.read(path).catch(() => baseline.content) !== baseline.content;
+    }
+
     /** Surfaces any external change to `path` before it is overwritten; false if the user deferred. */
-    verifyBeforeSave(path: string): Promise<boolean> {
+    async verifyBeforeSave(path: string): Promise<boolean> {
+        // A held file already rewritten is waited for, outside the queue
+        const held = this.holds.get(path);
+        if (held && await this.differs(path)) await held;
         return this.exclusive(() => this.check(path, null, true));
     }
 
@@ -84,6 +114,7 @@ export class FileChangeTracker {
             if (!paths.includes(tracked)) this.baselines.delete(tracked);
         }
         for (const path of paths) {
+            if (this.holds.has(path)) continue;
             const stamp = await this.deps.stamp(path);
             if (!stamp) continue;
             const baseline = this.baselines.get(path);

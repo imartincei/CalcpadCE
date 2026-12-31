@@ -102,6 +102,12 @@ If the tab has unsaved edits, saving it asks which version to keep:
 - **Keep Theirs** — discard your edits and load the file from disk.
 - **Keep Both** — save each version as a copy next to the file.
 
+### Saving under a new name
+
+**Save As** gives the new file new [IDs](working-with-files.md#referencing-a-file-by-id), as for a new file.
+**Save** keeps them.
+To change files stored on a shared server, see [S3 Server](s3-server.md#changing-a-file).
+
 ## The editor
 
 The editor is the same across every CalcpadCE frontend — see **[The CalcpadCE Editor](calcpadce-editor.md)**.

@@ -55,6 +55,7 @@ namespace Calcpad.Server.Services
             builder.Services.AddSingleton<RuntimeTraceCache>();
             builder.Services.AddSingleton<ContentResolutionCache>();
             builder.Services.AddSingleton<S3.S3Session>();
+            builder.Services.AddSingleton(_ => new S3.S3WorkingCopies());
             builder.Services.AddSingleton<S3.S3RemoteFileProvider>();
 
             builder.Services.AddCors(options =>
@@ -163,7 +164,9 @@ namespace Calcpad.Server.Services
         /// </summary>
         public static WebApplication ConfigureApp(WebApplication app)
         {
-            Calcpad.Core.FileReferences.RemoteProvider = app.Services.GetRequiredService<S3.S3RemoteFileProvider>();
+            var s3Cache = app.Services.GetRequiredService<S3.S3RemoteFileProvider>();
+            Calcpad.Core.FileReferences.RemoteProvider = s3Cache;
+            CleanUpS3Cache(app.Lifetime, s3Cache);
 
             // Outermost, so the in-flight set covers the whole pipeline.
             HangWatchdog.Start();
@@ -230,6 +233,20 @@ namespace Calcpad.Server.Services
             app.MapControllers();
 
             return app;
+        }
+
+        private static void CleanUpS3Cache(IHostApplicationLifetime lifetime, S3.S3RemoteFileProvider cache)
+        {
+            // Environment.Exit, as the watchdogs use, skips ApplicationStopping
+            EventHandler onExit = (_, _) => cache.Dispose();
+            AppDomain.CurrentDomain.ProcessExit += onExit;
+            lifetime.ApplicationStopping.Register(() =>
+            {
+                cache.Dispose();
+                AppDomain.CurrentDomain.ProcessExit -= onExit;
+            });
+            // Leftovers of killed servers, off the startup path
+            lifetime.ApplicationStarted.Register(() => _ = Task.Run(cache.Sweep));
         }
 
         /// <summary>

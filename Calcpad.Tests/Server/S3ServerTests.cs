@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text;
 using Calcpad.Core;
 using Calcpad.S3Server.Models;
@@ -10,15 +9,34 @@ public class S3ServerTests
 {
     private const string Bucket = "lib";
 
+    private static readonly Caller Alice = new("1", "alice");
+    private static readonly Caller Bob = new("2", "bob");
+
     private static byte[] Text(string s) => Encoding.UTF8.GetBytes(s);
+
+    private static ObjectService Service(FakeS3Store store) => new(store, new FakeLockStore());
+
+    private static async Task<UploadResult> ReplaceAsync(ObjectService service, string key, byte[] body, Caller caller)
+    {
+        await service.LockAsync(Bucket, key, caller);
+        return await service.UploadAsync(Bucket, key, body, null, caller);
+    }
+
+    private static async Task<byte[]> ReadAsync(ObjectService service, ObjectInfo info)
+    {
+        using var content = await service.OpenContentAsync(Bucket, info);
+        using var bytes = new MemoryStream();
+        await content!.Content.CopyToAsync(bytes);
+        return bytes.ToArray();
+    }
 
     [Fact]
     public async Task Upload_New_StampsFooterAndMetadata()
     {
-        var store = new FakeStore();
-        var service = new ObjectService(store);
+        var store = new FakeS3Store();
+        var service = Service(store);
 
-        var result = await service.UploadAsync(Bucket, "steel/beam.cpd", Text("a = 1\n"), null, "alice");
+        var result = await service.UploadAsync(Bucket, "steel/beam.cpd", Text("a = 1\n"), null, Alice);
 
         Assert.Equal(1, result.Info.Version);
         var info = FileMetadata.TryReadFileInfo(Encoding.UTF8.GetString(result.Content));
@@ -32,11 +50,11 @@ public class S3ServerTests
     [Fact]
     public async Task Upload_KeepsALocalBaseIdOnFirstUpload()
     {
-        var service = new ObjectService(new FakeStore());
+        var service = Service(new FakeS3Store());
         var baseId = Guid.NewGuid().ToString();
         var local = FileMetadata.WithFileInfo("a = 1\n", new Dictionary<string, string> { ["baseId"] = baseId, ["id"] = Guid.NewGuid().ToString() });
 
-        var result = await service.UploadAsync(Bucket, "beam.cpd", Text(local), null, "alice");
+        var result = await service.UploadAsync(Bucket, "beam.cpd", Text(local), null, Alice);
 
         Assert.Equal(baseId, result.Info.BaseId);
     }
@@ -44,12 +62,12 @@ public class S3ServerTests
     [Fact]
     public async Task Upload_NextVersion_BumpsVersionChangesIdAndArchives()
     {
-        var store = new FakeStore();
-        var service = new ObjectService(store);
-        var v1 = await service.UploadAsync(Bucket, "beam.cpd", Text("a = 1\n"), null, "alice");
+        var store = new FakeS3Store();
+        var service = Service(store);
+        var v1 = await service.UploadAsync(Bucket, "beam.cpd", Text("a = 1\n"), null, Alice);
 
         var edited = Encoding.UTF8.GetString(v1.Content).Replace("a = 1", "a = 2");
-        var v2 = await service.UploadAsync(Bucket, "beam.cpd", Text(edited), null, "bob");
+        var v2 = await ReplaceAsync(service, "beam.cpd", Text(edited), Bob);
 
         Assert.Equal(2, v2.Info.Version);
         Assert.Equal(v1.Info.BaseId, v2.Info.BaseId);
@@ -59,7 +77,7 @@ public class S3ServerTests
         var pinned = await service.FindByIdAsync(Bucket, Guid.Parse(v1.Info.Id!), null);
         Assert.False(pinned!.Latest);
         Assert.Equal("beam.cpd", pinned.Key);
-        Assert.Contains("a = 1", Encoding.UTF8.GetString((await service.GetContentAsync(Bucket, pinned))!));
+        Assert.Contains("a = 1", Encoding.UTF8.GetString(await ReadAsync(service, pinned)));
 
         var latest = await service.FindByIdAsync(Bucket, Guid.Parse(v1.Info.BaseId!), null);
         Assert.Equal(v2.Info.Id, latest!.Id);
@@ -68,23 +86,23 @@ public class S3ServerTests
     [Fact]
     public async Task Upload_FromAStaleVersion_Conflicts()
     {
-        var service = new ObjectService(new FakeStore());
-        var v1 = await service.UploadAsync(Bucket, "beam.cpd", Text("a = 1\n"), null, "alice");
-        await service.UploadAsync(Bucket, "beam.cpd", v1.Content, null, "alice");
+        var service = Service(new FakeS3Store());
+        var v1 = await service.UploadAsync(Bucket, "beam.cpd", Text("a = 1\n"), null, Alice);
+        var edited = Text(Encoding.UTF8.GetString(v1.Content).Replace("a = 1", "a = 2"));
+        await ReplaceAsync(service, "beam.cpd", edited, Alice);
 
+        await Assert.ThrowsAsync<UploadConflictException>(() => ReplaceAsync(service, "beam.cpd", v1.Content, Bob));
         await Assert.ThrowsAsync<UploadConflictException>(() =>
-            service.UploadAsync(Bucket, "beam.cpd", v1.Content, null, "bob"));
-        var forced = await service.UploadAsync(Bucket, "beam.cpd", v1.Content, ObjectService.AnyVersion, "bob");
-        Assert.Equal(3, forced.Info.Version);
+            service.UploadAsync(Bucket, "beam.cpd", v1.Content, "*", Bob));
     }
 
     [Fact]
     public async Task Upload_DataFile_StoresMetadataOnlyInS3()
     {
-        var store = new FakeStore();
-        var service = new ObjectService(store);
+        var store = new FakeS3Store();
+        var service = Service(store);
 
-        var result = await service.UploadAsync(Bucket, "data/loads.csv", Text("1,2\n"), null, "alice");
+        var result = await service.UploadAsync(Bucket, "data/loads.csv", Text("1,2\n"), null, Alice);
 
         Assert.Equal("1,2\n", Encoding.UTF8.GetString(store.Objects["data/loads.csv"].Body));
         Assert.Equal(result.Info.BaseId, store.Objects["data/loads.csv"].Meta["base-id"]);
@@ -93,24 +111,103 @@ public class S3ServerTests
     [Fact]
     public async Task List_ByPrefix_ReturnsLatestOnly()
     {
-        var service = new ObjectService(new FakeStore());
-        var v1 = await service.UploadAsync(Bucket, "steel/beam.cpd", Text("a = 1\n"), null, "alice");
-        await service.UploadAsync(Bucket, "steel/beam.cpd", v1.Content, null, "alice");
-        await service.UploadAsync(Bucket, "wood/joist.cpd", Text("a = 1\n"), null, "alice");
+        var service = Service(new FakeS3Store());
+        var v1 = await service.UploadAsync(Bucket, "steel/beam.cpd", Text("a = 1\n"), null, Alice);
+        await ReplaceAsync(service, "steel/beam.cpd", Text(Encoding.UTF8.GetString(v1.Content).Replace("a = 1", "a = 2")), Alice);
+        await service.UploadAsync(Bucket, "wood/joist.cpd", Text("a = 1\n"), null, Alice);
 
         var steel = await service.ListAsync(Bucket, "steel", includeVersions: false);
         Assert.Single(steel);
         Assert.Equal(2, (await service.ListAsync(Bucket, "steel", includeVersions: true)).Count);
     }
 
+    [Fact]
+    public async Task Delete_ArchivesTheLatestAndContinuesItsVersions()
+    {
+        var store = new FakeS3Store();
+        var service = Service(store);
+        var v1 = await service.UploadAsync(Bucket, "beam.cpd", Text("a = 1\n"), null, Alice);
+        await service.ListAsync(Bucket, null, includeVersions: true);
+
+        Assert.True(await service.DeleteAsync(Bucket, "beam.cpd", Alice));
+        Assert.False(await service.DeleteAsync(Bucket, "beam.cpd", Alice));
+
+        Assert.False(store.Objects.ContainsKey("beam.cpd"));
+        var pinned = await service.FindByIdAsync(Bucket, Guid.Parse(v1.Info.Id!), null);
+        Assert.False(pinned!.Latest);
+        Assert.Equal(v1.Content, await ReadAsync(service, pinned));
+        Assert.Null(await service.FindByIdAsync(Bucket, Guid.Parse(v1.Info.BaseId!), null));
+        Assert.Empty(await service.ListAsync(Bucket, null, includeVersions: false));
+
+        // A fresh service rebuilds the index from the store.
+        var v2 = await Service(store).UploadAsync(Bucket, "beam.cpd", v1.Content, null, Alice);
+        Assert.Equal(2, v2.Info.Version);
+        Assert.Equal(v1.Info.BaseId, v2.Info.BaseId);
+    }
+
+    [Fact]
+    public async Task Upload_ReplacesAFooterBaseIdThatIsNotAGuid()
+    {
+        var service = Service(new FakeS3Store());
+        var local = FileMetadata.WithFileInfo("a = 1\n", new Dictionary<string, string> { ["baseId"] = "../x\r\ny" });
+
+        var result = await service.UploadAsync(Bucket, "beam.cpd", Text(local), null, Alice);
+
+        Assert.True(Guid.TryParse(result.Info.BaseId, out _));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("PK not a zip")]
+    [InlineData("not deflate")]
+    public async Task Upload_InvalidCpdz_Throws(string body)
+    {
+        var service = Service(new FakeS3Store());
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.UploadAsync(Bucket, "beam.cpdz", Text(body), null, Alice));
+    }
+
     [Theory]
     [InlineData("../x.cpd")]
     [InlineData(".versions/x.cpd")]
+    [InlineData(".versions")]
+    [InlineData(".Versions/x.cpd")]
     [InlineData("a//b.cpd")]
-    public async Task Upload_InvalidKey_Throws(string key)
+    [InlineData("C:/x/y.cpd")]
+    [InlineData("a/b:stream.cpd")]
+    [InlineData("a\nb.cpd")]
+    [InlineData("a\0.cpd")]
+    [InlineData("a./b.cpd")]
+    [InlineData(".. /b.cpd")]
+    [InlineData("a*.cpd")]
+    [InlineData("lib/CON.cpd")]
+    [InlineData("com1")]
+    [InlineData("a/6f9619ff-8b86-d011-b42d-00c04fc964ff")]
+    [InlineData("a/6f9619ff-8b86-d011-b42d-00c04fc964ff.s3version")]
+    [InlineData("a/6F9619FF-8B86-D011-B42D-00C04FC964FF.S3Version.cpd")]
+    [InlineData("a/beam.cpd.download")]
+    public void NormalizeKey_Rejects(string key) =>
+        Assert.Throws<ArgumentException>(() => ObjectService.NormalizeKey(key));
+
+    [Theory]
+    [InlineData("/steel\\beam.cpd", "steel/beam.cpd")]
+    [InlineData("a/.versions/x.cpd", "a/.versions/x.cpd")]
+    [InlineData("console/common 1.cpd", "console/common 1.cpd")]
+    [InlineData("a/6f9619ff-8b86-d011-b42d-00c04fc964ff.cpd", "a/6f9619ff-8b86-d011-b42d-00c04fc964ff.cpd")]
+    [InlineData("cafe\u0301.cpd", "caf\u00e9.cpd")]
+    public void NormalizeKey_Accepts(string key, string expected) =>
+        Assert.Equal(expected, ObjectService.NormalizeKey(key));
+
+    [Theory]
+    [InlineData("Beam.cpd")]
+    [InlineData("beam.cpd/x.cpd")]
+    [InlineData("STEEL")]
+    public async Task Upload_KeyThatCannotBeMirrored_Throws(string key)
     {
-        var service = new ObjectService(new FakeStore());
-        await Assert.ThrowsAsync<ArgumentException>(() => service.UploadAsync(Bucket, key, Text("a"), null, "alice"));
+        var service = Service(new FakeS3Store());
+        await service.UploadAsync(Bucket, "beam.cpd", Text("a = 1\n"), null, Alice);
+        await service.UploadAsync(Bucket, "steel/x.cpd", Text("a = 1\n"), null, Alice);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UploadAsync(Bucket, key, Text("a"), null, Alice));
     }
 
     [Theory]
@@ -123,42 +220,5 @@ public class S3ServerTests
     {
         var bucketGrant = grant is { } role ? new BucketGrant { Role = role } : null;
         Assert.Equal(expected, BucketAccess.Resolve(global, bucketGrant));
-    }
-
-    private sealed class FakeStore : IObjectStore
-    {
-        public sealed record Entry(byte[] Body, Dictionary<string, string> Meta);
-
-        public ConcurrentDictionary<string, Entry> Objects { get; } = new();
-
-        public Task CreateBucketAsync(string bucket, CancellationToken ct = default) => Task.CompletedTask;
-        public Task DeleteBucketAsync(string bucket, CancellationToken ct = default) => Task.CompletedTask;
-
-        public Task<IReadOnlyList<string>> ListKeysAsync(string bucket, string prefix, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<string>>(Objects.Keys.Where(k => k.StartsWith(prefix)).ToList());
-
-        public Task<StoredObject?> HeadAsync(string bucket, string key, CancellationToken ct = default) =>
-            Task.FromResult(Objects.TryGetValue(key, out var e) ? new StoredObject(key, e.Body.Length, e.Meta) : null);
-
-        public Task<byte[]?> GetAsync(string bucket, string key, CancellationToken ct = default) =>
-            Task.FromResult(Objects.TryGetValue(key, out var e) ? e.Body : null);
-
-        public Task PutAsync(string bucket, string key, byte[] body, string contentType, IReadOnlyDictionary<string, string> metadata, CancellationToken ct = default)
-        {
-            Objects[key] = new Entry(body, new Dictionary<string, string>(metadata));
-            return Task.CompletedTask;
-        }
-
-        public Task CopyAsync(string bucket, string sourceKey, string destinationKey, CancellationToken ct = default)
-        {
-            Objects[destinationKey] = Objects[sourceKey];
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteAsync(string bucket, string key, CancellationToken ct = default)
-        {
-            Objects.TryRemove(key, out _);
-            return Task.CompletedTask;
-        }
     }
 }

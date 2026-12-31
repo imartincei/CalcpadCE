@@ -155,7 +155,7 @@ namespace Calcpad
         internal static string Include(string fileName, Queue<string> fields)
         {
             var isLocal = false;
-            var s = File.ReadAllText(fileName);
+            var s = FileMetadata.ReadText(fileName);
             var j = s.IndexOf('\v');
             var hasForm = j > 0;
             var lines = (hasForm ? s[..j] : s).EnumerateLines();

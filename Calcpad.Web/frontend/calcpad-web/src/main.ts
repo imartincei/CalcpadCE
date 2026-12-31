@@ -39,7 +39,16 @@ import {
     uiOverrideKeysFor,
     uiControlsWithEditedValues,
     planFileInfoStamp,
+    planFileInfoEdit,
+    takesFileInfo,
+    readFileInfo,
+    stampFileInfo,
+    applyLineEdits,
     onlyReviewChanged,
+    type FileInfo,
+    type FileInfoStamp,
+    type S3CheckoutHost,
+    type S3EditorDoc,
     previewSizeLimitChars,
     previewLimitNoticeHtml,
     formatSize,
@@ -75,7 +84,7 @@ import { setActiveDocumentKeyResolver, getActiveDocumentKey, type EditorBridge }
 import { EditorGroup } from './editor/editor-group';
 import { navigationDirection, type NavigationLocation } from './editor/navigation-history';
 import { createBrowserNavigationHistory, createDesktopNavigationHistory, type NavigationHistoryClient } from './services/navigation-history';
-import { UNTITLED_TITLE, documentMatches, reloadDocument, type TabManager } from './tabs/tab-manager';
+import { UNTITLED_TITLE, documentMatches, reloadDocument, replaceDocumentText, type TabManager } from './tabs/tab-manager';
 import { joinDocument, noteDocumentSaved, startDocSync } from './services/doc-sync';
 import type { FileConflictChoice } from './services/file-change-tracker';
 import { setupTabDragging, type SplitSide } from './tabs/tab-drag';
@@ -2774,27 +2783,56 @@ async function bootstrap(): Promise<void> {
             },
         });
 
-        /**
-         * Writes the file-info comment into the active model just before it is saved to
-         * `filePath`, returning the content to write. `saved` is the file as it is on disk,
-         * absent for a new one.
-         */
-        function stampedContentFor(filePath: string, saved?: string): string {
-            const model = tabs.activeModel;
-            if (!model) return '';
-            const edits = planFileInfoStamp(model.getLinesContent(), {
+        function fileInfoStamp(filePath: string): FileInfoStamp {
+            return {
                 userName: editorBridge.getExtraSetting('userName') ?? '',
                 programVersion: appVersion,
                 fileName: filePath,
-                reviewOnly: saved !== undefined && onlyReviewChanged(saved, model.getValue()),
-            });
+            };
+        }
+
+        /** Through the model: a compiled worksheet's editor is read-only and would reject executeEdits. */
+        function applyFooterToModel(model: monaco.editor.ITextModel, edits: LineEdit[]): void {
             const ranges = toRangeEdits(edits, model.getLineCount(), i => model.getLineMaxColumn(i + 1) - 1, model.getEOL());
-            // Through the model: a compiled worksheet's editor is read-only and would reject executeEdits.
             model.pushEditOperations([], ranges.map(r => ({
                 range: new monaco.Range(r.startLine + 1, r.startCharacter + 1, r.endLine + 1, r.endCharacter + 1),
                 text: r.text,
             })), () => null);
+        }
+
+        /**
+         * Writes the file-info comment into the active model just before it is saved to
+         * `filePath`, returning the content to write. `saved` is the file as it is on disk.
+         */
+        function stampedContentFor(filePath: string, saved?: string): string {
+            const model = tabs.activeModel;
+            if (!model) return '';
+            if (!takesFileInfo(filePath, model.getValue())) return model.getValue();
+            applyFooterToModel(model, planFileInfoStamp(model.getLinesContent(), {
+                ...fileInfoStamp(filePath),
+                reviewOnly: saved !== undefined && onlyReviewChanged(saved, model.getValue()),
+            }));
             return model.getValue();
+        }
+
+        /** Save As: the chosen file gets new ids, and the model takes them only once it is written. */
+        async function saveToNewPath(): Promise<string | null> {
+            const model = tabs.activeModel;
+            if (!model) return null;
+            let info: FileInfo | undefined;
+            const ownPath = tabs.activeTab && tabs.getFilePath(tabs.activeTab.id);
+            const samePath = (a: string, b: string) => /^[a-z]:/i.test(a)
+                ? a.replace(/\\/g, '/').toLowerCase() === b.replace(/\\/g, '/').toLowerCase()
+                : a === b;
+            const newPath = await tauriBridge!.saveFileAs(filePath => {
+                if (!takesFileInfo(filePath, model.getValue())) return model.getValue();
+                // Onto its own path it is an ordinary save
+                info = stampFileInfo(readFileInfo(model.getLinesContent()),
+                    { ...fileInfoStamp(filePath), newIdentity: !ownPath || !samePath(ownPath, filePath) });
+                return applyLineEdits(model.getValue(), planFileInfoEdit(model.getLinesContent(), info));
+            });
+            if (newPath && info) applyFooterToModel(model, planFileInfoEdit(model.getLinesContent(), info));
+            return newPath;
         }
 
         /**
@@ -2807,7 +2845,7 @@ async function bootstrap(): Promise<void> {
             if (active.filePath) {
                 if (!await tauriBridge!.fileTracker.verifyBeforeSave(active.filePath)) return false;
                 // Keep Both already saved each version to its own file and opened one.
-                if (tabs.activeId !== active.id) return true;
+                if (tabs.activeId !== active.id) return !tabs.isDirty(active.id);
                 // Saving an unchanged file is not an update.
                 const content = tabs.isDirty(active.id)
                     ? stampedContentFor(active.filePath, await tauriBridge!.readFile(active.filePath).catch(() => undefined))
@@ -2820,7 +2858,7 @@ async function bootstrap(): Promise<void> {
                 await deleteDraft(active.id);
                 return true;
             }
-            const newPath = await tauriBridge!.saveFileAs(stampedContentFor);
+            const newPath = await saveToNewPath();
             if (!newPath) return false;
             tabs.markActiveSaved({ filePath: newPath });
             // Saving as .cpdz turns the tab into a compiled worksheet.
@@ -2838,7 +2876,7 @@ async function bootstrap(): Promise<void> {
 
         async function saveAsActive(): Promise<boolean> {
             const active = tabs.activeTab;
-            const newPath = await tauriBridge!.saveFileAs(stampedContentFor);
+            const newPath = await saveToNewPath();
             if (!newPath) return false;
             tabs.markActiveSaved({ filePath: newPath });
             applyCompiledWorksheetMode(activeGroup);
@@ -2846,6 +2884,87 @@ async function bootstrap(): Promise<void> {
             if (active) await deleteDraft(active.id);
             return true;
         }
+
+        // ---- S3 check-outs ----
+        function s3Document(path: string): S3EditorDoc | null {
+            const first = tabsHolding(path)[0];
+            const model = first && first.group.tabs.modelForTab(first.id);
+            if (!model) return null;
+            const tracker = tauriBridge!.fileTracker;
+            const dirty = () => tabsHolding(path).some(h => h.group.tabs.isDirty(h.id));
+            const blocked = () => tabsHolding(path).some(h => metadataDirty.has(metadataDocKeyFor(h.group, h.id))
+                || (h.group.tabs.activeId === h.id && uiOverridesDirty.has(uiDocKeyFor(h.group))));
+            /** Takes the file this feature wrote as known, so it isn't reported as a change. */
+            const adopt = async (disk: string) => {
+                await tracker.noteWritten(path, disk);
+                noteDocumentSaved(model);
+                for (const h of tabsHolding(path)) if (!h.group.tabs.isDirty(h.id)) await deleteDraft(h.id);
+            };
+            return {
+                text: () => model.isDisposed() ? null : model.getValue(),
+                // Against what was last read or written, so a tab left stale by another program isn't "unsaved"
+                unsaved: () => dirty() || !documentMatches(model, tracker.knownContent(path) ?? model.getValue()),
+                blocked,
+                async save() {
+                    if (await tracker.changedOnDisk(path)) {
+                        const clean = !dirty();
+                        const mine = model.getValue();
+                        if (!await tracker.verifyBeforeSave(path)) return false;
+                        if (clean) return true;
+                        // Only Keep Mine leaves the edits to save
+                        if (!dirty() || model.getValue() !== mine) return false;
+                    }
+                    const { group, id } = tabsHolding(path)[0];
+                    if (activeGroup !== group) setActiveGroup(group);
+                    if (group.tabs.activeId !== id) group.tabs.activate(id);
+                    return saveActive();
+                },
+                async close(expected) {
+                    if (model.isDisposed()) return true;
+                    if (model.getValue() !== expected || blocked()) return false;
+                    for (const { group, id } of tabsHolding(path)) {
+                        // Closing the last tab of the last group would quit the app
+                        if (groups.size === 1 && group.tabs.count === 1) group.tabs.newUntitled();
+                        group.tabs.close(id);
+                        if (group.tabs.count === 0) await handleEmptyGroup(group);
+                    }
+                    return true;
+                },
+                async reload(expected) {
+                    const disk = await tauriBridge!.readFile(path);
+                    if (model.getValue() !== expected && !documentMatches(model, disk)) return false;
+                    reloadDocument(model, disk);
+                    await adopt(disk);
+                    return true;
+                },
+                async keep(merge) {
+                    const disk = await tauriBridge!.readFile(path).catch(() => null);
+                    if (disk === null) return;
+                    const next = merge ? merge(model.getValue(), disk) : model.getValue();
+                    // A clean tab would otherwise count the new text as saved
+                    if (!dirty() && next !== disk) reloadDocument(model, disk);
+                    replaceDocumentText(model, next);
+                    await tracker.noteWritten(path, disk);
+                },
+                // The disk check asks before the next save
+                diverged: () => {},
+            };
+        }
+
+        const s3Host: S3CheckoutHost = {
+            send: (method, path, body) => tauriBridge!.api.s3Request(method, path, body),
+            find: s3Document,
+            // A binary data file is edited in its own app, so it is only shown in its folder
+            open: path => /\.(cpdz?|csv|tsv|txt)$/i.test(path) ? loadFile(path) : tauriBridge!.s3Reveal(path),
+            whileFrozen: (path, task) => tauriBridge!.fileTracker.hold(path, task),
+            confirm: (title, message, choices) => tauriBridge!.s3Confirm(title, message, choices),
+            pickKeepAs: (name, extension) => tauriBridge!.s3PickKeepAs(name, extension),
+            read: path => tauriBridge!.readFile(path).catch(() => null),
+            conflict: ({ key, path, message, mine, theirs }) =>
+                appInstance.showFileConflict({ title: key, filePath: path, mine, theirs, server: message }),
+            alert: message => tauriBridge!.s3Alert(message),
+        };
+        tauriBridge.setS3Host(s3Host);
 
         /**
          * Close a tab in a specific group, prompting if dirty; returns false if the user

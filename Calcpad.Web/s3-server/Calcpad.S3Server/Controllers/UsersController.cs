@@ -28,9 +28,8 @@ namespace Calcpad.S3Server.Controllers
             if (request.Password is { Length: > 0 and < 8 })
                 return BadRequest(new { error = "Password must be at least 8 characters" });
 
-            return await auth.UpdateUserAsync(userId, request)
-                ? Ok(await auth.GetUserByIdAsync(userId))
-                : NotFound(new { error = "User not found" });
+            var result = await auth.UpdateUserAsync(userId, request);
+            return result == UserChange.Ok ? Ok(await auth.GetUserByIdAsync(userId)) : Failure(result);
         }
 
         [HttpDelete("{userId}")]
@@ -39,7 +38,12 @@ namespace Calcpad.S3Server.Controllers
             if (userId == User.FindFirst(AuthService.UserIdClaim)?.Value)
                 return BadRequest(new { error = "You cannot delete your own account" });
 
-            return await auth.DeleteUserAsync(userId) ? NoContent() : NotFound(new { error = "User not found" });
+            var result = await auth.DeleteUserAsync(userId);
+            return result == UserChange.Ok ? NoContent() : Failure(result);
         }
+
+        private IActionResult Failure(UserChange result) => result == UserChange.LastAdmin
+            ? Conflict(new { error = "This is the last active admin" })
+            : NotFound(new { error = "User not found" });
     }
 }

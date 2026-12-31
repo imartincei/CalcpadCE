@@ -64,7 +64,7 @@ namespace Calcpad.Core
             // #append M to filename.csv@R1C1:R2C2 type=[Y|N] sep=,
             // #append M to filename.txt@R1C1:R2C2 type=[Y|N] sep=
 
-            private static string ResolveFullPath(string rawPath, string sourceDir, PathRoots pathRoots)
+            private static string ResolveFullPath(string rawPath, string sourceDir, PathRoots pathRoots, bool isOutput, string worksheet)
             {
                 if (pathRoots != null && !pathRoots.TryExpand(rawPath, out rawPath, out var tokenError))
                     throw new MathParserException(tokenError, "CPD-1106", CalcpadErrorKind.Syntax);
@@ -73,20 +73,29 @@ namespace Calcpad.Core
                 var fullPath = sourceDir != null
                     ? System.IO.Path.GetFullPath(path, sourceDir)
                     : System.IO.Path.GetFullPath(path);
-                return FileReferences.Resolve(fullPath);
+                // Output targets are never looked up or fetched.
+                return isOutput ? fullPath : FileReferences.ResolveData(fullPath, worksheet);
             }
 
-            /// <summary>A source (up to a space, @ or !) whose last path segment is a GUID with no extension.</summary>
+            /// <summary>A source (up to its options) whose last path segment is a GUID with no extension.</summary>
             internal static bool IsIdSource(ReadOnlySpan<char> s, out int end)
             {
-                end = s.IndexOfAny(' ', '@', '!');
+                end = s.IndexOfAny('@', '!');
                 if (end < 0)
                     end = s.Length;
-                var source = s[..end];
+                foreach (var option in (ReadOnlySpan<string>)[" type=", " sep="])
+                {
+                    var i = s[..end].IndexOf(option, StringComparison.OrdinalIgnoreCase);
+                    if (i >= 0)
+                        end = i;
+                }
+                var source = s[..end].TrimEnd();
+                end = source.Length;
                 return Guid.TryParse(source[(source.LastIndexOfAny('/', '\\') + 1)..], out _);
             }
 
-            internal ReadWriteOptions(ReadOnlySpan<char> s, int command, string sourceDir = null, PathRoots pathRoots = null)
+            internal ReadWriteOptions(ReadOnlySpan<char> s, int command, string sourceDir = null, PathRoots pathRoots = null,
+                string worksheet = null)
             {
                 if (command > 0)
                     Type = 'N';
@@ -143,7 +152,7 @@ namespace Calcpad.Core
                     // The file is named by id, so its extension comes from the file it resolves to.
                     i1 = i0 + idEnd;
                     Path = s[i0..i1];
-                    idPath = ResolveFullPath(Path.ToString(), sourceDir, pathRoots);
+                    idPath = ResolveFullPath(Path.ToString(), sourceDir, pathRoots, command > 0, worksheet);
                     dataExt = System.IO.Path.GetExtension(idPath).TrimStart('.');
                     i0 = i1 - 1;
                 }
@@ -212,7 +221,7 @@ namespace Calcpad.Core
                 if (idPath is not null)
                     FullPath = idPath;
                 else if (Data.IsEmpty)
-                    FullPath = ResolveFullPath($"{Path}.{Ext}", sourceDir, pathRoots);
+                    FullPath = ResolveFullPath($"{Path}.{Ext}", sourceDir, pathRoots, command > 0, worksheet);
                 Append = command == 2;
                 ++i0;
                 for (int i = 0; i < 2; ++i)

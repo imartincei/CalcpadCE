@@ -61,6 +61,40 @@ public class FileMetadataTests
     }
 
     [Fact]
+    public void WithFileInfo_EscapesWhatWouldEndTheComment()
+    {
+        var patch = new Dictionary<string, string> { ["title"] = "Bob's beam --> A --!> B" };
+        var appended = FileMetadata.WithFileInfo("a = 1\n", patch);
+        var merged = FileMetadata.WithFileInfo(appended, patch);
+
+        foreach (var text in new[] { appended, merged })
+        {
+            var footer = text.TrimEnd('\n').Split('\n')[^1];
+            Assert.Equal(0, footer.LastIndexOf('\''));
+            Assert.Equal(footer.Length - 3, footer.IndexOf("-->", StringComparison.Ordinal));
+            Assert.DoesNotContain("--!>", footer);
+            Assert.Equal(patch["title"], FileMetadata.GetString(FileMetadata.TryReadFileInfo(text), "title"));
+        }
+    }
+
+    [Fact]
+    public void WithFileInfo_MergesIntoAFooterWithATrailingQuote()
+    {
+        var source = "a = 1\n" + FileMetadata.Anchor + "\n'<!--{\"fileInfo\":{\"baseId\":\"keep\"}}-->'\n";
+        var text = FileMetadata.WithFileInfo(source, new Dictionary<string, string> { ["id"] = "x" });
+
+        Assert.Equal(source.Replace("\"keep\"", "\"keep\",\"id\":\"x\""), text);
+    }
+
+    [Theory]
+    [InlineData("'<!--{\"fileInfo\":{\"id\":\"a\",\"id\":\"b\"}}-->")]
+    [InlineData("'<!--{\"fileInfo\":{},\"fileInfo\":{}}-->")]
+    public void TryReadFileInfo_WithADuplicateKey_IsNull(string footer)
+    {
+        Assert.Null(FileMetadata.TryReadFileInfo("a = 1\n" + footer + "\n"));
+    }
+
+    [Fact]
     public void Cpdz_RoundTripsTheFooter()
     {
         var bytes = FileMetadata.EncodeText(FileMetadata.WithFileInfo("a = 1\n", Patch), "x.cpdz", null);

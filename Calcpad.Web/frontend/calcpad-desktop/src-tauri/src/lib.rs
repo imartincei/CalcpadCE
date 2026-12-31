@@ -13,7 +13,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_fs::FsExt;
 use tauri_plugin_window_state::StateFlags;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
 
 mod agent;
@@ -41,6 +41,7 @@ static NEXT_WINDOW_NUMBER: AtomicU64 = AtomicU64::new(2);
 const SIDECAR_EXE_UNIX: &str = "Calcpad.Server";
 const SIDECAR_EXE_WINDOWS: &str = "Calcpad.Server.exe";
 const PORT_READY_TIMEOUT_MS: u64 = 30_000;
+const END_SESSION_TIMEOUT: Duration = Duration::from_millis(1500);
 const MAIN_WINDOW_LABEL: &str = "main";
 const CANCEL_LABEL: &str = "Cancel";
 
@@ -92,11 +93,10 @@ struct MenuState {
 
 #[derive(Default)]
 struct ServerState {
-    // Send () to signal the running sidecar to shut down. Owned here so the
-    // Server menu and window-close flow can trigger a kill without owning
-    // the Child directly — the wait task inside spawn_sidecar owns the
-    // Child and calls start_kill()+wait() when it receives.
-    kill_tx: Mutex<Option<mpsc::Sender<()>>>,
+    // Send the server's URL (if bound) to shut the running sidecar down. Owned here
+    // so the Server menu and window-close flow can trigger a kill without owning
+    // the Child directly — the wait task inside spawn_sidecar owns it.
+    kill_tx: Mutex<Option<mpsc::Sender<Option<String>>>>,
     url: Mutex<Option<String>>,
     // Bumped on every spawn. Each wait task captures the generation it belongs
     // to and only mutates shared state if it's still current — otherwise a
@@ -1207,7 +1207,7 @@ async fn spawn_sidecar(app: &AppHandle) -> Result<String, String> {
 
     // Kill signal — stop_sidecar sends into this; the wait task translates
     // it into start_kill() on the Child.
-    let (kill_tx, mut kill_rx) = mpsc::channel::<()>(1);
+    let (kill_tx, mut kill_rx) = mpsc::channel::<Option<String>>(1);
     *state.kill_tx.lock().unwrap() = Some(kill_tx);
 
     // Rolling tail of the child's combined stdio, shared with the wait task
@@ -1370,8 +1370,11 @@ async fn spawn_sidecar(app: &AppHandle) -> Result<String, String> {
             let mut killed = false;
             let exit_code: Option<i32> = tokio::select! {
                 r = child.wait() => r.ok().and_then(|s| s.code()),
-                _ = kill_rx.recv() => {
+                url = kill_rx.recv() => {
                     killed = true;
+                    if let Some(url) = url.flatten() {
+                        end_s3_session(&url).await;
+                    }
                     let _ = child.start_kill();
                     child.wait().await.ok().and_then(|s| s.code())
                 }
@@ -1449,20 +1452,35 @@ async fn spawn_sidecar(app: &AppHandle) -> Result<String, String> {
         .map_err(|_| "server terminated before reporting url".to_string())?
 }
 
-fn stop_sidecar(app: &AppHandle) {
+/// `closed()` on the returned sender resolves once the sidecar is dead.
+fn stop_sidecar(app: &AppHandle) -> Option<mpsc::Sender<Option<String>>> {
     let state: State<'_, ServerState> = app.state();
     // The wait task recognizes this shutdown by the kill signal itself (its
     // kill_rx branch), so it skips the `server-crashed` emit without any
     // shared flag. See the wait task in spawn_sidecar.
-    if let Ok(mut g) = state.url.lock() {
-        *g = None;
-    }
-    let kill_tx = state.kill_tx.lock().ok().and_then(|mut g| g.take());
-    if let Some(tx) = kill_tx {
-        // try_send is fine: the channel has capacity 1 and the wait task
-        // only needs to see a single signal to trigger start_kill().
-        let _ = tx.try_send(());
-    }
+    let url = state.url.lock().ok().and_then(|mut g| g.take());
+    let tx = state.kill_tx.lock().ok().and_then(|mut g| g.take())?;
+    // try_send is fine: the channel has capacity 1 and the wait task
+    // only needs to see a single signal to trigger start_kill().
+    let _ = tx.try_send(url);
+    Some(tx)
+}
+
+/// Has the server delete its S3 downloads, which a kill would leave behind.
+async fn end_s3_session(url: &str) {
+    let request = async {
+        let address = url.strip_prefix("http://")?;
+        let mut stream = tokio::net::TcpStream::connect(address).await.ok()?;
+        let head = format!(
+            "DELETE /api/s3/session HTTP/1.1\r\nHost: {address}\r\n\
+             X-Calcpad-Token: {}\r\nConnection: close\r\n\r\n",
+            api_token()
+        );
+        stream.write_all(head.as_bytes()).await.ok()?;
+        // It answers once the files are gone.
+        stream.read(&mut [0; 1]).await.ok()
+    };
+    let _ = tokio::time::timeout(END_SESSION_TIMEOUT, request).await;
 }
 
 fn extract_listening_url(line: &str) -> Option<String> {
@@ -1691,9 +1709,13 @@ pub fn run() {
                 .lock()
                 .expect("focused window mutex poisoned")
                 .clone();
-            let window = app
+            let Some(window) = app
                 .get_webview_window(&target)
-                .expect("last focused window is unavailable");
+                .or_else(|| app.webview_windows().into_values().next())
+            else {
+                log::warn!("no window to open the launch files in");
+                return;
+            };
             let _ = window.show();
             let _ = window.unminimize();
             let _ = window.set_focus();
@@ -1701,7 +1723,7 @@ pub fn run() {
                 // The OS handing us this path is the user's consent; no dialog ran.
                 allow_file_and_parent(app, &path);
                 let _ = app.emit_to(
-                    &target,
+                    window.label(),
                     "open-file-request",
                     path.to_string_lossy().to_string(),
                 );
@@ -1962,12 +1984,33 @@ pub fn run() {
         .build(context)
         .expect("error while building tauri application")
         .run(|app, event| {
-            if let RunEvent::ExitRequested { .. } = event {
-                stop_sidecar(app);
+            if let RunEvent::ExitRequested {
+                ref api, ref code, ..
+            } = event
+            {
+                if let Some(sidecar) = stop_sidecar(app) {
+                    // Exit again once the server is down.
+                    api.prevent_exit();
+                    // Frees the lock for a relaunch; removal prevents a second release at exit.
+                    tauri_plugin_single_instance::destroy(app);
+                    app.remove_plugin("single-instance");
+                    for window in app.webview_windows().values() {
+                        let _ = window.hide();
+                    }
+                    let app = app.clone();
+                    let code = code.unwrap_or(0);
+                    tauri::async_runtime::spawn(async move {
+                        sidecar.closed().await;
+                        app.exit(code);
+                    });
+                }
                 agent::stop_all(app);
             }
             if let RunEvent::Exit = event {
-                stop_sidecar(app);
+                // macOS Quit skips ExitRequested.
+                if let Some(sidecar) = stop_sidecar(app) {
+                    tauri::async_runtime::block_on(sidecar.closed());
+                }
                 agent::stop_all(app);
             }
         });

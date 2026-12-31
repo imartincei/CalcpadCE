@@ -150,11 +150,174 @@ public sealed class FileReferenceTests : IDisposable
         Assert.Equal("#read M from data:text/csv;base64,MSwyCg==", directive);
     }
 
-    private sealed class FakeProvider(string cacheRoot) : IRemoteFileProvider
+    private string WriteCpdz(string relative, string content)
+    {
+        var path = Write(relative, "");
+        File.WriteAllBytes(path, FileMetadata.EncodeText(content, path, null));
+        return path;
+    }
+
+    private ExpressionParser Run(string source, bool write = true)
+    {
+        var parser = new ExpressionParser { SourceFilePath = Path.Combine(_root, "main.cpd"), AllowDataWrite = write, Debug = true };
+        parser.Parse(source, true, false);
+        return parser;
+    }
+
+    [Fact]
+    public void ResolveLocalId_SkipsAFooterWithADuplicateKey()
+    {
+        Write("lib/bad.cpd", $"'<!--{{\"fileInfo\":{{\"id\":\"{V1}\",\"id\":\"{V1}\"}}}}-->\n");
+        var good = Write("lib/good.cpd", Worksheet("v = 1\n", V2, 1));
+
+        Assert.Equal(good, FileReferences.ResolveLocalId(Path.GetDirectoryName(good)!, Guid.Parse(V2)));
+        Assert.Null(FileReferences.ResolveLocalId(Path.GetDirectoryName(good)!, Guid.Parse(V1)));
+    }
+
+    [Fact]
+    public void ResolveLocalId_RetriesAFileThatCouldNotBeRead()
+    {
+        var path = Write("lib/beam.cpd", Worksheet("v = 1\n", V1, 1));
+        var folder = Path.GetDirectoryName(path)!;
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Null(FileReferences.ResolveLocalId(folder, Guid.Parse(V1)));
+
+        Assert.Equal(path, FileReferences.ResolveLocalId(folder, Guid.Parse(V1)));
+    }
+
+    [Theory]
+    [InlineData("a.cpd", "b.cpd")]
+    [InlineData("b.cpd", "a.cpd")]
+    public void ResolveLocalId_PrefersTheHighestVersionThenTheFirstName(string first, string second)
+    {
+        foreach (var name in new[] { first, second })
+        {
+            Write("same/" + name, Worksheet("v = 1\n", V1, 1));
+            Write("versions/" + name, Worksheet("v = 1\n", V1, name == "b.cpd" ? 2 : 1));
+        }
+
+        string Find(string folder, string id) =>
+            Path.GetFileName(FileReferences.ResolveLocalId(Path.Combine(_root, folder), Guid.Parse(id)))!;
+
+        Assert.Equal("a.cpd", Find("same", V1));
+        Assert.Equal("a.cpd", Find("same", BaseId));
+        Assert.Equal("b.cpd", Find("versions", V1));
+        Assert.Equal("b.cpd", Find("versions", BaseId));
+    }
+
+    [Theory]
+    [InlineData("./My Data/" + V1, "")]
+    [InlineData("./My Data/" + V1, " type=R sep=','")]
+    [InlineData("{s3:data}/" + V1, "@Sheet1!A1:B2")]
+    [InlineData(V1, "!A1:B2")]
+    [InlineData(V1, " SEP=';'")]
+    public void TryGetDataPath_AnIdSourceRunsToItsOptions(string path, string options)
+    {
+        var line = $"#read M from {path}{options}";
+        Assert.True(ExpressionParser.TryGetDataPath(line, out var start, out var length));
+        Assert.Equal(path, line.Substring(start, length));
+    }
+
+    [Theory]
+    [InlineData("exports/" + V1 + " results.csv", "")]
+    [InlineData(V1 + " old/x.csv", " type=R")]
+    [InlineData("./My Data/loads.csv", "@R1C1:R2C2")]
+    [InlineData("loads.csv", " sep=','")]
+    public void TryGetDataPath_AnOrdinaryPathIsNotTakenForAnId(string path, string options)
+    {
+        var line = $"#read M from {path}{options}";
+        Assert.True(ExpressionParser.TryGetDataPath(line, out var start, out var length));
+        Assert.Equal(path, line.Substring(start, length));
+    }
+
+    [Theory]
+    [InlineData("./My Data/" + V1)]
+    [InlineData("./" + V1 + " old/loads.csv")]
+    [InlineData("./exports/" + V1 + " results.csv")]
+    public void Read_FindsIdAndOrdinaryPathsWithSpaces(string source)
+    {
+        Write("My Data/table.cpd", Worksheet("1,2\n", V1, 1));
+        Write(V1 + " old/loads.csv", "1,2\n");
+        Write($"exports/{V1} results.csv", "1,2\n");
+
+        Assert.Empty(Run($"#read M from {source}@R1C1:R1C2 type=R").Errors);
+    }
+
+    [Theory]
+    [InlineData("#write", true)]
+    [InlineData("#append", false)]
+    public void Write_ToAnId_IsAnError(string keyword, bool write)
+    {
+        var path = Write("lib/beam.cpd", Worksheet("v = 1\n", V1, 1));
+        var before = File.ReadAllText(path);
+
+        var parser = Run($"M = [1; 2]\n{keyword} M to ./lib/{V1}\n", write);
+
+        Assert.Contains("read-only", Assert.Single(parser.Errors).Message);
+        Assert.Equal(before, File.ReadAllText(path));
+    }
+
+    [Theory]
+    [InlineData("{s3:data}/out.csv")]
+    [InlineData("{s3:data}/" + V1)]
+    [InlineData("cache/data/out.csv")]
+    public void Write_IntoTheS3Mirror_IsAnErrorAndFetchesNothing(string target)
+    {
+        var provider = new FakeProvider(Path.Combine(_root, "cache"));
+        provider.Objects["data/out.csv"] = "1,2\n";
+        provider.Ids[(Path.Combine(provider.CacheRoot, "data"), Guid.Parse(V1))] = "data/out.csv";
+        FileReferences.RemoteProvider = provider;
+
+        var parser = Run($"M = [1; 2]\n#write M to {target}\n");
+
+        Assert.Contains("read-only", Assert.Single(parser.Errors).Message);
+        Assert.False(File.Exists(Path.Combine(provider.CacheRoot, "data", "out.csv")));
+    }
+
+    [Fact]
+    public void Highlighter_IncludesACompiledWorksheetById()
+    {
+        WriteCpdz("lib/beam.cpdz", Worksheet("v = 7\n", V1, 1));
+
+        var staged = new Calcpad.Highlighter.ContentResolution.ContentResolver()
+            .GetStagedContent($"#include ./lib/{V1}\n", sourceFilePath: Path.Combine(_root, "main.cpd"));
+
+        Assert.Contains("v = 7", string.Join('\n', staged.Stage2.Lines));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Image_ById_ResolvesWithoutARootToken(bool absolute)
+    {
+        var path = Write("lib/pic.cpd", Worksheet("v = 1\n", V1, 1));
+        var source = absolute ? Path.Combine(_root, "lib", V1) : $"./lib/{V1}";
+
+        var html = Run($"'<img src=\"{source.Replace('\\', '/')}\">\n").HtmlResult;
+
+        Assert.Contains($"src=\"{path.Replace('\\', '/')}\"", html);
+    }
+
+    [Fact]
+    public void Image_OrdinaryAndUnknownIdPathsAreUnchanged()
+    {
+        var unknown = $"./lib/{Guid.NewGuid()}";
+        var html = Run($"'<img src=\"./media/a.png\"><img src=\"{unknown}\">\n").HtmlResult;
+
+        Assert.Contains("src=\"./media/a.png\"", html);
+        Assert.Contains($"src=\"{unknown}\"", html);
+    }
+
+    internal sealed class FakeProvider(string cacheRoot) : IRemoteFileProvider
     {
         public Dictionary<string, string> Objects { get; } = [];
         public Dictionary<(string Folder, Guid Id), string> Ids { get; } = [];
         public string CacheRoot => cacheRoot;
+        public string MirrorPath(string fullPath) => null;
+        public bool IsProtected(string fullPath) => false;
+        public bool IsOutput(string fullPath) => false;
+        public string WriteOutput(string fullPath, string worksheetPath, bool append, Action<string> write) => null;
+        public string OwnOutput(string fullPath, string worksheetPath) => null;
 
         public bool TryEnsureLocal(string localPath)
         {

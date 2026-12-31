@@ -21,7 +21,7 @@ The **CalcpadCE** view is organized into tabs:
 | **Variables** | Everything defined in the document — macros, variables, functions, and custom units — with types and signatures. Click an entry to insert it; each is searchable. |
 | **Properties** | Form-based editor for the [metadata comment](metadata-comments.md) at the cursor — descriptions, parameter/return types, per-file settings, lint-ignore, and per-document PDF export settings. Also allows editing #UI JSON, #settings JSON, and the UI Overrides line. |
 | **Export** | PDF / HTML / Word save actions, grouped by which rendering they capture, plus per-plot and ZIP image exports and the portable formats. See  [Exports Documentation](exports.md). |
-| **S3** | Sign in to an S3 server, insert references to its files, and upload the active file. Only shown when **S3 Server URL** is set. See [S3 Server](s3-server.md). |
+| **S3** | Sign in to an S3 server, insert references to its files, check files out to change them, and upload new ones. Only shown when **S3 Server URL** is set. See [S3 Server](s3-server.md). |
 
 While a [`#UI` input form](ui-mode.md) (or a compiled `.cpdz` worksheet) is the active document, **Insert**, **Variables**, and **Properties** go inactive — they act on the document source, which the form doesn't edit.
 **TOC**, **Settings**, and **Export** stay available.
@@ -112,8 +112,10 @@ The tab is shown when **S3 Server URL** is set in [Settings](settings.md#user).
 
 * **Account** — sign in and out
 * **Buckets** — the buckets you can access. Admins can also create new ones
-* **Files** — browse a bucket and insert `#include`, `#read`, `#LibraryPath`, and `#ProjectPath` lines
-* **Upload active file** — store the open file as a new version
+* **Files** — browse a bucket, see who has files checked out, [check a file out](s3-server.md#changing-a-file), and insert `#include`, `#read`, `#LibraryPath`, and `#ProjectPath` lines, except in [input mode](ui-mode.md)
+* **Checked out on this computer** — **Open**, **Sync** (upload, and keep the file checked out and open), **Check in and close** (upload, release the lock, and close), or **Cancel check-out**
+* **Pending outputs** — upload or discard the files that [`#write` and `#append`](s3-server.md#writing-results-to-a-bucket) made for a bucket
+* **Upload active file** — add the open file to a bucket as a new file
 
 ## Settings
 

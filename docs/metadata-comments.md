@@ -78,8 +78,8 @@ CalcpadCE stores document-level data at the end of the file:
 `fileInfo` holds the title, author, reviewer, and timestamps, which gets created on save.
 It also holds the IDs and version of the file, which can't be edited:
 
-- `baseId` identifies the file, and stays the same for all of its versions.
-- `id` identifies one version. It changes when the file is uploaded to an [S3 server](s3-server.md), not when it is saved.
+- `baseId` identifies the file, and stays the same for all of its versions. **Save As** gives the new file a new one.
+- `id` identifies one version. It changes when the file is uploaded to an [S3 server](s3-server.md) or saved with **Save As**, not on an ordinary save.
 - `version` starts at 1, and goes up with each upload.
 
 Either ID can be used to [reference the file](working-with-files.md#referencing-a-file-by-id).

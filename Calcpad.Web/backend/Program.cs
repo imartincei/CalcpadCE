@@ -41,9 +41,13 @@ try
     // --exit-on-stdin-close       Exit on stdin EOF. Default when piped; CALCPAD_DETACHED=1 opts out.
     // --no-exit-on-stdin-close    Force off. Tauri uses --parent-pid instead.
     // --parent-pid <pid>          Poll that PID every 2s; exit when it disappears.
+    // --client-dir <dir>          Markers named by client PID; exit once none has been live for 10s.
+    // --lock-file <path>          Deleted on that exit if it names this process.
     string? portFile = null;
     bool? exitOnStdinCloseExplicit = null;
     int? parentPid = null;
+    string? clientDir = null;
+    string? lockFile = null;
     var passthroughArgs = new List<string>(args.Length);
     for (int i = 0; i < args.Length; i++)
     {
@@ -63,6 +67,14 @@ try
                  && int.TryParse(args[++i], out var pidValue))
         {
             parentPid = pidValue;
+        }
+        else if (args[i] == "--client-dir" && i + 1 < args.Length)
+        {
+            clientDir = args[++i];
+        }
+        else if (args[i] == "--lock-file" && i + 1 < args.Length)
+        {
+            lockFile = args[++i];
         }
         else
         {
@@ -100,7 +112,7 @@ try
     }
 
     // EOF watchdog: on when stdin is piped, since that parent can die and orphan us.
-    // CALCPAD_DETACHED=1 opts out — VS Code shares one server across windows.
+    // CALCPAD_DETACHED=1 opts out — VS Code shares one server across windows (see --client-dir).
     bool detached = Environment.GetEnvironmentVariable("CALCPAD_DETACHED") == "1";
     bool exitOnStdinClose = exitOnStdinCloseExplicit ?? (Console.IsInputRedirected && !detached);
 
@@ -269,8 +281,35 @@ try
         });
     }
 
-    // Shared across VS Code instances, so it outlives its spawner: exits only on
-    // SIGINT/SIGTERM (`calcpad.stopServer`) or OS shutdown.
+    // The VS Code server outlives its spawner, so it exits with its last window instead.
+    if (!string.IsNullOrEmpty(clientDir))
+    {
+        Program.RemoveStaleStopFlags(clientDir);
+        _ = Task.Run(async () =>
+        {
+            var unused = System.Diagnostics.Stopwatch.StartNew();
+            while (!cts.IsCancellationRequested)
+            {
+                try
+                {
+                    if (Program.HasLiveClient(clientDir))
+                        unused.Restart();
+                    else if (unused.Elapsed >= TimeSpan.FromSeconds(10) && Program.TryClaimStop(clientDir))
+                    {
+                        FileLogger.LogInfo("No client left — shutting down");
+                        if (lockFile != null) Program.RemoveOwnLock(lockFile);
+                        cts.Cancel();
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    FileLogger.LogWarning("Client watchdog error", ex.Message);
+                }
+                await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            }
+        });
+    }
 
     var runTask = Task.Run(async () =>
     {
@@ -313,6 +352,93 @@ internal static partial class Program
     /// <summary>EX_CONFIG from sysexits.h. Hosts match on it to skip auto-restart.</summary>
     internal const int ConfigErrorExitCode = 78;
     internal const string ConfigErrorPrefix = "CONFIG ERROR: ";
+
+    private const string StopFlagPrefix = "stopping-";
+
+    /// <summary>Deletes dead clients' markers; true if a live one remains.</summary>
+    internal static bool HasLiveClient(string clientDir)
+    {
+        if (!Directory.Exists(clientDir)) return false;
+        var live = false;
+        foreach (var marker in Directory.EnumerateFiles(clientDir))
+        {
+            if (!int.TryParse(Path.GetFileName(marker), out var pid)) continue;
+            if (IsClientRunning(pid, File.GetLastWriteTimeUtc(marker)))
+                live = true;
+            else
+                File.Delete(marker);
+        }
+        return live;
+    }
+
+    private static bool IsClientRunning(int pid, DateTime markerWritten)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            // Started after the marker was last written: the PID was reused
+            return process.StartTime.ToUniversalTime() <= markerWritten.AddSeconds(5);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return false;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Flags this process as exiting, unless a client turned up. The flag comes first:
+    /// a client writes its marker, then reads the flag, so one of us sees the other.
+    /// </summary>
+    internal static bool TryClaimStop(string clientDir)
+    {
+        // Uninstalled: nothing to flag, and nothing to recreate
+        if (!Directory.Exists(Path.GetDirectoryName(clientDir))) return true;
+        var flag = Path.Combine(clientDir, StopFlagPrefix + Environment.ProcessId);
+        Directory.CreateDirectory(clientDir);
+        File.WriteAllText(flag, "");
+        if (!HasLiveClient(clientDir)) return true;
+        File.Delete(flag);
+        return false;
+    }
+
+    /// <summary>Flags outlive their server, so the next one clears them.</summary>
+    internal static void RemoveStaleStopFlags(string clientDir)
+    {
+        try
+        {
+            if (!Directory.Exists(clientDir)) return;
+            foreach (var flag in Directory.EnumerateFiles(clientDir, StopFlagPrefix + "*"))
+            {
+                if (int.TryParse(Path.GetFileName(flag)[StopFlagPrefix.Length..], out var pid)
+                    && (pid == Environment.ProcessId || !IsClientRunning(pid, DateTime.UtcNow)))
+                    File.Delete(flag);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            FileLogger.LogWarning("Stop flag cleanup failed", ex.Message);
+        }
+    }
+
+    internal static void RemoveOwnLock(string lockFile)
+    {
+        try
+        {
+            bool ours;
+            using (var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(lockFile)))
+                ours = json.RootElement.GetProperty("pid").GetInt64() == Environment.ProcessId;
+            if (ours) File.Delete(lockFile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            // Gone or unreadable: the extension discards it
+        }
+    }
 
     /// <summary>
     /// Loads the appsettings files the host builder will load, through the same JSON

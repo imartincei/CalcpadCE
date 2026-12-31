@@ -80,5 +80,12 @@ namespace Calcpad.S3Server.Models
         string? Title,
         string? Author,
         string? UpdatedBy,
-        string? UpdatedAt);
+        string? UpdatedAt,
+        string? UploadSha256 = null) : Calcpad.Core.IS3Version;
+
+    public record LockDto(string Key, string LockedBy, string LockedAt, bool Own)
+    {
+        public static LockDto From(ObjectLock held, string userId) =>
+            new(held.Key, held.Username, held.LockedAt.ToString("O"), held.UserId == userId);
+    }
 }

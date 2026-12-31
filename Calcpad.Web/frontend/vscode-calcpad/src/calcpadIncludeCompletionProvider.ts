@@ -109,7 +109,7 @@ export class CalcpadIncludeCompletionProvider implements vscode.CompletionItemPr
                 // Drilling into a {project}/{library} reference: search the resolved root, but
                 // reinsert completions in token form so the reference stays portable.
                 const root = resolvedRoots[tokenKind];
-                if (root) {
+                if (root && !isS3Token(root)) {
                     const tokenText = partialPath.slice(0, PATH_ROOT_TOKEN[tokenKind].length);
                     let rest = partialPath.slice(tokenText.length);
                     if (rest.startsWith('/') || rest.startsWith('\\')) rest = rest.slice(1);
