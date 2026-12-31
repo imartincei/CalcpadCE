@@ -82,10 +82,10 @@ namespace Calcpad.Core
                 var cr = new double[m];
                 if (m > ParallelThreshold)
                     Parallel.For(0, m, i =>
-                        cr[i] = HpVector.DotProduct(a.RowRef(i), br).D * d);
+                        cr[i] = HpVector.RawDotProduct(a.RowRef(i), br) * d);
                 else
                     for (int i = 0; i < m; ++i)
-                        cr[i] = HpVector.DotProduct(a.RowRef(i), br).D * d;
+                        cr[i] = HpVector.RawDotProduct(a.RowRef(i), br) * d;
 
                 c = new HpColumnMatrix(new HpVector(cr, u));
             }
@@ -142,6 +142,9 @@ namespace Calcpad.Core
                 }
                 vc[i] += sum;
             }
+            if (d != 1d)
+                Vectorized.Scale(vc, d);
+
             return new HpColumnMatrix(new HpVector(vc, u));
         }
 

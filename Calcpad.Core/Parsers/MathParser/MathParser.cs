@@ -847,14 +847,14 @@ namespace Calcpad.Core
             get
             {
                 if (_result is IScalarValue scalar)
-                    return FormatResultValue(scalar);
+                    return FormatResultValue(scalar, Units);
 
                 var sb = new StringBuilder();
                 sb.Append('[');
                 if (_result is Vector vector)
                     for (int i = 0, len = vector.Length - 1; i <= len; ++i)
                     {
-                        sb.Append(FormatResultValue(vector[i]));
+                        sb.Append(FormatResultValue(vector[i], vector[i].Units));
                         if (i < len)
                             sb.Append(OutputWriter.VectorSpacing[0]);
                     }
@@ -862,7 +862,7 @@ namespace Calcpad.Core
                     for (int i = 0, m = matrix.RowCount - 1; i <= m; ++i)
                         for (int j = 0, n = matrix.ColCount - 1; j <= n; ++j)
                         {
-                            sb.Append(FormatResultValue(matrix[i, j]));
+                            sb.Append(FormatResultValue(matrix[i, j], matrix[i, j].Units));
                             if (j < n)
                                 sb.Append(OutputWriter.VectorSpacing[0]);
                             else if (i < m)
@@ -872,16 +872,16 @@ namespace Calcpad.Core
                 sb.Append(']');
                 return sb.ToString();
 
-                string FormatResultValue(in IScalarValue value)
+                string FormatResultValue(in IScalarValue value, Unit units)
                 {
                     var s = Core.Complex.Format(value.Complex, _settings.Decimals, Phasor, OutputWriter.OutputFormat.Text);
-                    if (Units is null)
+                    if (units is null)
                         return s;
 
                     if (value.IsComplex)
-                        return $"({s}){Units.Text}";
+                        return $"({s}){units.Text}";
 
-                    return s + Units.Text;
+                    return s + units.Text;
                 }
             }
         }

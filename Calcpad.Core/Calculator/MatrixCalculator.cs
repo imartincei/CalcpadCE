@@ -501,8 +501,8 @@ namespace Calcpad.Core
                 ComplexValue cv => cv.Units,
                 HpVector hp_vec => hp_vec.Units,
                 HpMatrix hp_matrix => hp_matrix.Units,
-                Vector vec => vec.Length > 0 ? vec[1].Units : null,
-                Matrix matrix => matrix.RowCount > 0 && matrix.ColCount > 0 ? matrix[1, 1].Units : null,
+                Vector vec => vec.Length > 0 ? vec[0].Units : null,
+                Matrix matrix => matrix.RowCount > 0 && matrix.ColCount > 0 ? matrix[0, 0].Units : null,
                 _ => null
             };
             return new RealValue(units);

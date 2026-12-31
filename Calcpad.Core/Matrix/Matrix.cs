@@ -1762,22 +1762,66 @@ namespace Calcpad.Core
         internal static RealValue Frobenius(Matrix a, Matrix b)
         {
             CheckBounds(a, b);
-            var m = a._rows.Length;
-            RealValue sum = RealValue.Zero;
+            var hasAlignedRows = HasAlignedRows(a, b);
+            var m = hasAlignedRows ? a._rows.Length : a._rowCount;
             if (m > ParallelThreshold)
             {
                 var rowSums = new RealValue[m];
-                Parallel.For(0, m, i =>
-                    rowSums[i] = Vector.DotProduct(a._rows[i], b._rows[i]));
-
-                sum = new Vector(rowSums).Sum();
+                Parallel.For(0, m, i => rowSums[i] = RowProduct(i));
+                return new Vector(rowSums).Sum();
             }
-            else
-                for (int i = m - 1; i >= 0; --i)
-                    sum += Vector.DotProduct(a._rows[i], b._rows[i]);
+            var sum = RowProduct(0);
+            for (int i = 1; i < m; ++i)
+                sum += RowProduct(i);
 
             return sum;
+
+            RealValue RowProduct(int i)
+            {
+                if (hasAlignedRows)
+                    return Vector.DotProduct(a._rows[i], b._rows[i]);
+
+                if (a._type == b._type)
+                    return SymmetricRowProduct(a._rows[i], b._rows[i]);
+
+                var (start, end) = CommonColumns(a, b, i);
+                var rowSum = a[i, start] * b[i, start];
+                for (int j = start + 1; j < end; ++j)
+                    rowSum += a[i, j] * b[i, j];
+
+                return rowSum;
+            }
         }
+
+        // Counts the elements after the diagonal twice.
+        private static RealValue SymmetricRowProduct(Vector a, Vector b)
+        {
+            var sum = Vector.DotProduct(a, b);
+            return new(2d * sum.D - (a[0] * b[0]).D, sum.Units);
+        }
+
+        // True if the stored rows of a and b start at the same column and hold all elements.
+        protected static bool HasAlignedRows(Matrix a, Matrix b) =>
+            a._type == b._type ?
+            a._type != MatrixType.Symmetric :
+            a._type is MatrixType.Full or MatrixType.LowerTriangular &&
+            b._type is MatrixType.Full or MatrixType.LowerTriangular;
+
+        // The columns in a row that are not structural zeros in either matrix.
+        protected static (int start, int end) CommonColumns(Matrix a, Matrix b, int row)
+        {
+            var (startA, endA) = a.StoredColumns(row);
+            var (startB, endB) = b.StoredColumns(row);
+            return (Math.Max(startA, startB), Math.Min(endA, endB));
+        }
+
+        private (int start, int end) StoredColumns(int row) => _type switch
+        {
+            MatrixType.UpperTriangular => (row, _colCount),
+            MatrixType.LowerTriangular => (0, row + 1),
+            MatrixType.Diagonal => (row, row + 1),
+            _ => (0, _colCount)
+        };
 
         internal virtual Vector Row(int index)
         {
