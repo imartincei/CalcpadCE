@@ -1,0 +1,654 @@
+<div class="calcpad-output">
+ <!-- Finding roots with Root and Find, with a plot and a check for each function. -->
+ <h2>Root Finding</h2>
+ <p>The function must have opposite signs at the two ends of the interval.</p>
+ <p>
+ </p>
+ <h3>Polynomial</h3>
+ <p>
+  <span class="eq">
+   <var>f</var>
+   <sub>1</sub>
+   (
+   <var>x</var>
+   )  =
+   <var>x</var>
+   <sup>3</sup>
+   − 2 ·
+   <var>x</var>
+   − 5
+  </span>
+ </p>
+ <svg class="plot" data-plot="svg" height="840px" style="width:272.22pt; height:155.56pt;" version="1.1" viewbox=" 0 0 1470 840" width="1470px" xmlns="http://www.w3.org/2000/svg">
+  <style type="text/css">
+   .plot text {fill:Black; font-family:'Segoe UI', Sans; font-size:44px}
+.plot text.left {text-anchor: start;}
+.plot text.sm {font-size:44px}
+.plot text.mid {text-anchor: middle;}
+.plot text.end {text-anchor: end;}
+.plot .Grid, .plot .Frame, .plot .Axis{fill:none; stroke-width:4;}
+.plot .Grid {stroke:rgba(0, 0, 0, 0.08);}
+.plot .Frame {stroke:rgba(0, 0, 0, 0.24);}
+.plot .Axis {stroke: Black;}
+.plot polyline {fill:none; stroke-width:6;}
+.plot [class^="Fill"] {stroke:none;}
+.Series1 {stroke:Tomato;}
+circle.Series1 {fill:Tomato;}
+.Fill1 {fill:Tomato; fill-opacity:0.050;}
+.Series2 {stroke:YellowGreen;}
+circle.Series2 {fill:YellowGreen;}
+.Fill2 {fill:YellowGreen; fill-opacity:0.045;}
+  </style>
+  <g class="plot">
+   <rect class="Frame" height="600" width="1200" x="180" y="120">
+   </rect>
+   <line class="Grid" x1="180" x2="1380" y1="685" y2="685">
+   </line>
+   <text class="sm end" x="161" y="703">0</text>
+   <line class="Grid" x1="180" x2="1380" y1="596.76" y2="596.76">
+   </line>
+   <text class="sm end" x="161" y="614.76">2.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="508.53" y2="508.53">
+   </line>
+   <text class="sm end" x="161" y="526.53">5</text>
+   <line class="Grid" x1="180" x2="1380" y1="420.29" y2="420.29">
+   </line>
+   <text class="sm end" x="161" y="438.29">7.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="332.06" y2="332.06">
+   </line>
+   <text class="sm end" x="161" y="350.06">10</text>
+   <line class="Grid" x1="180" x2="1380" y1="243.82" y2="243.82">
+   </line>
+   <text class="sm end" x="161" y="261.82">12.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="155.59" y2="155.59">
+   </line>
+   <text class="sm end" x="161" y="173.59">15</text>
+   <line class="Grid" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="180" y="772">2</text>
+   <line class="Grid" x1="300" x2="300" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="300" y="772">2.1</text>
+   <line class="Grid" x1="420" x2="420" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="420" y="772">2.2</text>
+   <line class="Grid" x1="540" x2="540" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="540" y="772">2.3</text>
+   <line class="Grid" x1="660" x2="660" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="660" y="772">2.4</text>
+   <line class="Grid" x1="780" x2="780" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="780" y="772">2.5</text>
+   <line class="Grid" x1="900" x2="900" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="900" y="772">2.6</text>
+   <line class="Grid" x1="1020" x2="1020" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1020" y="772">2.7</text>
+   <line class="Grid" x1="1140" x2="1140" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1140" y="772">2.8</text>
+   <line class="Grid" x1="1260" x2="1260" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1260" y="772">2.9</text>
+   <text class="sm mid" x="1380" y="772">3</text>
+   <line class="Axis" x1="180" x2="1380" y1="685" y2="685">
+   </line>
+   <text x="1402" y="667">x</text>
+   <text x="8" y="823">[2; -1]</text>
+   <text class="end" x="1462" y="44">[3; 16]</text>
+   <polyline class="Series1" points="180,720.29 218.71,708.69 257.42,696.63 296.13,684.12 334.84,671.15 373.55,657.71 412.26,643.79 450.97,629.39 489.68,614.5 528.39,599.11 567.1,583.22 605.81,566.82 644.52,549.89 683.23,532.44 721.94,514.46 760.65,495.94 799.35,476.87 838.06,457.24 876.77,437.06 915.48,416.3 954.19,394.97 992.9,373.06 1031.61,350.55 1070.32,327.45 1109.03,303.75 1147.74,279.43 1186.45,254.49 1225.16,228.93 1263.87,202.74 1302.58,175.91 1341.29,148.43 1380,120.29">
+   </polyline>
+   <polygon class="Fill1" points="180,685 180,720.29 218.71,708.69 257.42,696.63 296.13,684.12 334.84,671.15 373.55,657.71 412.26,643.79 450.97,629.39 489.68,614.5 528.39,599.11 567.1,583.22 605.81,566.82 644.52,549.89 683.23,532.44 721.94,514.46 760.65,495.94 799.35,476.87 838.06,457.24 876.77,437.06 915.48,416.3 954.19,394.97 992.9,373.06 1031.61,350.55 1070.32,327.45 1109.03,303.75 1147.74,279.43 1186.45,254.49 1225.16,228.93 1263.87,202.74 1302.58,175.91 1341.29,148.43 1380,120.29 1380,685" stroke-width="0">
+   </polygon>
+   <circle class="Series2" cx="293.46" cy="685" r="10">
+   </circle>
+  </g>
+ </svg>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   <sub>0</sub>
+   = 2.09
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>1</sub>
+   (
+   <var>x</var>
+   <sub>0</sub>
+   )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   =
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>1</sub>
+   ( 2.09 )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Trigonometric</h3>
+ <p>
+  <span class="eq">
+   <var>f</var>
+   <sub>2</sub>
+   (
+   <var>x</var>
+   )  =
+   <b>cos</b>
+   (
+   <var>x</var>
+   )  −
+   <var>x</var>
+  </span>
+ </p>
+ <svg class="plot" data-plot="svg" height="840px" style="width:272.22pt; height:155.56pt;" version="1.1" viewbox=" 0 0 1470 840" width="1470px" xmlns="http://www.w3.org/2000/svg">
+  <style type="text/css">
+   .plot text {fill:Black; font-family:'Segoe UI', Sans; font-size:44px}
+.plot text.left {text-anchor: start;}
+.plot text.sm {font-size:44px}
+.plot text.mid {text-anchor: middle;}
+.plot text.end {text-anchor: end;}
+.plot .Grid, .plot .Frame, .plot .Axis{fill:none; stroke-width:4;}
+.plot .Grid {stroke:rgba(0, 0, 0, 0.08);}
+.plot .Frame {stroke:rgba(0, 0, 0, 0.24);}
+.plot .Axis {stroke: Black;}
+.plot polyline {fill:none; stroke-width:6;}
+.plot [class^="Fill"] {stroke:none;}
+.Series1 {stroke:Tomato;}
+circle.Series1 {fill:Tomato;}
+.Fill1 {fill:Tomato; fill-opacity:0.050;}
+.Series2 {stroke:YellowGreen;}
+circle.Series2 {fill:YellowGreen;}
+.Fill2 {fill:YellowGreen; fill-opacity:0.045;}
+  </style>
+  <g class="plot">
+   <rect class="Frame" height="600" width="1200" x="180" y="120">
+   </rect>
+   <line class="Grid" x1="180" x2="1380" y1="613.99" y2="613.99">
+   </line>
+   <text class="sm end" x="161" y="631.99">-1</text>
+   <line class="Grid" x1="180" x2="1380" y1="490.49" y2="490.49">
+   </line>
+   <text class="sm end" x="161" y="508.49">-0.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="367" y2="367">
+   </line>
+   <text class="sm end" x="161" y="385">0</text>
+   <line class="Grid" x1="180" x2="1380" y1="243.51" y2="243.51">
+   </line>
+   <text class="sm end" x="161" y="261.51">0.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="120.01" y2="120.01">
+   </line>
+   <text class="sm end" x="161" y="138.01">1</text>
+   <line class="Grid" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="180" y="772">0</text>
+   <line class="Grid" x1="340" x2="340" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="340" y="772">0.2</text>
+   <line class="Grid" x1="500" x2="500" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="500" y="772">0.4</text>
+   <line class="Grid" x1="660" x2="660" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="660" y="772">0.6</text>
+   <line class="Grid" x1="820" x2="820" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="820" y="772">0.8</text>
+   <line class="Grid" x1="980" x2="980" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="980" y="772">1</text>
+   <line class="Grid" x1="1140" x2="1140" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1140" y="772">1.2</text>
+   <line class="Grid" x1="1300" x2="1300" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1300" y="772">1.4</text>
+   <line class="Axis" x1="180" x2="1380" y1="367" y2="367">
+   </line>
+   <text x="1402" y="349">x</text>
+   <line class="Axis" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="mid" x="180" y="84">y</text>
+   <text x="8" y="823">[0; -1.43]</text>
+   <text class="end" x="1462" y="44">[1.5; 1]</text>
+   <polyline class="Series1" points="180,120.01 218.71,132.25 257.42,145.07 296.13,158.46 334.84,172.43 373.55,186.96 412.26,202.05 450.97,217.7 489.68,233.89 528.39,250.62 567.1,267.88 605.81,285.64 644.52,303.9 683.23,322.65 721.94,341.86 760.65,361.53 799.35,381.62 838.06,402.13 876.77,423.04 915.48,444.31 954.19,465.94 992.9,487.89 1031.61,510.15 1070.32,532.69 1109.03,555.49 1147.74,578.51 1186.45,601.74 1225.16,625.15 1263.87,648.7 1302.58,672.39 1341.29,696.16 1380,720.01">
+   </polyline>
+   <polygon class="Fill1" points="180,367 180,120.01 218.71,132.25 257.42,145.07 296.13,158.46 334.84,172.43 373.55,186.96 412.26,202.05 450.97,217.7 489.68,233.89 528.39,250.62 567.1,267.88 605.81,285.64 644.52,303.9 683.23,322.65 721.94,341.86 760.65,361.53 799.35,381.62 838.06,402.13 876.77,423.04 915.48,444.31 954.19,465.94 992.9,487.89 1031.61,510.15 1070.32,532.69 1109.03,555.49 1147.74,578.51 1186.45,601.74 1225.16,625.15 1263.87,648.7 1302.58,672.39 1341.29,696.16 1380,720.01 1380,367" stroke-width="0">
+   </polygon>
+   <circle class="Series2" cx="771.27" cy="367" r="10">
+   </circle>
+  </g>
+ </svg>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   <sub>0</sub>
+   = 0.739
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>2</sub>
+   (
+   <var>x</var>
+   <sub>0</sub>
+   )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   =
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>2</sub>
+   ( 0.739 )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Exponential</h3>
+ <p>
+  <span class="eq">
+   <var>f</var>
+   <sub>3</sub>
+   (
+   <var>x</var>
+   )  =
+   <var>e</var>
+   <sup>
+    -
+    <var>x</var>
+   </sup>
+   −
+   <var>x</var>
+   −
+   <b>sin</b>
+   (
+   <var>x</var>
+   )
+  </span>
+ </p>
+ <svg class="plot" data-plot="svg" height="840px" style="width:272.22pt; height:155.56pt;" version="1.1" viewbox=" 0 0 1470 840" width="1470px" xmlns="http://www.w3.org/2000/svg">
+  <style type="text/css">
+   .plot text {fill:Black; font-family:'Segoe UI', Sans; font-size:44px}
+.plot text.left {text-anchor: start;}
+.plot text.sm {font-size:44px}
+.plot text.mid {text-anchor: middle;}
+.plot text.end {text-anchor: end;}
+.plot .Grid, .plot .Frame, .plot .Axis{fill:none; stroke-width:4;}
+.plot .Grid {stroke:rgba(0, 0, 0, 0.08);}
+.plot .Frame {stroke:rgba(0, 0, 0, 0.24);}
+.plot .Axis {stroke: Black;}
+.plot polyline {fill:none; stroke-width:6;}
+.plot [class^="Fill"] {stroke:none;}
+.Series1 {stroke:Tomato;}
+circle.Series1 {fill:Tomato;}
+.Fill1 {fill:Tomato; fill-opacity:0.050;}
+.Series2 {stroke:YellowGreen;}
+circle.Series2 {fill:YellowGreen;}
+.Fill2 {fill:YellowGreen; fill-opacity:0.045;}
+  </style>
+  <g class="plot">
+   <rect class="Frame" height="600" width="1200" x="180" y="120">
+   </rect>
+   <text class="sm end" x="161" y="744.84">-1.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="605.56" y2="605.56">
+   </line>
+   <text class="sm end" x="161" y="623.56">-1</text>
+   <line class="Grid" x1="180" x2="1380" y1="484.28" y2="484.28">
+   </line>
+   <text class="sm end" x="161" y="502.28">-0.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="363" y2="363">
+   </line>
+   <text class="sm end" x="161" y="381">0</text>
+   <line class="Grid" x1="180" x2="1380" y1="241.72" y2="241.72">
+   </line>
+   <text class="sm end" x="161" y="259.72">0.5</text>
+   <line class="Grid" x1="180" x2="1380" y1="120.44" y2="120.44">
+   </line>
+   <text class="sm end" x="161" y="138.44">1</text>
+   <line class="Grid" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="180" y="772">0</text>
+   <line class="Grid" x1="300" x2="300" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="300" y="772">0.1</text>
+   <line class="Grid" x1="420" x2="420" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="420" y="772">0.2</text>
+   <line class="Grid" x1="540" x2="540" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="540" y="772">0.3</text>
+   <line class="Grid" x1="660" x2="660" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="660" y="772">0.4</text>
+   <line class="Grid" x1="780" x2="780" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="780" y="772">0.5</text>
+   <line class="Grid" x1="900" x2="900" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="900" y="772">0.6</text>
+   <line class="Grid" x1="1020" x2="1020" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1020" y="772">0.7</text>
+   <line class="Grid" x1="1140" x2="1140" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1140" y="772">0.8</text>
+   <line class="Grid" x1="1260" x2="1260" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1260" y="772">0.9</text>
+   <text class="sm mid" x="1380" y="772">1</text>
+   <line class="Axis" x1="180" x2="1380" y1="363" y2="363">
+   </line>
+   <text x="1402" y="345">x</text>
+   <line class="Axis" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="mid" x="180" y="84">y</text>
+   <text x="8" y="823">[0; -1.47]</text>
+   <text class="end" x="1462" y="44">[1; 1]</text>
+   <polyline class="Series1" points="180,120.44 218.71,143.79 257.42,166.88 296.13,189.72 334.84,212.31 373.55,234.65 412.26,256.72 450.97,278.55 489.68,300.11 528.39,321.42 567.1,342.46 605.81,363.24 644.52,383.76 683.23,404.01 721.94,423.99 760.65,443.7 799.35,463.13 838.06,482.3 876.77,501.18 915.48,519.79 954.19,538.11 992.9,556.15 1031.61,573.9 1070.32,591.36 1109.03,608.54 1147.74,625.42 1186.45,642 1225.16,658.29 1263.87,674.28 1302.58,689.97 1341.29,705.35 1380,720.44">
+   </polyline>
+   <polygon class="Fill1" points="180,363 180,120.44 218.71,143.79 257.42,166.88 296.13,189.72 334.84,212.31 373.55,234.65 412.26,256.72 450.97,278.55 489.68,300.11 528.39,321.42 567.1,342.46 605.81,363.24 644.52,383.76 683.23,404.01 721.94,423.99 760.65,443.7 799.35,463.13 838.06,482.3 876.77,501.18 915.48,519.79 954.19,538.11 992.9,556.15 1031.61,573.9 1070.32,591.36 1109.03,608.54 1147.74,625.42 1186.45,642 1225.16,658.29 1263.87,674.28 1302.58,689.97 1341.29,705.35 1380,720.44 1380,363" stroke-width="0">
+   </polygon>
+   <circle class="Series2" cx="605.36" cy="363" r="10">
+   </circle>
+  </g>
+ </svg>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   <sub>0</sub>
+   = 0.354
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>3</sub>
+   (
+   <var>x</var>
+   <sub>0</sub>
+   )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   =
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>3</sub>
+   ( 0.354 )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Flat around the root</h3>
+ <p>
+  <span class="eq">
+   <var>f</var>
+   <sub>4</sub>
+   (
+   <var>x</var>
+   )  =  (
+   <var>x</var>
+   − 1 )
+   <sup>5</sup>
+  </span>
+ </p>
+ <svg class="plot" data-plot="svg" height="840px" style="width:272.22pt; height:155.56pt;" version="1.1" viewbox=" 0 0 1470 840" width="1470px" xmlns="http://www.w3.org/2000/svg">
+  <style type="text/css">
+   .plot text {fill:Black; font-family:'Segoe UI', Sans; font-size:44px}
+.plot text.left {text-anchor: start;}
+.plot text.sm {font-size:44px}
+.plot text.mid {text-anchor: middle;}
+.plot text.end {text-anchor: end;}
+.plot .Grid, .plot .Frame, .plot .Axis{fill:none; stroke-width:4;}
+.plot .Grid {stroke:rgba(0, 0, 0, 0.08);}
+.plot .Frame {stroke:rgba(0, 0, 0, 0.24);}
+.plot .Axis {stroke: Black;}
+.plot polyline {fill:none; stroke-width:6;}
+.plot [class^="Fill"] {stroke:none;}
+.Series1 {stroke:Tomato;}
+circle.Series1 {fill:Tomato;}
+.Fill1 {fill:Tomato; fill-opacity:0.050;}
+.Series2 {stroke:YellowGreen;}
+circle.Series2 {fill:YellowGreen;}
+.Fill2 {fill:YellowGreen; fill-opacity:0.045;}
+  </style>
+  <g class="plot">
+   <rect class="Frame" height="600" width="1200" x="180" y="120">
+   </rect>
+   <line class="Grid" x1="180" x2="1380" y1="651" y2="651">
+   </line>
+   <text class="sm end" x="161" y="669">0</text>
+   <line class="Grid" x1="180" x2="1380" y1="511.36" y2="511.36">
+   </line>
+   <text class="sm end" x="161" y="529.36">2</text>
+   <line class="Grid" x1="180" x2="1380" y1="371.73" y2="371.73">
+   </line>
+   <text class="sm end" x="161" y="389.73">4</text>
+   <line class="Grid" x1="180" x2="1380" y1="232.09" y2="232.09">
+   </line>
+   <text class="sm end" x="161" y="250.09">6</text>
+   <line class="Grid" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="180" y="772">0</text>
+   <line class="Grid" x1="300" x2="300" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="300" y="772">0.25</text>
+   <line class="Grid" x1="420" x2="420" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="420" y="772">0.5</text>
+   <line class="Grid" x1="540" x2="540" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="540" y="772">0.75</text>
+   <line class="Grid" x1="660" x2="660" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="660" y="772">1</text>
+   <line class="Grid" x1="780" x2="780" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="780" y="772">1.25</text>
+   <line class="Grid" x1="900" x2="900" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="900" y="772">1.5</text>
+   <line class="Grid" x1="1020" x2="1020" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1020" y="772">1.75</text>
+   <line class="Grid" x1="1140" x2="1140" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1140" y="772">2</text>
+   <line class="Grid" x1="1260" x2="1260" y1="120" y2="720">
+   </line>
+   <text class="sm mid" x="1260" y="772">2.25</text>
+   <text class="sm mid" x="1380" y="772">2.5</text>
+   <line class="Axis" x1="180" x2="1380" y1="651" y2="651">
+   </line>
+   <text x="1402" y="633">x</text>
+   <line class="Axis" x1="180" x2="180" y1="120" y2="720">
+   </line>
+   <text class="mid" x="180" y="84">y</text>
+   <text x="8" y="823">[0; -1]</text>
+   <text class="end" x="1462" y="44">[2.5; 7.59]</text>
+   <polyline class="Series1" points="180,720.82 199.35,707.83 218.71,696.85 238.06,687.64 257.42,679.98 276.77,673.65 296.13,668.48 315.48,664.3 334.84,660.96 373.55,656.28 412.26,653.56 450.97,652.09 489.68,651.39 528.39,651.11 567.1,651.02 605.81,651 644.52,651 683.23,651 721.94,651 760.65,650.97 799.35,650.86 838.06,650.51 876.77,649.69 915.48,648.02 954.19,644.96 992.9,639.8 1012.26,636.14 1031.61,631.58 1050.97,625.97 1070.32,619.13 1089.68,610.87 1109.03,600.98 1128.39,589.23 1147.74,575.37 1167.1,559.12 1186.45,540.2 1205.81,518.27 1225.16,493.01 1244.52,464.04 1263.87,430.97 1283.23,393.37 1302.58,350.81 1341.29,248.82 1380,120.82">
+   </polyline>
+   <polygon class="Fill1" points="180,651 180,720.82 199.35,707.83 218.71,696.85 238.06,687.64 257.42,679.98 276.77,673.65 296.13,668.48 315.48,664.3 334.84,660.96 373.55,656.28 412.26,653.56 450.97,652.09 489.68,651.39 528.39,651.11 567.1,651.02 605.81,651 644.52,651 683.23,651 721.94,651 760.65,650.97 799.35,650.86 838.06,650.51 876.77,649.69 915.48,648.02 954.19,644.96 992.9,639.8 1012.26,636.14 1031.61,631.58 1050.97,625.97 1070.32,619.13 1089.68,610.87 1109.03,600.98 1128.39,589.23 1147.74,575.37 1167.1,559.12 1186.45,540.2 1205.81,518.27 1225.16,493.01 1244.52,464.04 1263.87,430.97 1283.23,393.37 1302.58,350.81 1341.29,248.82 1380,120.82 1380,651" stroke-width="0">
+   </polygon>
+   <circle class="Series2" cx="660" cy="651" r="10">
+   </circle>
+  </g>
+ </svg>
+ <p>
+  <span class="eq">
+   <var>x</var>
+   <sub>0</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>4</sub>
+   (
+   <var>x</var>
+   <sub>0</sub>
+   )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   =
+   <b class="b0">|</b>
+   <var>f</var>
+   <sub>4</sub>
+   ( 1 )
+   <b class="b0">|</b>
+   ≤ 10
+   <sup>-12</sup>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Equal to a value</h3>
+ <p>
+  <span class="eq">
+   <var>g</var>
+   (
+   <var>x</var>
+   )  =
+   <var>x</var>
+   <sup>2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="cond">$Root</span>
+   {
+   <var>g</var>
+   (
+   <var>x</var>
+   )  = 2;
+   <var>x</var>
+   ∈ [0; 2]} = 1.41
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="o0">
+    <span class="r">√</span>
+    2
+   </span>
+   = 1.41
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>With units</h3>
+ <p>
+  <span class="eq">
+   <var>M</var>
+   (
+   <var>x</var>
+   )  = 20
+   <i>kN</i>
+   ·
+   <var>x</var>
+   −
+   <span class="dvc">
+    5
+    <i>kN</i>
+    <span class="dvl">
+    </span>
+    <var>m</var>
+   </span>
+   ·
+   <var>x</var>
+   <sup>2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="cond">$Root</span>
+   {
+   <var>M</var>
+   (
+   <var>x</var>
+   )  = 15
+   <i>kNm</i>
+   ;
+   <var>x</var>
+   ∈ [0
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   ]} = 1
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Discontinuous functions</h3>
+ <b>Find</b>
+ also stops where the sign changes without a root, and
+ <b>Root</b>
+ gives an error there.
+ <p>
+  <span class="eq">
+   <var>s</var>
+   (
+   <var>x</var>
+   )  =
+   <span class="dvcs">
+    <span class="c1">{</span>
+    <span class="dvs">
+     if
+     <var>x</var>
+     &lt; 1: -1
+     <br/>
+     else: 1
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="cond">$Find</span>
+   {
+   <var>s</var>
+   (
+   <var>x</var>
+   ) ;
+   <var>x</var>
+   ∈ [0; 3]} = 1
+  </span>
+ </p>
+ <p>
+  <span class="err">
+   Error in "$Root{s(x) @ x = 0 : 3}" on line [
+   <a data-text="59" href="#0">59</a>
+   ]: No solution for: $Root{s(x) = 0; x ∈ [0; 3]}.
+  </span>
+ </p>
+</div>

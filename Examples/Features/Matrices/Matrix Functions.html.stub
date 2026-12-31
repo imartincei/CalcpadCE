@@ -1,0 +1,1068 @@
+<div class="calcpad-output">
+ <!-- One function of each kind: rows and columns, joining, data, products, norms, and units. -->
+ <h2>Matrix Functions</h2>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   5; 2; 3
+   <span class="b0">|</span>
+   4; 9; 1
+   <span class="b0">|</span>
+   6; 8; 7
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">9</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">8</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Rows and columns</h3>
+ <p>
+  <span class="eq">
+   <b>n</b>
+   <sub>rows</sub>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  = 3
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>n</b>
+   <sub>cols</sub>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  = 3
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>row</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 2 )  =
+   <b class="b0">[</b>
+   4 9 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>col</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 2 )  =
+   <b class="b0">[</b>
+   2 9 8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>diag2vec</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  =
+   <b class="b0">[</b>
+   5 9 7
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>submatrix</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 2; 3; 1; 2 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">9</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">8</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>extract</b>
+   <sub>rows</sub>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ;
+   <span class="b0">[</span>
+   3; 1
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">8</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <b>fill_row</b>
+ and
+ <b>fill_col</b>
+ change the matrix itself:
+ <p>
+  <span class="eq">
+   <b>
+    <var>M</var>
+   </b>
+   =
+   <b>matrix</b>
+   ( 3; 3 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>fill</b>
+   <sub>row</sub>
+   (
+   <b>
+    <var>M</var>
+   </b>
+   ; 2; 1 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>fill</b>
+   <sub>col</sub>
+   (
+   <b>
+    <var>M</var>
+   </b>
+   ; 3; 7 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>M</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>In a special matrix, they write only inside its structure:</p>
+ <p>
+  <span class="eq">
+   <b>fill</b>
+   <sub>row</sub>
+   (
+   <b>utriang</b>
+   ( 3 ) ; 2; 1 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Joining</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>B</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1; 2
+   <span class="b0">|</span>
+   3; 4
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>augment</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   ;
+   <span class="b0">[</span>
+   5; 6
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>stack</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   ;
+   <span class="b0">[</span>
+   5; 6
+   <span class="b0">|</span>
+   7; 8
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Data</h3>
+ <p>
+  <span class="eq">
+   <b>sort</b>
+   <sub>rows</sub>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 2 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">8</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">9</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>order</b>
+   <sub>rows</sub>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 2 )  =
+   <b class="b0">[</b>
+   1 3 2
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>mcount</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 9 )  = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>mfind</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 9 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>hlookup</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ; 9; 2; 3 )  =
+   <b class="b0">[</b>
+   8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Math</h3>
+ <p>
+  <span class="eq">
+   <b>transp</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">4</span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">9</span>
+     <span class="td">8</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">1</span>
+     <span class="td">7</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>det</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  = 165
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>trace</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  = 21
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>rank</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  = 3
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>inverse</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">-2</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1.5</span>
+     <span class="td">-0.5</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>mnorm</b>
+   <sub>1</sub>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   )  = 6
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>mnorm</b>
+   <sub>e</sub>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   )  = 5.48
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="o0">
+    <span class="r">√</span>
+    <span class="b0">[</span>
+    4; 9
+    <span class="b0">|</span>
+    16; 25
+    <span class="b0">]</span>
+   </span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>sum</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   )  = 10
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Products</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>C</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   0; 1
+   <span class="b0">|</span>
+   1; 0
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>hprod</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   ;
+   <b>
+    <var>C</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>fprod</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   ;
+   <b>
+    <var>C</var>
+   </b>
+   )  = 5
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>kprod</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   ;
+   <b>
+    <var>C</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">2</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">3</span>
+     <span class="td">0</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">0</span>
+     <span class="td">4</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Units</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>P</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   <span class="b0">|</span>
+   3
+   <i>m</i>
+   ; 4
+   <i>m</i>
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1
+      <i>m</i>
+     </span>
+     <span class="td">
+      2
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3
+      <i>m</i>
+     </span>
+     <span class="td">
+      4
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>getunits</b>
+   (
+   <b>
+    <var>P</var>
+   </b>
+   )  = 1
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>clrunits</b>
+   (
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   <span class="b0">|</span>
+   3
+   <i>m</i>
+   ; 4
+   <i>m</i>
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>setunits</b>
+   (
+   <span class="b0">[</span>
+   1; 2
+   <span class="b0">|</span>
+   3; 4
+   <span class="b0">]</span>
+   ;
+   <i>kN</i>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1
+      <i>kN</i>
+     </span>
+     <span class="td">
+      2
+      <i>kN</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3
+      <i>kN</i>
+     </span>
+     <span class="td">
+      4
+      <i>kN</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>fprod</b>
+   (
+   <b>
+    <var>P</var>
+   </b>
+   ;
+   <span class="b0">[</span>
+   10
+   <i>dm</i>
+   ; 5
+   <i>dm</i>
+   <span class="b0">|</span>
+   40
+   <i>dm</i>
+   ; 20
+   <i>dm</i>
+   <span class="b0">]</span>
+   )  = 22
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+</div>

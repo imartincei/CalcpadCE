@@ -395,7 +395,33 @@
             Assert.Equal("[1 -1 -1|1 1 1|1 1 1]", calc.ToString());
 
         }
-
+        [Fact]
+        [Trait("Category", "ScalarFunctions")]
+        public void MatrixGetUnits()
+        {
+            string matrix = "[2dm; 3dm|4dm; 5dm]";
+            var calc = new TestCalc(new());
+            calc.Run(["f(a) = getunits(a)", $"f({matrix})"]);
+            Assert.Equal("1dm", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "ScalarFunctions")]
+        public void MatrixSetUnits()
+        {
+            string matrix = "[2; -3|4; 5]";
+            var calc = new TestCalc(new());
+            calc.Run(["f(a; b) = setunits(a; b)", $"f({matrix}; cm)"]);
+            Assert.Equal("[2cm -3cm|4cm 5cm]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "ScalarFunctions")]
+        public void MatrixClrUnits()
+        {
+            string matrix = "[2m; -3m|4m; 5m]";
+            var calc = new TestCalc(new());
+            calc.Run(["f(a) = clrunits(a)", $"f({matrix})"]);
+            Assert.Equal("[2 -3|4 5]", calc.ToString());
+        }
         #endregion
     }
 }

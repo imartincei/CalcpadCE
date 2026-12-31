@@ -1,0 +1,45 @@
+'<!-- Ten integrals with known values, calculated with Integral and Area, with the errors in a table. -->
+'<h2>Numerical Integration</h2>
+#rad
+'<b>Integral</b> is best for smooth functions, also when they are infinite at an end. <b>Area</b> is safer for functions with corners or jumps.
+
+'<h3>Integrals</h3>
+I_1 = $Integral{x^2 @ x = 0 : 3}', 'R_1 = 9
+I_2 = $Integral{sin(x) @ x = 0 : π}', 'R_2 = 2
+I_3 = $Integral{exp(x) @ x = 0 : 1}', 'R_3 = e - 1
+I_4 = $Integral{4/(1 + x^2) @ x = 0 : 1}', 'R_4 = π
+I_5 = $Integral{sqrt(4 - x^2) @ x = 0 : 2}', 'R_5 = π
+'Infinite at the lower end:
+I_6 = $Integral{1/sqrt(x) @ x = 0 : 1}', 'R_6 = 2
+I_7 = $Integral{ln(x) @ x = 0 : 1}', 'R_7 = -1
+'With <b>Area</b>, for a corner and a jump:
+I_8 = $Area{abs(x - 1) @ x = 0 : 3}', 'R_8 = 2.5
+I_9 = $Area{if(x < 1; 1; 3) @ x = 0 : 2}', 'R_9 = 4
+'With units:
+q(x) = 6kN/m*x/3m
+I_10 = $Area{q(x) @ x = 0m : 3m}', 'R_10 = 9kN
+
+'<h3>Results</h3>
+'The table shows the values without units.
+#def check$(n$)
+#val
+'<tr><td>'n$'</td><td>'I_n$'</td><td>'R_n$'</td><td>
+#if abs(I_n$ - R_n$) ≤ 10^-8*abs(R_n$)
+'ok</td></tr>
+#else
+'error</td></tr>
+#end if
+#equ
+#end def
+'<table class="bordered"><tr><th>No</th><th>Calculated</th><th>Exact</th><th>Check</th></tr>
+check$(1)
+check$(2)
+check$(3)
+check$(4)
+check$(5)
+check$(6)
+check$(7)
+check$(8)
+check$(9)
+check$(10)
+'</table>

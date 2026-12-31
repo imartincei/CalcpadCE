@@ -1,0 +1,812 @@
+<div class="calcpad-output">
+ <!-- Each operator with two vectors and with a scalar, with units, and with vectors of different length. -->
+ <h2>Vector Operators</h2>
+ <p>All operators work element by element, including multiplication.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   =
+   <span class="b0">[</span>
+   7; -4; 3
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   7 -4 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <span class="b0">[</span>
+   2; 4; 3
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   2 4 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Arithmetic</h3>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   +
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   9 0 6
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   −
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   5 -8 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <small class="nth">⊙</small>
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   14 -16 9
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="dvc">
+    <var>
+     <span class="vec">⃗</span>
+     a
+    </var>
+    <span class="dvl">
+    </span>
+    <var>
+     <span class="vec">⃗</span>
+     b
+    </var>
+   </span>
+   =
+   <b class="b0">[</b>
+   3.5 -1 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <em>/</em>
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   3.5 -1 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>Integer division and remainder:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   \
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   3 -1 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   mod
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   1 0 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>Power and factorial:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sup>
+    <small class="nth">⊙</small>
+    <var>
+     <span class="vec">⃗</span>
+     b
+    </var>
+   </sup>
+   =
+   <b class="b0">[</b>
+   49 256 27
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   ! =
+   <b class="b0">[</b>
+   2 24 6
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Comparison and logic</h3>
+ <p>The result is 1 for true and 0 for false.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ≡
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   0 0 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ≠
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   1 1 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   &lt;
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   0 1 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   &gt;
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   1 0 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ≤
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   0 1 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ≥
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   1 0 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    c
+   </var>
+   =
+   <span class="b0">[</span>
+   1; 0; 1
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1 0 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    d
+   </var>
+   =
+   <span class="b0">[</span>
+   1; 1; 0
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1 1 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    c
+   </var>
+   and
+   <var>
+    <span class="vec">⃗</span>
+    d
+   </var>
+   =
+   <b class="b0">[</b>
+   1 0 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    c
+   </var>
+   or
+   <var>
+    <span class="vec">⃗</span>
+    d
+   </var>
+   =
+   <b class="b0">[</b>
+   1 1 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    c
+   </var>
+   xor
+   <var>
+    <span class="vec">⃗</span>
+    d
+   </var>
+   =
+   <b class="b0">[</b>
+   0 1 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>With a scalar</h3>
+ <p>The scalar can be on either side.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   + 2 =
+   <b class="b0">[</b>
+   9 -2 5
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   2 −
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   =
+   <b class="b0">[</b>
+   -5 6 -1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="dvc">
+    12
+    <span class="dvl">
+    </span>
+    <var>
+     <span class="vec">⃗</span>
+     b
+    </var>
+   </span>
+   =
+   <b class="b0">[</b>
+   6 3 4
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   <sup>
+    <small class="nth">⊙</small>
+    2
+   </sup>
+   =
+   <b class="b0">[</b>
+   4 16 9
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   2
+   <sup>
+    <var>
+     <span class="vec">⃗</span>
+     b
+    </var>
+   </sup>
+   =
+   <b class="b0">[</b>
+   4 16 8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   &gt; 0 =
+   <b class="b0">[</b>
+   1 0 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Units</h3>
+ <p>Units are converted, and the result of a sum has the units of the first vector.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   ; 3
+   <i>m</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1
+   <i>m</i>
+   2
+   <i>m</i>
+   3
+   <i>m</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    y
+   </var>
+   =
+   <span class="b0">[</span>
+   10
+   <i>dm</i>
+   ; 5
+   <i>dm</i>
+   ; 40
+   <i>dm</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   10
+   <i>dm</i>
+   5
+   <i>dm</i>
+   40
+   <i>dm</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   +
+   <var>
+    <span class="vec">⃗</span>
+    y
+   </var>
+   =
+   <b class="b0">[</b>
+   2
+   <i>m</i>
+   2.5
+   <i>m</i>
+   7
+   <i>m</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   − 20
+   <i>dm</i>
+   =
+   <b class="b0">[</b>
+   -1
+   <i>m</i>
+   0
+   <i>m</i>
+   1
+   <i>m</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   <small class="nth">⊙</small>
+   <var>
+    <span class="vec">⃗</span>
+    y
+   </var>
+   =
+   <b class="b0">[</b>
+   1
+   <i>m</i>
+   <sup class="unit">2</sup>
+   1
+   <i>m</i>
+   <sup class="unit">2</sup>
+   12
+   <i>m</i>
+   <sup class="unit">2</sup>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="dvc">
+    <var>
+     <span class="vec">⃗</span>
+     x
+    </var>
+    <span class="dvl">
+    </span>
+    <var>
+     <span class="vec">⃗</span>
+     y
+    </var>
+   </span>
+   =
+   <b class="b0">[</b>
+   1 4 0.75
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="dvc">
+    <var>
+     <span class="vec">⃗</span>
+     x
+    </var>
+    <span class="dvl">
+    </span>
+    2
+    <i>s</i>
+   </span>
+   =
+   <b class="b0">[</b>
+   0.5
+   <i>m</i>
+   <i class="unit">∕</i>
+   <i>s</i>
+   1
+   <i>m</i>
+   <i class="unit">∕</i>
+   <i>s</i>
+   1.5
+   <i>m</i>
+   <i class="unit">∕</i>
+   <i>s</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   ≥
+   <var>
+    <span class="vec">⃗</span>
+    y
+   </var>
+   =
+   <b class="b0">[</b>
+   1 1 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>Each element can have a different unit:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    F
+   </var>
+   =
+   <span class="b0">[</span>
+   2
+   <i>kN</i>
+   ; 3
+   <i>kN</i>
+   ; 5
+   <i>kPa</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   2
+   <i>kN</i>
+   3
+   <i>kN</i>
+   5
+   <i>kPa</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    s
+   </var>
+   =
+   <span class="b0">[</span>
+   4
+   <i>m</i>
+   ; 50
+   <i>cm</i>
+   ; 2
+   <i>m</i>
+   <sup class="unit">2</sup>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   4
+   <i>m</i>
+   50
+   <i>cm</i>
+   2
+   <i>m</i>
+   <sup class="unit">2</sup>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    F
+   </var>
+   <small class="nth">⊙</small>
+   <var>
+    <span class="vec">⃗</span>
+    s
+   </var>
+   =
+   <b class="b0">[</b>
+   8
+   <i>kNm</i>
+   1.5
+   <i>kNm</i>
+   10
+   <i>kN</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Different lengths</h3>
+ <p>The shorter vector is filled with zeros, so the last result of a division is infinite.</p>
+ <p>
+  <span class="eq">
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   +
+   <span class="b0">[</span>
+   4; 2
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   5 4 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="dvc">
+    <span class="b0">[</span>
+    1; 2; 3
+    <span class="b0">]</span>
+    <span class="dvl">
+    </span>
+    <span class="b0">[</span>
+    4; 2
+    <span class="b0">]</span>
+   </span>
+   =
+   <b class="b0">[</b>
+   0.25 1
+   <span class="err">+∞</span>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Inside a function</h3>
+ <p>
+  <span class="eq">
+   <var>g</var>
+   (
+   <var>u</var>
+   ;
+   <var>v</var>
+   )  = 2 ·
+   <var>u</var>
+   +
+   <var>v</var>
+   <sup>2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>g</var>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   )  =
+   <b class="b0">[</b>
+   18 8 15
+   <b class="b0">]</b>
+  </span>
+ </p>
+</div>

@@ -7,13 +7,13 @@ using Xunit;
 namespace HighlighterExamplesTest
 {
     /// <summary>
-    /// Holds the local lint baseline for the repo's Examples, Tests and Calcpad.Tests folders.
+    /// Holds the local lint baseline for the repo's Examples and Calcpad.Tests folders.
     /// The first run, or any run with CALCPAD_UPDATE_BASELINE=1, records instead of compares, and
     /// the baseline is rewritten for the files that ran once the class finishes.
     /// </summary>
     public sealed class HighlighterExamplesFixture : IDisposable
     {
-        public static readonly string[] Folders = ["Examples", "Tests", "Calcpad.Tests"];
+        public static readonly string[] Folders = ["Examples", "Calcpad.Tests"];
 
         public static string RepoRoot { get; } = FindRepoRoot();
 
@@ -105,7 +105,7 @@ namespace HighlighterExamplesTest
     }
 
     /// <summary>
-    /// Lints and highlights every .cpd file in Examples, Tests and Calcpad.Tests, and fails on any
+    /// Lints and highlights every .cpd file in Examples and Calcpad.Tests, and fails on any
     /// diagnostic that differs from highlighter-examples-test.txt.
     /// </summary>
     public class HighlighterExamplesTests : IClassFixture<HighlighterExamplesFixture>

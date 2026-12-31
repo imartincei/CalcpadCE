@@ -67,7 +67,7 @@ def on_config(config, **kwargs):
 
     for group_name, categories in examples.items():
         cat_nav = [
-            {f"{_display_name(cat)} ({len(stems)})": f"examples/{_slugify(cat)}.md"}
+            {f"{_display_name(cat)} ({len(stems)})": f"examples/{_page_slug(group_name, cat)}.md"}
             for cat, stems in categories.items()
         ]
         config["nav"].append({group_name: cat_nav})
@@ -139,7 +139,7 @@ def on_files(files, config, **kwargs):
         for category, stems in categories.items():
             cpd_files = [examples_root / folder / category / f"{stem}.cpd" for stem in stems]
             content = _render_category_page(category, cpd_files, fragments)
-            slug = _slugify(category)
+            slug = _page_slug(group_name, category)
             dest = examples_temp / f"{slug}.md"
             dest.write_text(content, encoding="utf-8")
 
@@ -214,6 +214,12 @@ def _cleanup_temp():
 def _slugify(text: str) -> str:
     """Convert a category name to a URL-safe slug."""
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _page_slug(group_name: str, category: str) -> str:
+    """Return the page name. Features repeats category names from other groups."""
+    slug = _slugify(category)
+    return f"features-{slug}" if group_name == "Features" else slug
 
 
 def _display_name(name: str) -> str:

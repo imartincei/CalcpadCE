@@ -1,0 +1,65 @@
+'<!-- Each operator with two vectors and with a scalar, with units, and with vectors of different length. -->
+'<h2>Vector Operators</h2>
+'All operators work element by element, including multiplication.
+a = [7; -4; 3]
+b = [2; 4; 3]
+
+'<h3>Arithmetic</h3>
+a + b
+a - b
+a*b
+a/b
+a÷b
+'Integer division and remainder:
+a\b
+a⦼b
+'Power and factorial:
+a^b
+b!
+
+'<h3>Comparison and logic</h3>
+'The result is 1 for true and 0 for false.
+a ≡ b
+a ≠ b
+a < b
+a > b
+a ≤ b
+a ≥ b
+c = [1; 0; 1]
+d = [1; 1; 0]
+c ∧ d
+c ∨ d
+c ⊕ d
+
+'<h3>With a scalar</h3>
+'The scalar can be on either side.
+a + 2
+2 - a
+12/b
+b^2
+2^b
+a > 0
+
+'<h3>Units</h3>
+'Units are converted, and the result of a sum has the units of the first vector.
+x = [1m; 2m; 3m]
+y = [10dm; 5dm; 40dm]
+x + y
+x - 20dm
+x*y
+x/y
+x/2s
+x ≥ y
+'Each element can have a different unit:
+F = [2kN; 3kN; 5kPa]
+s = [4m; 50cm; 2m^2]
+F*s
+
+'<h3>Different lengths</h3>
+'The shorter vector is filled with zeros, so the last result of a division is infinite.
+[1; 2; 3] + [4; 2]
+[1; 2; 3]/[4; 2]
+
+'<h3>Inside a function</h3>
+g(u; v) = 2*u + v^2
+g(a; b)

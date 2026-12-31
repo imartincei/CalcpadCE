@@ -1,0 +1,33 @@
+'<!-- Operators with two different matrix types, and what the zeros outside a type give in a division. -->
+'<h2>Mixed Matrix Types</h2>
+#hide
+D = vec2diag([2; -3; 4])
+L = copy([1; 0; 0|-1; 4; 0|2; 5; 3]; ltriang(3); 1; 1)
+U = copy([1; -1; 2|0; 4; 5|0; 0; 3]; utriang(3); 1; 1)
+S = copy([1; -1; 2|-1; 4; 5|2; 5; 3]; symmetric(3); 1; 1)
+R = [2; -1; 4|3; 0; 5|1; -2; 3]
+#show
+
+'<h3>Diagonal and lower triangular</h3>
+D
+L
+D + L
+D*L
+L*D
+D ≥ L
+'The zeros outside both types also take part in the division. Zero by zero is undefined, and any other number by zero is infinite.
+D/L
+
+'<h3>Lower and upper triangular</h3>
+U
+L - U
+L*U
+L/U
+U/L
+
+'<h3>Symmetric and rectangular</h3>
+S
+R
+S + R
+S*R
+S < R

@@ -414,7 +414,33 @@
             Assert.Equal("[1 -1 1 -1 1 -1 0]", calc.ToString());
 
         }
-
+        [Fact]
+        [Trait("Category", "ScalarFunctions")]
+        public void VectorGetUnits()
+        {
+            string vector = "[2dm; 3dm; 4dm]";
+            var calc = new TestCalc(new());
+            calc.Run($"getunits({vector})");
+            Assert.Equal("1dm", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "ScalarFunctions")]
+        public void VectorSetUnits()
+        {
+            string vector = "[2; -3; 4]";
+            var calc = new TestCalc(new());
+            calc.Run($"setunits({vector}; cm)");
+            Assert.Equal("[2cm -3cm 4cm]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "ScalarFunctions")]
+        public void VectorClrUnits()
+        {
+            string vector = "[2m; -3m; 4m]";
+            var calc = new TestCalc(new());
+            calc.Run($"clrunits({vector})");
+            Assert.Equal("[2 -3 4]", calc.ToString());
+        }
         #endregion
     }
 }

@@ -210,6 +210,48 @@
         }
         [Fact]
         [Trait("Category", "StructuralFunctions")]
+        public void MatrixRow()
+        {
+            string M = "[1; 2; 3|4; 5; 6]";
+            int i = 2;
+            var calc = new TestCalc(new());
+            calc.Run($"row({M}; {i})");
+            Assert.Equal("[4 5 6]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "StructuralFunctions")]
+        public void MatrixCol()
+        {
+            string M = "[1; 2; 3|4; 5; 6]";
+            int i = 2;
+            var calc = new TestCalc(new());
+            calc.Run($"col({M}; {i})");
+            Assert.Equal("[2 5]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "StructuralFunctions")]
+        public void MatrixFillRow()
+        {
+            string M = "[1; 2; 3|4; 5; 6]";
+            int i = 2;
+            int x = 9;
+            var calc = new TestCalc(new());
+            calc.Run($"fill_row({M}; {i}; {x})");
+            Assert.Equal("[1 2 3|9 9 9]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "StructuralFunctions")]
+        public void MatrixFillCol()
+        {
+            string M = "[1; 2; 3|4; 5; 6]";
+            int i = 2;
+            int x = 9;
+            var calc = new TestCalc(new());
+            calc.Run($"fill_col({M}; {i}; {x})");
+            Assert.Equal("[1 9 3|4 9 6]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "StructuralFunctions")]
         public void MatrixExtractRows()
         {
             string M = "[1; 2; 3|4; 7; 7|9; 9; 9]";

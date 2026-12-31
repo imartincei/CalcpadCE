@@ -1,0 +1,597 @@
+<div class="calcpad-output">
+ <!-- One function of each kind: structure, data, search, norms, products, scalar math, and units. -->
+ <h2>Vector Functions</h2>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   =
+   <span class="b0">[</span>
+   3; -4; 12; 3
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   3 -4 12 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Structure</h3>
+ <p>
+  <span class="eq">
+   <b>len</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   )  = 4
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>slice</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 2; 3 )  =
+   <b class="b0">[</b>
+   -4 12
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>first</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 2 )  =
+   <b class="b0">[</b>
+   3 -4
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>last</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 2 )  =
+   <b class="b0">[</b>
+   12 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>extract</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ;
+   <span class="b0">[</span>
+   3; 1
+   <span class="b0">]</span>
+   )  =
+   <b class="b0">[</b>
+   12 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>join</b>
+   ( 0;
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 7 )  =
+   <b class="b0">[</b>
+   0 3 -4 12 3 7
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Sorting and searching</h3>
+ <p>
+  <span class="eq">
+   <b>sort</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   )  =
+   <b class="b0">[</b>
+   -4 3 3 12
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>order</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   )  =
+   <b class="b0">[</b>
+   2 1 4 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>reverse</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   )  =
+   <b class="b0">[</b>
+   3 12 -4 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>count</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 3; 1 )  = 2
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>search</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 3; 2 )  = 4
+  </span>
+ </p>
+ <p>
+  The suffix sets the comparison. Without a suffix,
+  <b>find</b>
+  and
+  <b>lookup</b>
+  work as
+  <b>find_eq</b>
+  and
+  <b>lookup_eq</b>
+  .
+ </p>
+ <p>
+  <span class="eq">
+   <b>find</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 3; 1 )  =
+   <b class="b0">[</b>
+   1 4
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>find</b>
+   <sub>eq</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 3; 1 )  =
+   <b class="b0">[</b>
+   1 4
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>find</b>
+   <sub>lt</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 5; 1 )  =
+   <b class="b0">[</b>
+   1 2 4
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <span class="b0">[</span>
+   10; 20; 30; 40
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   10 20 30 40
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>lookup</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   ; 3 )  =
+   <b class="b0">[</b>
+   10 40
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>lookup</b>
+   <sub>eq</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   ; 3 )  =
+   <b class="b0">[</b>
+   10 40
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>lookup</b>
+   <sub>ge</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   ; 3 )  =
+   <b class="b0">[</b>
+   10 30 40
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>A value that is not found gives an empty vector:</p>
+ <p>
+  <span class="eq">
+   <b>find</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 99; 1 )  =
+   <b class="b0">[</b>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Norms</h3>
+ <p>The Euclidean norm has three names:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   =
+   <span class="b0">[</span>
+   3; -4; 12
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   3 -4 12
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>norm</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 13
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>norm</b>
+   <sub>2</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 13
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>norm</b>
+   <sub>e</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 13
+  </span>
+ </p>
+ <p>The other norms:</p>
+ <p>
+  <span class="eq">
+   <b>norm</b>
+   <sub>1</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 19
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>norm</b>
+   <sub>p</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   ; 3 )  = 12.21
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>norm</b>
+   <sub>i</sub>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 12
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Products</h3>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <span class="b0">[</span>
+   1; 2; 2
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1 2 2
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>dot</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   )  = 19
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>cross</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   )  =
+   <b class="b0">[</b>
+   -32 6 10
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>unit</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   )  =
+   <b class="b0">[</b>
+   0.333 0.667 0.667
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Scalar and aggregate functions</h3>
+ <p>Scalar functions work on each element, and aggregate functions return one value.</p>
+ <p>
+  <span class="eq">
+   <b class="b0">|</b>
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   <b class="b0">|</b>
+   =
+   <b class="b0">[</b>
+   3 4 12
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="o0">
+    <span class="r">√</span>
+    <span class="b0">[</span>
+    4; 9; 16
+    <span class="b0">]</span>
+   </span>
+   =
+   <b class="b0">[</b>
+   2 3 4
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>sum</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 11
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>max</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 12
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>average</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    u
+   </var>
+   )  = 3.67
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Units</h3>
+ <b>getunits</b>
+ reads the unit of the first element.
+ <p>
+  <span class="eq">
+   <b>getunits</b>
+   (
+   <span class="b0">[</span>
+   2
+   <i>dm</i>
+   ; 3
+   <i>m</i>
+   <span class="b0">]</span>
+   )  = 1
+   <i>dm</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>clrunits</b>
+   (
+   <span class="b0">[</span>
+   2
+   <i>dm</i>
+   ; 3
+   <i>m</i>
+   <span class="b0">]</span>
+   )  =
+   <b class="b0">[</b>
+   2 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>setunits</b>
+   (
+   <span class="b0">[</span>
+   3; -4
+   <span class="b0">]</span>
+   ;
+   <i>kN</i>
+   )  =
+   <b class="b0">[</b>
+   3
+   <i>kN</i>
+   -4
+   <i>kN</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+</div>

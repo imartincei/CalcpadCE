@@ -1,0 +1,331 @@
+<div class="calcpad-output">
+ <!-- Creating and indexing vectors, and how units and long vectors are shown. -->
+ <h2>Vector Basics</h2>
+ <h3>Creating vectors</h3>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   =
+   <span class="b0">[</span>
+   2; 4; 6
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   2 4 6
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>Vectors inside the brackets are inserted in place:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <span class="b0">[</span>
+   0;
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   ; 8
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   0 2 4 6 8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>Creational functions:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    z
+   </var>
+   =
+   <b>vector</b>
+   ( 4 )  =
+   <b class="b0">[</b>
+   0 0 0 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    r
+   </var>
+   =
+   <b>range</b>
+   ( 0; 10; 2 )  =
+   <b class="b0">[</b>
+   0 2 4 6 8 10
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    f
+   </var>
+   =
+   <b>fill</b>
+   (
+   <b>vector</b>
+   ( 3 ) ; 5 )  =
+   <b class="b0">[</b>
+   5 5 5
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>A vector can also be a function:</p>
+ <p>
+  <span class="eq">
+   <var>p</var>
+   (
+   <var>x</var>
+   )  =
+   <span class="b0">[</span>
+   1;
+   <var>x</var>
+   ;
+   <var>x</var>
+   <sup>2</sup>
+   ;
+   <var>x</var>
+   <sup>3</sup>
+   <span class="b0">]</span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>p</var>
+   ( 2 )  =
+   <b class="b0">[</b>
+   1 2 4 8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Indexing</h3>
+ <p>The first element has an index of 1. Put an expression in brackets.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>2</sub>
+   = 4
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>k</var>
+   = 3
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>3</sub>
+   = 6
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>1</sub>
+   = 2
+  </span>
+ </p>
+ <p>Assign to an index to change an element:</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   <sub>1</sub>
+   = -5
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    b
+   </var>
+   =
+   <b class="b0">[</b>
+   -5 2 4 6 8
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Units</h3>
+ <p>Each element keeps its own unit, and the units do not have to be consistent.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    L
+   </var>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 50
+   <i>cm</i>
+   ; 2
+   <i>ft</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1
+   <i>m</i>
+   50
+   <i>cm</i>
+   2
+   <i>ft</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    L
+   </var>
+   =
+   <b class="b0">[</b>
+   100
+   <i>cm</i>
+   50
+   <i>cm</i>
+   60.96
+   <i>cm</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    d
+   </var>
+   =
+   <span class="b0">[</span>
+   3
+   <i>m</i>
+   ; 2
+   <i>kg</i>
+   ; 5
+   <i>s</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   3
+   <i>m</i>
+   2
+   <i>kg</i>
+   5
+   <i>s</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Long vectors</h3>
+ <p>Only the first 20 elements and the last one are shown.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <b>range</b>
+   ( 1; 100; 1 )  =
+   <b class="b0">[</b>
+   1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+   <span title="79 elements skipped.">...</span>
+   100
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   <sub>60</sub>
+   = 60
+  </span>
+ </p>
+ <p>Zeros at the end of a vector with more than 100 elements are not stored.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   =
+   <b>vector</b>
+   ( 200 )  =
+   <b class="b0">[</b>
+   0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   <span title="179 elements skipped.">...</span>
+   0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   <sub>35</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>len</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   )  = 200
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>size</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    w
+   </var>
+   )  = 35
+  </span>
+ </p>
+</div>

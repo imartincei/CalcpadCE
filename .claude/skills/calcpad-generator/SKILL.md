@@ -80,7 +80,7 @@ Report findings with the source line, and ask before changing engineering values
 Run commands from the repo root.
 Check only the files you created or edited, never the whole repo.
 
-1. Look for similar worksheets (`Examples/`, `Tests/`) and match their patterns.
+1. Look for similar worksheets (`Examples/`) and match their patterns.
 2. Write the file.
 3. Lint it and fix everything with error severity.
 4. Offer to render and review the report.
@@ -110,7 +110,7 @@ Write it to the scratchpad, not into the project, and read it with your file too
 
 ### Test suites
 
-If the file is under `Examples/` or `Tests/`, its committed render stub and lint baseline cover it.
+If the file is under `Examples/`, its committed render stub and lint baseline cover it.
 When done, give the user these commands to run themselves:
 
 ```bash

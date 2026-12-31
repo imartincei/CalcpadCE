@@ -1,0 +1,878 @@
+<div class="calcpad-output">
+ <!-- High-performance vectors and matrices: creating them, the single unit for all elements, and results next to standard ones. -->
+ <h2>HP Vectors and Matrices</h2>
+ <h3>Creating</h3>
+ <p>
+  Use
+  <b>hp</b>
+  to convert, or the functions that end with _hp.
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   =
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   1 2 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>hp</sub>
+   =
+   <b>hp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   )  =
+   <b class="b0">[</b>
+   1 2 3
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>ishp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   )  = 0
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>ishp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>hp</sub>
+   )  = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    z
+   </var>
+   =
+   <b>vector</b>
+   <sub>hp</sub>
+   ( 3 )  =
+   <b class="b0">[</b>
+   0 0 0
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    r
+   </var>
+   =
+   <b>range</b>
+   <sub>hp</sub>
+   ( 1; 5; 1 )  =
+   <b class="b0">[</b>
+   1 2 3 4 5
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>S</var>
+   </b>
+   =
+   <b>symmetric</b>
+   <sub>hp</sub>
+   ( 2 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>The result is HP if all operands are:</p>
+ <p>
+  <span class="eq">
+   <b>ishp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>hp</sub>
+   · 2 )  = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>ishp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   <sub>hp</sub>
+   +
+   <var>
+    <span class="vec">⃗</span>
+    z
+   </var>
+   )  = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>One unit for all elements</h3>
+ <p>The other elements are converted to the unit of the first.</p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    L
+   </var>
+   =
+   <b>hp</b>
+   (
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 20
+   <i>dm</i>
+   ; 300
+   <i>cm</i>
+   <span class="b0">]</span>
+   )  =
+   <b class="b0">[</b>
+   1 2 3
+   <b class="b0">]</b>
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>getunits</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    L
+   </var>
+   )  = 1
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>clrunits</b>
+   (
+   <b>hp</b>
+   (
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 20
+   <i>dm</i>
+   <span class="b0">]</span>
+   )  )  =
+   <b class="b0">[</b>
+   1 2
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>setunits</b>
+   (
+   <b>hp</b>
+   (
+   <span class="b0">[</span>
+   1; 2
+   <span class="b0">]</span>
+   ) ;
+   <i>kN</i>
+   )  =
+   <b class="b0">[</b>
+   1 2
+   <b class="b0">]</b>
+   <i>kN</i>
+  </span>
+ </p>
+ <p>Elements with inconsistent units give an error:</p>
+ <p>
+  <span class="err">
+   Error in "hp([1m; 2kg])" on line [
+   <a data-text="23" href="#0">23</a>
+   ]: Inconsistent units: "m , kg".
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Operators with units</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   <span class="b0">|</span>
+   3
+   <i>m</i>
+   ; 4
+   <i>m</i>
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1
+      <i>m</i>
+     </span>
+     <span class="td">
+      2
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3
+      <i>m</i>
+     </span>
+     <span class="td">
+      4
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>B</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   10
+   <i>dm</i>
+   ; 5
+   <i>dm</i>
+   <span class="b0">|</span>
+   40
+   <i>dm</i>
+   ; 20
+   <i>dm</i>
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      10
+      <i>dm</i>
+     </span>
+     <span class="td">
+      5
+      <i>dm</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      40
+      <i>dm</i>
+     </span>
+     <span class="td">
+      20
+      <i>dm</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <span class="b0">[</span>
+   10
+   <i>dm</i>
+   ; 5
+   <i>dm</i>
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   10
+   <i>dm</i>
+   5
+   <i>dm</i>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>hp</sub>
+   =
+   <b>hp</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>B</var>
+   </b>
+   <sub>hp</sub>
+   =
+   <b>hp</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">10</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">40</span>
+     <span class="td">20</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+   <i>dm</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   <sub>hp</sub>
+   =
+   <b>hp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   )  =
+   <b class="b0">[</b>
+   10 5
+   <b class="b0">]</b>
+   <i>dm</i>
+  </span>
+ </p>
+ <p>Each HP result is followed by the standard one:</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>hp</sub>
+   +
+   <b>
+    <var>B</var>
+   </b>
+   <sub>hp</sub>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2.5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">7</span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+   <i>m</i>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   +
+   <b>
+    <var>B</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      2
+      <i>m</i>
+     </span>
+     <span class="td">
+      2.5
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      7
+      <i>m</i>
+     </span>
+     <span class="td">
+      6
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>hp</sub>
+   ·
+   <b>
+    <var>B</var>
+   </b>
+   <sub>hp</sub>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">9</span>
+     <span class="td">4.5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">19</span>
+     <span class="td">9.5</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   ·
+   <b>
+    <var>B</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      9
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+      4.5
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      19
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+      9.5
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>hp</sub>
+   ·
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   <sub>hp</sub>
+   =
+   <b class="b0">[</b>
+   2 5
+   <b class="b0">]</b>
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   ·
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <b class="b0">[</b>
+   2
+   <i>m</i>
+   <sup class="unit">2</sup>
+   5
+   <i>m</i>
+   <sup class="unit">2</sup>
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>hp</sub>
+   · 2
+   <i>m</i>
+   + 1
+   <i>m</i>
+   <sup class="unit">2</sup>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">7</span>
+     <span class="td">9</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   · 2
+   <i>m</i>
+   + 1
+   <i>m</i>
+   <sup class="unit">2</sup>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+      5
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      7
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+      9
+      <i>m</i>
+      <sup class="unit">2</sup>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>fprod</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   <sub>hp</sub>
+   ;
+   <b>
+    <var>B</var>
+   </b>
+   <sub>hp</sub>
+   )  = 22
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>fprod</b>
+   (
+   <b>
+    <var>A</var>
+   </b>
+   ;
+   <b>
+    <var>B</var>
+   </b>
+   )  = 22
+   <i>m</i>
+   <sup class="unit">2</sup>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Zeros at the end</h3>
+ <p>Zeros at the end of a row are not stored, but they count in comparisons.</p>
+ <p>
+  <span class="eq">
+   <b>hp</b>
+   (
+   <span class="b0">[</span>
+   1; 0
+   <span class="b0">|</span>
+   2; 0
+   <span class="b0">]</span>
+   )  ≥
+   <b>hp</b>
+   (
+   <span class="b0">[</span>
+   1; 0
+   <span class="b0">|</span>
+   3; 0
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>A larger system</h3>
+ <p>
+  The matrix
+  <i>K</i>
+  has 4 on the diagonal and -1 next to it.
+ </p>
+ <p>
+  <span class="eq">
+   <var>n</var>
+   = 200
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   =
+   <b>clsolve</b>
+   (
+   <b>
+    <var>K</var>
+   </b>
+   ;
+   <var>
+    <span class="vec">⃗</span>
+    q
+   </var>
+   )  =
+   <b class="b0">[</b>
+   0.366 0.464 0.49 0.497 0.499 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5
+   <span title="179 elements skipped.">...</span>
+   0.366
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  The largest error after multiplying back is less than 10
+  <sup>-12</sup>
+  :
+ </p>
+ <p>
+  <span class="eq">
+   <b>max</b>
+   (
+   <b class="b0">|</b>
+   <b>
+    <var>K</var>
+   </b>
+   ·
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   −
+   <var>
+    <span class="vec">⃗</span>
+    q
+   </var>
+   <b class="b0">|</b>
+   )  &lt; 10
+   <sup>-12</sup>
+   = 1
+  </span>
+ </p>
+</div>

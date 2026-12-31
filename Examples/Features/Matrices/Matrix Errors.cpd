@@ -1,0 +1,32 @@
+'<!-- The errors for sizes, indexes, and units that do not match, with a line that works after each one. -->
+'<h2>Matrix Errors</h2>
+'The errors on this page are intentional.
+
+'<h3>Different sizes</h3>
+A = matrix(2; 3) + 1
+B = matrix(3; 2) + 2
+A + B
+A + transp(B)
+A*A
+A*B
+
+'<h3>Row matrix and vector</h3>
+'A vector is a column, so it does not match a row matrix.
+R = vec2row([1; 2; 3])
+v = [4; 5; 6]
+R + v
+R + transp(v)
+
+'<h3>Outside the matrix</h3>
+A.(3; 1)
+A.(2; 1)
+
+'<h3>Outside the structure</h3>
+D = diagonal(3; 1)
+D.(1; 2) = 5
+D.(2; 2) = 5
+
+'<h3>Units</h3>
+L = [1m; 2m|3m; 4m]
+L + 1kg
+L + 10cm

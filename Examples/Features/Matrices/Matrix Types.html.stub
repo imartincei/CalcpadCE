@@ -1,0 +1,1208 @@
+<div class="calcpad-output">
+ <!-- How each matrix type is created and shown, including the zeros outside its structure. -->
+ <h2>Matrix Types</h2>
+ <h3>Rectangular</h3>
+ <p>Rows are separated by vertical bars, and missing elements are zeros.</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">|</span>
+   4; 5
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">5</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>matrix</b>
+   ( 2; 3 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>2,1</sub>
+   = 4
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Diagonal</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>D</var>
+   </b>
+   =
+   <b>vec2diag</b>
+   (
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">2</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>diagonal</b>
+   ( 3; 5 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">5</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>identity</b>
+   ( 3 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Triangular</h3>
+ <b>mfill</b>
+ writes only inside the triangle.
+ <p>
+  <span class="eq">
+   <b>
+    <var>L</var>
+   </b>
+   =
+   <b>mfill</b>
+   (
+   <b>ltriang</b>
+   ( 3 ) ; 2 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>U</var>
+   </b>
+   =
+   <b>mfill</b>
+   (
+   <b>utriang</b>
+   ( 3 ) ; 4 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">4</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">4</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Symmetric</h3>
+ <p>Changing an element also changes the one across the diagonal.</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>S</var>
+   </b>
+   =
+   <b>symmetric</b>
+   ( 3 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>S</var>
+   </b>
+   <sub>1,1</sub>
+   = 5
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>S</var>
+   </b>
+   <sub>1,2</sub>
+   = 7
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>S</var>
+   </b>
+   <sub>3,2</sub>
+   = 9
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>S</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">7</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">7</span>
+     <span class="td">0</span>
+     <span class="td">9</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">9</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Column and row</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>C</var>
+   </b>
+   =
+   <b>column</b>
+   ( 3; 6 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>vec2col</b>
+   (
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>R</var>
+   </b>
+   =
+   <b>vec2row</b>
+   (
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Units</h3>
+ <p>Zeros outside the structure have no units.</p>
+ <p>
+  <span class="eq">
+   <b>vec2diag</b>
+   (
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   ; 3
+   <i>m</i>
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1
+      <i>m</i>
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">
+      2
+      <i>m</i>
+     </span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+      3
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>kg</i>
+   <span class="b0">|</span>
+   3
+   <i>s</i>
+   ; 4
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1
+      <i>m</i>
+     </span>
+     <span class="td">
+      2
+      <i>kg</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3
+      <i>s</i>
+     </span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Large matrices</h3>
+ <p>Only the first 20 rows and columns and the last ones are shown.</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>T</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">5</span>
+     <span class="td">6</span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">⋯</span>
+     <span class="td">31</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">4</span>
+     <span class="td">5</span>
+     <span class="td">6</span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">⋯</span>
+     <span class="td">32</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">4</span>
+     <span class="td">5</span>
+     <span class="td">6</span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">⋯</span>
+     <span class="td">33</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">6</span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">⋯</span>
+     <span class="td">34</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">⋯</span>
+     <span class="td">35</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">7</span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">⋯</span>
+     <span class="td">36</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">8</span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">⋯</span>
+     <span class="td">37</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">9</span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">⋯</span>
+     <span class="td">38</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">10</span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">⋯</span>
+     <span class="td">39</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">11</span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">⋯</span>
+     <span class="td">40</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">12</span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">⋯</span>
+     <span class="td">41</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">13</span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">⋯</span>
+     <span class="td">42</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">14</span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">⋯</span>
+     <span class="td">43</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">15</span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">⋯</span>
+     <span class="td">44</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">16</span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">⋯</span>
+     <span class="td">45</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">17</span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">36</span>
+     <span class="td">⋯</span>
+     <span class="td">46</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">18</span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">36</span>
+     <span class="td">37</span>
+     <span class="td">⋯</span>
+     <span class="td">47</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">19</span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">36</span>
+     <span class="td">37</span>
+     <span class="td">38</span>
+     <span class="td">⋯</span>
+     <span class="td">48</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">20</span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">36</span>
+     <span class="td">37</span>
+     <span class="td">38</span>
+     <span class="td">39</span>
+     <span class="td">⋯</span>
+     <span class="td">49</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">21</span>
+     <span class="td">22</span>
+     <span class="td">23</span>
+     <span class="td">24</span>
+     <span class="td">25</span>
+     <span class="td">26</span>
+     <span class="td">27</span>
+     <span class="td">28</span>
+     <span class="td">29</span>
+     <span class="td">30</span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">36</span>
+     <span class="td">37</span>
+     <span class="td">38</span>
+     <span class="td">39</span>
+     <span class="td">40</span>
+     <span class="td">⋯</span>
+     <span class="td">50</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋮</span>
+     <span class="td">⋱</span>
+     <span class="td">⋮</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">31</span>
+     <span class="td">32</span>
+     <span class="td">33</span>
+     <span class="td">34</span>
+     <span class="td">35</span>
+     <span class="td">36</span>
+     <span class="td">37</span>
+     <span class="td">38</span>
+     <span class="td">39</span>
+     <span class="td">40</span>
+     <span class="td">41</span>
+     <span class="td">42</span>
+     <span class="td">43</span>
+     <span class="td">44</span>
+     <span class="td">45</span>
+     <span class="td">46</span>
+     <span class="td">47</span>
+     <span class="td">48</span>
+     <span class="td">49</span>
+     <span class="td">50</span>
+     <span class="td">⋯</span>
+     <span class="td">60</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+</div>

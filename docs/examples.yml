@@ -267,3 +267,21 @@ Structural Engineering Examples:
     - Beam Detailing for DCM
     - Column Detailing for DCM
     - Shear Wall Detailing for DCM
+
+Features:
+  Vectors:
+    - Vector Basics
+    - Vector Operators
+    - Vector Functions
+  Matrices:
+    - Matrix Types
+    - Matrix Operators
+    - Mixed Matrix Types
+    - Matrix Functions
+    - Linear Algebra
+    - Matrix Errors
+  High Performance:
+    - HP Vectors and Matrices
+  Numerical Methods:
+    - Root Finding
+    - Numerical Integration

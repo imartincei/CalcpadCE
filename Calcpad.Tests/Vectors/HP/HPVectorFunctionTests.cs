@@ -136,6 +136,26 @@
         }
         [Fact]
         [Trait("Category", "HPMathFunctions")]
+        public void HPVectorNorm()
+        {
+            string vector = "hp([3; -4; 12])";
+            var calc = new TestCalc(new());
+            calc.Run($"norm({vector})");
+            Assert.Equal("13", calc.ToString());
+            Assert.Equal(calc.Run($"norm_2({vector})"), calc.Run($"norm({vector})"));
+        }
+        [Fact]
+        [Trait("Category", "HPMathFunctions")]
+        public void HPVectorNormE()
+        {
+            string vector = "hp([3; -4; 12])";
+            var calc = new TestCalc(new());
+            calc.Run($"norm_e({vector})");
+            Assert.Equal("13", calc.ToString());
+            Assert.Equal(calc.Run($"norm_2({vector})"), calc.Run($"norm_e({vector})"));
+        }
+        [Fact]
+        [Trait("Category", "HPMathFunctions")]
         public void HPVectorNormP()
         {
             string vector = "hp([5; -2.1; 0; 7.8; -4.6])";
@@ -269,6 +289,19 @@
         }
         [Fact]
         [Trait("Category", "HPSearchFunctions")]
+        public void HPVectorFindEq()
+        {
+            string vector = "hp([1; 2; 3; 2; 2])";
+            string x = "2";
+            int i = 3;
+            var calc = new TestCalc(new());
+            calc.Run($"find_eq({vector}; {x}; {i})");
+            Assert.Equal("[4 5]", calc.ToString());
+            calc.Run($"find({vector}; {x}; {i})");
+            Assert.Equal("[4 5]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "HPSearchFunctions")]
         public void HPVectorFindNe()
         {
             string vector = "hp([12; -1.2; 5.25; 2; 8; 3; 4])";
@@ -332,6 +365,19 @@
             var calc = new TestCalc(new());
             calc.Run($"lookup({vector1};{vector2}; {x})");
             Assert.Equal("[5 -2.1 7.8]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "HPSearchFunctions")]
+        public void HPVectorLookupEq()
+        {
+            string vector1 = "hp([1; 2; 3; 2])";
+            string vector2 = "hp([10; 20; 30; 40])";
+            string x = "2";
+            var calc = new TestCalc(new());
+            calc.Run($"lookup_eq({vector1}; {vector2}; {x})");
+            Assert.Equal("[20 40]", calc.ToString());
+            calc.Run($"lookup({vector1}; {vector2}; {x})");
+            Assert.Equal("[20 40]", calc.ToString());
         }
         [Fact]
         [Trait("Category", "HPSearchFunctions")]

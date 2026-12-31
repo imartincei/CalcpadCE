@@ -1,0 +1,47 @@
+'<!-- Finding roots with Root and Find, with a plot and a check for each function. -->
+'<h2>Root Finding</h2>
+#hide
+#rad
+PlotWidth = 300
+PlotHeight = 150
+#show
+#def solve$(f$; a$; b$)
+#hide
+x_0 = $Root{f$(x) @ x = a$ : b$}
+#show
+$Plot{f$(x) & x_0|0 @ x = a$ : b$}
+x_0
+abs(f$(x_0)) ≤ 10^-12
+#end def
+'The function must have opposite signs at the two ends of the interval.
+
+'<h3>Polynomial</h3>
+f_1(x) = x^3 - 2*x - 5
+solve$(f_1; 2; 3)
+
+'<h3>Trigonometric</h3>
+f_2(x) = cos(x) - x
+solve$(f_2; 0; 1.5)
+
+'<h3>Exponential</h3>
+f_3(x) = e^-x - x - sin(x)
+solve$(f_3; 0; 1)
+
+'<h3>Flat around the root</h3>
+f_4(x) = (x - 1)^5
+solve$(f_4; 0; 2.5)
+
+'<h3>Equal to a value</h3>
+g(x) = x^2
+$Root{g(x) = 2 @ x = 0 : 2}
+sqrt(2)
+
+'<h3>With units</h3>
+M(x) = 20kN*x - 5kN/m*x^2
+$Root{M(x) = 15kNm @ x = 0m : 2m}
+
+'<h3>Discontinuous functions</h3>
+'<b>Find</b> also stops where the sign changes without a root, and <b>Root</b> gives an error there.
+s(x) = if(x < 1; -1; 1)
+$Find{s(x) @ x = 0 : 3}
+$Root{s(x) @ x = 0 : 3}

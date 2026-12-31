@@ -3,7 +3,10 @@
 ## Adding a New Example `.cpd` to the Documentation
 
 Put new `.cpd` examples in a suitable directory under `Examples/`.
-If you want to add a new category, add a directory under `Examples/Engineering/` or `Examples/Structural/` with an `_intro.md` file, explaining what the new category is about.
+If you want to add a new category, add a directory under `Examples/Engineering/`, `Examples/Structural/`, or `Examples/Features/` with an `_intro.md` file, explaining what the new category is about.
+
+Use `Examples/Features/` for short worksheets that show how one CalcpadCE feature works and is rendered.
+Tests of calculated values go in `Calcpad.Tests` instead.
 
 You must generate an HTML stub of the example used for automatic testing in continuous integration by running `python .github\scripts\compare_renderings.py --write`.
 See [Automatic Rendered Output Validation](#ci-automatic-rendered-output-validation).
@@ -27,7 +30,7 @@ See [Building the Documentation](#building-the-documentation) how to generate a 
 ## CI: Automatic Rendered Output Validation
 
 When filing a PR, the GitHub Actions check if any code change leads to a change in the rendered CalcpadCE output.
-This is done by rendering the CalcpadCE example and test worksheets under `Examples/` and `Test/` and comparing them to the HTML stubs, saved as siblings alongside the `.cpd` files.
+This is done by rendering the CalcpadCE worksheets under `Examples/` and comparing them to the HTML stubs, saved as siblings alongside the `.cpd` files.
 
 The CI build will fail if a difference is detected and the HTML stub isn't updated accordingly.
 Then, a unified diff is printed in the CI log showing the change in question.

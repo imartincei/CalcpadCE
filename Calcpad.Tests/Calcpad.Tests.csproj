@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Highlighter\**\*.cpd;Highlighter\**\*.csv">
+    <None Update="Highlighter\**\*.cpd;Highlighter\**\*.csv;Scalars\Data\*.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

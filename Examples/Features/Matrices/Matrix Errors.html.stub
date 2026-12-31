@@ -1,0 +1,407 @@
+<div class="calcpad-output">
+ <!-- The errors for sizes, indexes, and units that do not match, with a line that works after each one. -->
+ <h2>Matrix Errors</h2>
+ <p>The errors on this page are intentional.</p>
+ <p>
+ </p>
+ <h3>Different sizes</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   =
+   <b>matrix</b>
+   ( 2; 3 )  + 1 =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>B</var>
+   </b>
+   =
+   <b>matrix</b>
+   ( 3; 2 )  + 2 =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">2</span>
+     <span class="td">2</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="err">
+   Error in "A + B" on line [
+   <a data-text="8" href="#0">8</a>
+   ]: Matrix dimensions do not match.
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   +
+   <b>transp</b>
+   (
+   <b>
+    <var>B</var>
+   </b>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">3</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">3</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="err">
+   Error in "A*A" on line [
+   <a data-text="10" href="#0">10</a>
+   ]: Matrix dimensions do not match.
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   ·
+   <b>
+    <var>B</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">6</span>
+     <span class="td">6</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Row matrix and vector</h3>
+ <p>A vector is a column, so it does not match a row matrix.</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>R</var>
+   </b>
+   =
+   <b>vec2row</b>
+   (
+   <span class="b0">[</span>
+   1; 2; 3
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">3</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   =
+   <span class="b0">[</span>
+   4; 5; 6
+   <span class="b0">]</span>
+   =
+   <b class="b0">[</b>
+   4 5 6
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="err">
+   Error in "R + v" on line [
+   <a data-text="17" href="#0">17</a>
+   ]: Matrix dimensions do not match.
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>R</var>
+   </b>
+   +
+   <b>transp</b>
+   (
+   <var>
+    <span class="vec">⃗</span>
+    v
+   </var>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">7</span>
+     <span class="td">9</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Outside the matrix</h3>
+ <p>
+  <span class="err">
+   Error in "A.(3; 1)" on line [
+   <a data-text="21" href="#0">21</a>
+   ]: Index out of range: 3, 1.
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   <sub>2,1</sub>
+   = 1
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Outside the structure</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>D</var>
+   </b>
+   =
+   <b>diagonal</b>
+   ( 3; 1 )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="err">
+   Error in "D.(1; 2) = 5" on line [
+   <a data-text="26" href="#0">26</a>
+   ]: Index out of range: 1, 2.
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>D</var>
+   </b>
+   <sub>2,2</sub>
+   = 5
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Units</h3>
+ <p>
+  <span class="eq">
+   <b>
+    <var>L</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1
+   <i>m</i>
+   ; 2
+   <i>m</i>
+   <span class="b0">|</span>
+   3
+   <i>m</i>
+   ; 4
+   <i>m</i>
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1
+      <i>m</i>
+     </span>
+     <span class="td">
+      2
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3
+      <i>m</i>
+     </span>
+     <span class="td">
+      4
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="err">
+   Error in "L + 1kg" on line [
+   <a data-text="31" href="#0">31</a>
+   ]: Inconsistent units: "m + kg".
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>L</var>
+   </b>
+   + 10
+   <i>cm</i>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      1.1
+      <i>m</i>
+     </span>
+     <span class="td">
+      2.1
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">
+      3.1
+      <i>m</i>
+     </span>
+     <span class="td">
+      4.1
+      <i>m</i>
+     </span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+</div>
