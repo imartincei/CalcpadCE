@@ -37,6 +37,8 @@ namespace Calcpad.Server.Services.S3
     public sealed class S3WorkingCopies
     {
         public const string FolderVariable = "CALCPAD_S3_WORKING_DIR";
+        // The editors tell working copies by this name
+        private const string FolderName = "s3-checkouts";
         private const string RecordsName = ".records";
 
         private static readonly bool FoldsCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
@@ -55,7 +57,7 @@ namespace Calcpad.Server.Services.S3
         private static string DefaultRoot()
         {
             if (Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } folder)
-                return folder;
+                return Path.Combine(folder, FolderName);
 
             // The base folder of the desktop app's settings
             var data = Environment.GetFolderPath(OperatingSystem.IsWindows()
@@ -63,13 +65,13 @@ namespace Calcpad.Server.Services.S3
                 : Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
             if (data.Length == 0)
                 data = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return Path.Combine(data, "CalcpadCE", "s3-checkouts");
+            return Path.Combine(data, "CalcpadCE", FolderName);
         }
 
         private string FolderFor(S3Session.Connection connection)
         {
             var user = connection.User.TryGetProperty("id", out var id) ? id.ToString() : string.Empty;
-            return Path.Combine(Root, Short(connection.BaseUrl.ToString()), Short(user));
+            return Path.Combine(Root, Short(connection.ServerId.ToString()), Short(user));
         }
 
         private static string Short(string text) => S3ChangeList.Hash(Encoding.UTF8.GetBytes(text))[..16];

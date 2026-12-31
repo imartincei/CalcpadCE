@@ -842,7 +842,8 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     private async _handleS3Action(data: any): Promise<void> {
         const host = this.getS3Host?.(data.locale);
         if (!host) return;
-        const reply = await runS3Action(host, data);
+        const reply = await runS3Action(host, data,
+            waiting => void this._view?.webview.postMessage({ type: 's3Waiting', id: data.id, waiting }));
         this._postS3Response(data.id, reply.status, reply.data);
     }
 

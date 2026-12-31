@@ -874,7 +874,10 @@ namespace Calcpad.Server.Controllers
             HttpResponseMessage response;
             try
             {
-                response = await S3Session.SendAsync(request, S3Session.SlowAnswerWithin);
+                // An upload is answered only once it is stored
+                var silence = request.Content is null ? S3Session.ActionAnswerWithin : S3Session.SlowAnswerWithin;
+                response = await S3Session.SendAsync(request, silence, HttpCompletionOption.ResponseHeadersRead);
+                await S3Session.BufferAsync(response);
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
             {

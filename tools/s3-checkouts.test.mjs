@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { register } from '../Calcpad.Web/frontend/calcpad-frontend/node_modules/tsx/dist/esm/api/index.mjs';
 
 register();
 const src = '../Calcpad.Web/frontend/calcpad-frontend/src/services/';
 const { runS3Action, s3Translator } = await import(src + 's3-checkouts.ts');
+const { s3ErrorText } = await import(src + 's3-errors.ts');
 const { adoptFileInfo, isSaveAsCopy, takesFileInfo, readFileInfo, stampFileInfo, writeFileInfo } = await import(src + 'file-info.ts');
 
 const ok = data => ({ status: 200, data });
@@ -419,4 +421,73 @@ test('a saved copy of a version is opened, and cancelling saves nothing', async 
     const cancelled = fake({ text: null, keepAs: [null] });
     await cancelled.run('copy');
     assert.equal(cancelled.requests.length, 0);
+});
+
+test('unsaved text in another window stops an action, unless the file is open here too', async () => {
+    const other = (doc, held) => { doc.host.elsewhere = async () => ({ unsaved: false, blocked: false, ...held }); };
+    for (const action of ['checkin', 'sync', 'upload', 'cancel']) {
+        const doc = fake({ text: null });
+        other(doc, { unsaved: true });
+        assert.match((await doc.run(action)).data.message, /unsaved changes in another window/);
+        assert.equal(doc.requests.length, 0);
+    }
+    const shared = fake({ text: 'a = 2', disk: 'a = 1', replies: { checkin: [sent] } });
+    other(shared, { unsaved: true });
+    assert.equal((await shared.run('checkin')).data.message, 'Checked in beam.cpd as version 4.');
+
+    const form = fake();
+    other(form, { blocked: true });
+    assert.match((await form.run('checkin')).data.message, /input form values/);
+});
+
+test('the other windows close a file that is gone, and one that kept it is reported', async () => {
+    for (const [action, replies] of [
+        ['checkin', { checkin: [sent] }],
+        ['cancel', { discard: [ok({ discarded: true, savedAs: null })] }],
+    ]) {
+        for (const closes of [true, false]) {
+            const doc = fake({ replies: { ...replies, [Object.keys(replies)[0]]: [...Object.values(replies)[0]] } });
+            const closed = [];
+            doc.host.closeElsewhere = async (path, expected) => { closed.push([path, expected]); return closes; };
+            await doc.run(action);
+            assert.deepEqual(closed, [['/w/beam.cpd', 'a = 1']]);
+            assert.equal(doc.alerts.length, closes ? 0 : 1);
+        }
+    }
+    const kept = fake({ replies: { checkin: [ok({ info, uploaded: true, kept: true, lockHeld: true })] } });
+    kept.host.closeElsewhere = () => assert.fail('the file is still checked out');
+    await kept.run('sync');
+});
+
+test('an action says when a prompt leaves the file free', async () => {
+    const doc = fake({ text: null, replies: { checkin: [outdated('t')] }, conflicts: [null] });
+    const waiting = [];
+    await runS3Action(doc.host, { action: 'checkin', bucket: 'b', key: 'beam.cpd', path: '/w/beam.cpd' }, w => waiting.push(w));
+    assert.deepEqual(waiting, [true, false]);
+});
+
+test('every error message of the S3 server is translated', async () => {
+    const root = new URL('../Calcpad.Web/', import.meta.url);
+    const files = [
+        ...['AuthController', 'BucketsController', 'UsersController', 'ObjectsController', 'ObjectsController.Modules']
+            .map(f => `s3-server/Calcpad.S3Server/Controllers/${f}.cs`),
+        's3-server/Calcpad.S3Server/Services/ObjectService.cs',
+        's3-server/Calcpad.S3Server/Services/ObjectService.Modules.cs',
+        'backend/Controllers/S3Controller.cs',
+    ];
+    const source = (await Promise.all(files.map(f => readFile(new URL(f, root), 'utf8')))).join('\n');
+    const literal = String.raw`(\$?)"((?:[^"\\]|\\.|(?<=\{[^{}"]*)"[^"]*"(?=[^{}"]*\}))*)"`;
+    const starts = String.raw`(?:error = |BadGateway\(|errors\.Add\(|Exception\(\s*|new\()`;
+    const messages = [...source.matchAll(new RegExp(starts + literal, 'g'))]
+        // Interpolated values become a word, and doubled braces single ones
+        .map(([, , text]) => text.replace(/\{\{/g, '\u0001').replace(/\}\}/g, '\u0002')
+            .replace(/\{[^{}]*\}/g, 'x').replace(/\u0001/g, '{').replace(/\u0002/g, '}'))
+        .filter(text => text.includes(' '));
+    assert.ok(messages.length > 40, `found only ${messages.length} messages`);
+    const missing = messages.filter(m => s3ErrorText(s3Translator('zh'), m) === m);
+    assert.deepEqual(missing, []);
+
+    const lines = 'Line 3: \'a.png\' is not a file in this bucket.\nsomething else';
+    assert.equal(s3ErrorText(s3Translator('zh'), lines), '第 3 行：“a.png”不是此存储桶中的文件。\nsomething else');
+    assert.equal(s3ErrorText(s3Translator('en'), lines), lines);
 });

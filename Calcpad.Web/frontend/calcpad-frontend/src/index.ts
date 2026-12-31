@@ -52,6 +52,7 @@ export type {
     S3CheckoutHost, S3EditorDoc, S3Conflict, S3ResolveChoice, S3Action, S3ActionResult, S3Target,
 } from './services/s3-checkouts';
 export { createS3ChangeList } from './services/s3-changes';
+export { s3ErrorText } from './services/s3-errors';
 export type { S3Refresh } from './services/s3-changes';
 
 export type { SettingOption, MetadataSettingKey } from './types/catalog';

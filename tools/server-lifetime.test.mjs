@@ -1,7 +1,7 @@
 // Needs a built server: dotnet build Calcpad.Web/backend/Calcpad.Server.csproj
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -34,7 +34,7 @@ async function fakeS3() {
     const body = Buffer.from('a = 42\n');
     const sha256 = createHash('sha256').update(body).digest('hex');
     const server = http.createServer((req, res) => {
-        if (req.url === '/api/auth/login') return res.end(JSON.stringify({ token: 't', user: {} }));
+        if (req.url === '/api/auth/login') return res.end(JSON.stringify({ token: 't', user: {}, serverId: randomUUID() }));
         if (req.url.endsWith('/changes')) {
             const entry = { key: 'a.cpd', sha256, id: null, baseId: null, version: 0, latest: true };
             return res.end(JSON.stringify({ revision: '1', objects: [entry] }));

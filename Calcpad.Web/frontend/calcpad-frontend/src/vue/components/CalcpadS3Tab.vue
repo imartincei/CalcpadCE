@@ -180,7 +180,7 @@
           </li>
         </ul>
         <div class="actions">
-          <button :disabled="pendingActions.size > 0" @click="uploadAll">{{ t('Upload all') }}</button>
+          <button :disabled="anyRunning" @click="uploadAll">{{ t('Upload all') }}</button>
         </div>
       </section>
 
@@ -234,6 +234,7 @@ import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
 import type { S3Bucket, S3BucketKind, S3Change, S3Checkout, S3Current, S3ObjectInfo, S3Result, S3Submission, S3UploadReply } from '../../types/s3'
 import { CPDZ_KEY_REQUIRED, normalizeS3Url } from '../../services/s3'
 import { createS3ChangeList } from '../../services/s3-changes'
+import { s3ErrorText } from '../../services/s3-errors'
 import { s3Time, type S3Action, type S3Target } from '../../services/s3-checkouts'
 
 const { t, locale } = useI18n()
@@ -256,12 +257,18 @@ const emit = defineEmits<{
 // Unique across tab instances, so another pane's or a late reply can't match.
 const requestPrefix = `s3-${Math.random().toString(36).slice(2)}`
 let requestSeq = 0
+const nextId = () => `${requestPrefix}-${++requestSeq}`
 const pending = new Map<string, { resolve: (reply: S3Result) => void; quiet: boolean }>()
 const inFlight = ref(0)
 const busy = computed(() => inFlight.value > 0)
 
 const onMessage = (event: MessageEvent) => {
   const message = event.data
+  if (message?.type === 's3Waiting') {
+    const action = pendingActions.get(message.id)
+    if (action) action.waiting = !!message.waiting
+    return
+  }
   if (message?.type !== 's3Response') return
   const waiting = pending.get(message.id)
   if (!waiting) return
@@ -271,8 +278,7 @@ const onMessage = (event: MessageEvent) => {
 }
 
 /** A quiet request doesn't show as busy. */
-function post(message: Record<string, unknown>, quiet = false): Promise<S3Result> {
-  const id = `${requestPrefix}-${++requestSeq}`
+function post(message: Record<string, unknown>, quiet = false, id = nextId()): Promise<S3Result> {
   if (!quiet) inFlight.value++
   return new Promise(resolve => {
     pending.set(id, { resolve, quiet })
@@ -304,7 +310,7 @@ const call = (method: string, path: string, body?: unknown) => send({ type: 's3R
 const errorOf = (reply: S3Result): string => {
   const error = (reply.data as { error?: unknown } | null)?.error
   if (error === CPDZ_KEY_REQUIRED) return t(CPDZ_KEY_REQUIRED)
-  return error ? String(error) : `${t('Request failed')} (${reply.status})`
+  return error ? s3ErrorText(t, String(error)) : `${t('Request failed')} (${reply.status})`
 }
 
 const username = ref('')
@@ -336,7 +342,8 @@ const checkouts = ref<S3Checkout[]>([])
 const checkoutsError = ref('')
 const actionMessage = ref('')
 const actionFailed = ref(false)
-const pendingActions = reactive(new Set<string>())
+/** The actions running, by request; one waiting for an answer leaves its file free. */
+const pendingActions = reactive(new Map<string, { target: string; waiting: boolean }>())
 
 const isAdmin = computed(() => session.value.user?.role === 'Admin')
 const writableBuckets = computed(() => buckets.value.filter(b => b.access !== 'Viewer'))
@@ -598,20 +605,25 @@ function lockState(c: LocalFile): string {
 
 const fileName = (path?: string | null) => (path ?? '').split(/[\\/]/).pop() ?? ''
 
-const isPending = (bucket: string, key: string) => pendingActions.has(`${bucket}/${key}`)
-const outputBusy = (c: LocalFile) => isPending(c.bucket, c.key) || pendingActions.has('*')
+const anyRunning = computed(() => [...pendingActions.values()].some(a => !a.waiting))
+const isRunning = (target: string) => [...pendingActions.values()].some(a => a.target === target && !a.waiting)
+const isPending = (bucket: string, key: string) => isRunning(`${bucket}/${key}`)
+const outputBusy = (c: LocalFile) => isPending(c.bucket, c.key) || isRunning('*')
 
 /** Runs in the host, which owns the editors and the dialogs. */
 async function act(action: S3Action['action'], target: S3Target, extra: Partial<S3Action> = {}) {
-  const id = action === 'uploadAll' ? '*' : `${target.bucket}/${target.key}`
-  pendingActions.add(id)
+  const id = nextId()
+  const name = action === 'uploadAll' ? '*' : `${target.bucket}/${target.key}`
+  pendingActions.set(id, { target: name, waiting: false })
   actionMessage.value = ''
   const started = epoch
   const { bucket, key, path } = target
   const reply = await post(
-    { type: 's3Action', action, bucket, key, path, locale: locale.value, ...extra }, true)
+    { type: 's3Action', action, bucket, key, path, locale: locale.value, ...extra }, true, id)
+  const superseded = pendingActions.get(id)?.waiting
   pendingActions.delete(id)
-  if (started !== epoch) return
+  // A later action on the file took over while this one waited for an answer
+  if (started !== epoch || superseded) return
   if (reply.status === 401) {
     resetSession()
     accountError.value = t('Your session has expired. Sign in again.')

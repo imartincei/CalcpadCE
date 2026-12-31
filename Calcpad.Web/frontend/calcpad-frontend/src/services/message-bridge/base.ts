@@ -1381,7 +1381,8 @@ export abstract class BaseMessageBridge {
 
     private async handleS3Action(message: any): Promise<void> {
         const reply = this._s3Host
-            ? await runS3Action(this._s3Host, message)
+            ? await runS3Action(this._s3Host, message,
+                waiting => this.postToVue({ type: 's3Waiting', id: message.id, waiting }))
             : { status: 200, data: { message: s3Translator(message.locale)('Check-out is not available here.'), error: true } };
         this.postToVue({ type: 's3Response', id: message.id, ...reply });
     }

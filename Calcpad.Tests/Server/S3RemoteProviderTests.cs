@@ -457,6 +457,19 @@ public sealed class S3RemoteProviderTests : IDisposable
     }
 
     [Fact]
+    public void AFileNamedLikeAFormerFolder_IsRead()
+    {
+        _s3.Put("lib/steel/beam.cpd", "b = 1");
+        Assert.True(_s3.Refetch("lib/steel/beam.cpd"));
+        _s3.Objects.Clear();
+        _s3.Put("lib/steel", "a file now");
+
+        Assert.True(_s3.Refetch("lib/steel"));
+
+        Assert.Equal("a file now", File.ReadAllText(_s3.Local("lib/steel")));
+    }
+
+    [Fact]
     public void KeysDifferingInCase_AreSeparate()
     {
         _s3.Put("lib/Beam.cpd", "b = 1");

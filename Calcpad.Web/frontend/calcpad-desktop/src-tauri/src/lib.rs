@@ -1899,6 +1899,15 @@ pub fn run() {
                 let _ = DRAFTS_DIR.set(drafts);
             }
 
+            // Must match S3WorkingCopies.DefaultRoot in the server, which inherits the variable.
+            if let Some(folder) = std::env::var_os("CALCPAD_S3_WORKING_DIR").map(PathBuf::from) {
+                if folder.is_absolute() {
+                    let _ = app
+                        .fs_scope()
+                        .allow_directory(folder.join("s3-checkouts"), true);
+                }
+            }
+
             let handle_for_menu = app.handle().clone();
             // Addressed to the focused window: this handler fires for every window's menu,
             // so a broadcast would run each click and accelerator in all of them at once.

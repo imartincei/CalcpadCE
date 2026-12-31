@@ -58,7 +58,7 @@ namespace Calcpad.S3Server.Services
 
             user.LastLoginAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
-            return CreateAuthResponse(user);
+            return CreateAuthResponse(user, await db.ServerIdAsync());
         }
 
         public async Task<UserDto?> RegisterAsync(RegisterRequest request)
@@ -170,7 +170,7 @@ namespace Calcpad.S3Server.Services
         private static string HashPassword(string password) =>
             BCrypt.Net.BCrypt.EnhancedHashPassword(password, 12);
 
-        private AuthResponse CreateAuthResponse(User user)
+        private AuthResponse CreateAuthResponse(User user, string serverId)
         {
             var expiresAt = DateTime.UtcNow.AddHours(jwt.ExpiryHours);
             var token = new JwtSecurityToken(
@@ -189,7 +189,8 @@ namespace Calcpad.S3Server.Services
             {
                 Token = new JwtSecurityTokenHandler().WriteToken(token),
                 User = UserDto.FromUser(user),
-                ExpiresAt = expiresAt.ToString("O")
+                ExpiresAt = expiresAt.ToString("O"),
+                ServerId = serverId
             };
         }
     }

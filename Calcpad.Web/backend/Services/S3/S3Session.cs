@@ -10,12 +10,14 @@ namespace Calcpad.Server.Services.S3
         private static readonly TimeSpan BackoffFor = TimeSpan.FromSeconds(30);
 
         /// <summary>One sign-in; anything remembered about the server is tied to it.</summary>
-        public sealed class Connection(Uri baseUrl, string token, JsonElement user)
+        public sealed class Connection(Uri baseUrl, string token, JsonElement user, Guid serverId)
         {
             private long _offlineUntil;
 
             public Uri BaseUrl => baseUrl;
             public JsonElement User => user;
+            /// <summary>Set by the server, and the same at each of its addresses.</summary>
+            public Guid ServerId => serverId;
 
             /// <summary>Names this sign-in's cache folder.</summary>
             public string Id { get; } = Guid.NewGuid().ToString("N")[..8];
@@ -40,6 +42,8 @@ namespace Calcpad.Server.Services.S3
         public static readonly TimeSpan AnswerWithin = TimeSpan.FromSeconds(5);
         /// <summary>Limit on a pause within a download.</summary>
         public static readonly TimeSpan PauseWithin = TimeSpan.FromSeconds(10);
+        /// <summary>Limit on the silence before a check-out action gets an answer.</summary>
+        public static readonly TimeSpan ActionAnswerWithin = TimeSpan.FromSeconds(15);
         /// <summary>Limit on silence for sign-ins, uploads, and relayed requests.</summary>
         public static readonly TimeSpan SlowAnswerWithin = TimeSpan.FromSeconds(60);
 
@@ -79,6 +83,23 @@ namespace Calcpad.Server.Services.S3
                 limit.CancelAfter(PauseWithin);
             }
             return bytes.ToArray();
+        }
+
+        /// <summary>Reads the body into memory, so that only a pause in it counts as silence.</summary>
+        public static async Task BufferAsync(HttpResponseMessage response)
+        {
+            try
+            {
+                var buffered = new ByteArrayContent(await ReadBytesAsync(response).ConfigureAwait(false));
+                foreach (var (name, values) in response.Content.Headers)
+                    buffered.Headers.TryAddWithoutValidation(name, values);
+                response.Content = buffered;
+            }
+            catch
+            {
+                response.Dispose();
+                throw;
+            }
         }
 
         /// <summary>Reports each chunk of a request body as it is sent.</summary>
@@ -141,9 +162,9 @@ namespace Calcpad.Server.Services.S3
         public Uri? BaseUrl => _current?.BaseUrl;
         public JsonElement? User => _current?.User;
 
-        public void Set(Uri baseUrl, string token, JsonElement user)
+        public void Set(Uri baseUrl, string token, JsonElement user, Guid serverId)
         {
-            var previous = Interlocked.Exchange(ref _current, new Connection(baseUrl, token, user.Clone()));
+            var previous = Interlocked.Exchange(ref _current, new Connection(baseUrl, token, user.Clone(), serverId));
             Interlocked.Increment(ref _generation);
             if (previous is not null)
                 Ended?.Invoke(previous);

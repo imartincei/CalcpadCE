@@ -42,7 +42,8 @@ async function readDisk(file: string): Promise<string | null> {
     }
 }
 
-function compiledDocument(deps: S3HostDeps, provider: CalcpadCompiledEditorProvider, uri: vscode.Uri): S3EditorDoc {
+function compiledDocument(deps: S3HostDeps, provider: CalcpadCompiledEditorProvider, uri: vscode.Uri,
+    locale: string | undefined): S3EditorDoc {
     const activate = () => vscode.commands.executeCommand(
         'vscode.openWith', uri, CalcpadCompiledEditorProvider.viewType);
     const text = () => provider.textWithValues(uri) ?? null;
@@ -72,20 +73,42 @@ function compiledDocument(deps: S3HostDeps, provider: CalcpadCompiledEditorProvi
             await activate();
             if (text() !== expected) return false;
             await vscode.commands.executeCommand('workbench.action.files.revert');
-            return true;
+            return provider.reverted(uri);
         },
         // Entered values stay as they are
         keep: async () => {},
-        diverged: () => provider.markDiverged(uri),
+        diverged: () => provider.markDiverged(uri, locale),
     };
 }
 
 function textDocument(deps: S3HostDeps, document: vscode.TextDocument): S3EditorDoc {
     const file = document.uri.fsPath;
     const activate = () => vscode.window.showTextDocument(document, { preview: false });
-    const revert = () => vscode.commands.executeCommand('workbench.action.files.revert');
     const text = () => document.isClosed ? null : document.getText();
     const blocked = () => deps.blocked(document.uri.toString(), false);
+    const plain = (value: string) => value.replace(/\r\n?/g, '\n');
+    /** Loads the file, and returns the text it dropped if a key was pressed while VS Code was reverting. */
+    const revert = async (disk: string): Promise<string | null> => {
+        let typed: string | null = null;
+        let dropped: string | null = null;
+        const watch = vscode.workspace.onDidChangeTextDocument(({ document: changed, contentChanges }) => {
+            if (changed !== document || !contentChanges.length) return;
+            const now = document.getText();
+            if (plain(now) !== plain(disk)) typed = now;
+            else [typed, dropped] = [null, typed];
+        });
+        try {
+            await vscode.commands.executeCommand('workbench.action.files.revert');
+        } finally {
+            watch.dispose();
+        }
+        return plain(document.getText()) === plain(disk) ? dropped : null;
+    };
+    const replace = async (next: string) => {
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(document.uri, document.validateRange(new vscode.Range(0, 0, document.lineCount, 0)), next);
+        await vscode.workspace.applyEdit(edit);
+    };
     return {
         text,
         unsaved: () => document.isDirty,
@@ -109,8 +132,10 @@ function textDocument(deps: S3HostDeps, document: vscode.TextDocument): S3Editor
             if (!document.isDirty && document.getText() === disk) return true;
             // Nothing may be awaited between this check and the revert
             if (document.getText() !== expected) return false;
-            await revert();
-            return true;
+            const typed = await revert(disk ?? '');
+            if (typed === null) return true;
+            await replace(typed);
+            return false;
         },
         async keep(merge) {
             const disk = await readDisk(file);
@@ -120,11 +145,9 @@ function textDocument(deps: S3HostDeps, document: vscode.TextDocument): S3Editor
             const next = merge ? merge(current, disk) : current;
             if (next === disk && current === disk) return;
             // Loading the new file and putting the text back avoids a "newer on disk" save conflict
-            await revert();
-            if (document.getText() === next) return;
-            const edit = new vscode.WorkspaceEdit();
-            edit.replace(document.uri, document.validateRange(new vscode.Range(0, 0, document.lineCount, 0)), next);
-            await vscode.workspace.applyEdit(edit);
+            const typed = await revert(disk);
+            const last = typed === null ? next : merge ? merge(typed, disk) : typed;
+            if (document.getText() !== last) await replace(last);
         },
         // VS Code reports the conflict at the next save
         diverged: () => {},
@@ -166,7 +189,7 @@ export function createS3CheckoutHost(deps: S3HostDeps, locale: string | undefine
             if (isCompiledPath(file)) {
                 const provider = deps.compiled();
                 const uri = vscode.Uri.file(file);
-                return provider?.sourceFor(uri) === undefined ? null : compiledDocument(deps, provider, uri);
+                return provider?.sourceFor(uri) === undefined ? null : compiledDocument(deps, provider, uri, locale);
             }
             const document = vscode.workspace.textDocuments.find(d => sameFile(d.uri, file));
             return document ? textDocument(deps, document) : null;

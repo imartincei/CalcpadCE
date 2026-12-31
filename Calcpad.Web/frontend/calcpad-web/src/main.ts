@@ -85,7 +85,7 @@ import { EditorGroup } from './editor/editor-group';
 import { navigationDirection, type NavigationLocation } from './editor/navigation-history';
 import { createBrowserNavigationHistory, createDesktopNavigationHistory, type NavigationHistoryClient } from './services/navigation-history';
 import { UNTITLED_TITLE, documentMatches, reloadDocument, replaceDocumentText, type TabManager } from './tabs/tab-manager';
-import { joinDocument, noteDocumentSaved, startDocSync } from './services/doc-sync';
+import { closeElsewhere, heldElsewhere, joinDocument, noteDocumentSaved, startDocSync } from './services/doc-sync';
 import type { FileConflictChoice } from './services/file-change-tracker';
 import { setupTabDragging, type SplitSide } from './tabs/tab-drag';
 import { toDisplayLogLevel } from 'calcpad-frontend';
@@ -2782,6 +2782,11 @@ async function bootstrap(): Promise<void> {
                     if (!h.group.tabs.isDirty(h.id)) void deleteDraft(h.id);
                 }
             },
+            blocked: path => s3Document(path)?.blocked() ?? false,
+            close: async path => {
+                const doc = s3Document(path);
+                return !doc || doc.close(doc.text() ?? '');
+            },
         });
 
         function fileInfoStamp(filePath: string): FileInfoStamp {
@@ -2965,6 +2970,8 @@ async function bootstrap(): Promise<void> {
             conflict: ({ key, path, message, mine, theirs }) =>
                 appInstance.showFileConflict({ title: key, filePath: path, mine, theirs, server: message }),
             alert: message => tauriBridge!.s3Alert(message),
+            elsewhere: heldElsewhere,
+            closeElsewhere,
         };
         tauriBridge.setS3Host(s3Host);
 

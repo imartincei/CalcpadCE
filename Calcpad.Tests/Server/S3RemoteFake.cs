@@ -51,6 +51,7 @@ internal sealed class FakeS3Server : IDisposable
     }
 
     public Uri Url { get; }
+    public Guid Id { get; } = Guid.NewGuid();
     public List<FakeRequest> Requests { get; } = [];
     public Func<FakeRequest, FakeResponse> Handle { get; set; } = _ => new(404);
 
@@ -149,7 +150,7 @@ internal sealed class S3Fixture : IDisposable
     public int Downloads => Urls.Count(u => !u.EndsWith("/changes"));
 
     public void SignIn(string user) =>
-        Session.Set(Server.Url, "token-" + user, JsonSerializer.SerializeToElement(new { id = user, username = user }));
+        Session.Set(Server.Url, "token-" + user, JsonSerializer.SerializeToElement(new { id = user, username = user }), Server.Id);
 
     public string Local(string bucketAndKey) => Path.Combine(Provider.CacheRoot!, bucketAndKey);
 

@@ -795,6 +795,9 @@ namespace Calcpad.Server.Services.S3
 
                 Claim();
                 RemoveBlockingFiles(Path.Combine(cache.Root, bucket), path);
+                // Left from when the name was a folder
+                if (Directory.Exists(path))
+                    Directory.Delete(path, recursive: true);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 WriteAtomically(path, temp => File.WriteAllBytes(temp, content));
                 _revoked.TryRemove(path, out _);

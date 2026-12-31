@@ -1273,7 +1273,7 @@ A 403, 404, or another 4xx on a change list removes all of that bucket's cached 
 After a connection failure, timeout, 502, 503, or 504, cached copies are used without contacting the server for 30 seconds.
 Signing in again ends that wait.
 The server is given 5 seconds to start answering a change list or a download, and a download may pause for up to 10 seconds.
-Sign-ins, uploads, and relayed requests may be silent for up to 60 seconds.
+Sign-ins, uploads, and relayed requests may be silent for up to 60 seconds, and check-out requests that send no file for up to 15 seconds.
 Results from `/lint`, `/highlight`, and the other content-resolution endpoints are discarded on sign-in and sign-out.
 Results that read S3 files are also discarded when a bucket's change list changes.
 Those with a local id reference, a failed local include, or a failed S3 fetch expire after 30 seconds.
@@ -1281,7 +1281,7 @@ Those with a local id reference, a failed local include, or a failed S3 fetch ex
 | Route | Description |
 |-------|-------------|
 | `GET /api/s3/session` | `{ connected, url, user }` |
-| `POST /api/s3/session` | Body `{ url, username, password }`. Signs in and returns the session. The S3 server's error is relayed on failure, and **502** means the URL is unreachable or not an S3 server |
+| `POST /api/s3/session` | Body `{ url, username, password }`. Signs in and returns the session. The S3 server's error is relayed on failure, and **502** means the URL is unreachable, not an S3 server, or an S3 server too old to send its ID |
 | `DELETE /api/s3/session` | Signs out |
 | `POST /api/s3/upload` | Body `{ bucket, key, content, sourceFilePath?, replace?, module? }`. Uploads a new file and returns `{ info }`, its `VersionInfo`. `replace` is the id of the version to replace, which is archived. `module: true` submits a [module version](../s3-server/README.md#modules) for approval |
 | `POST /api/s3/image` | Body `{ sourceFilePath, path, data, replace? }`, with the image as base64. Uploads an image for the checked-out worksheet at `sourceFilePath` and returns `{ key, src }`. `path` is relative to the worksheet's folder, or to the bucket if it starts with `/`, and `src` refers to the image from the worksheet. **400** if the worksheet is not checked out here, or the path leaves the bucket or isn't an image |
@@ -1320,8 +1320,9 @@ The editor's Save writes the working copy like any local file, and only what is 
 Locks have no expiry, and other worksheets see a change only after it is uploaded.
 
 Working copies are stored in `CalcpadCE/s3-checkouts/{server}/{user}/{bucket}/{key}` under `%APPDATA%` on Windows, `~/.local/share` on Linux, and `~/Library/Application Support` on macOS.
-Set `CALCPAD_S3_WORKING_DIR` to use another folder.
-`{server}` and `{user}` are hashes of the server URL and user id, so take paths from the responses.
+Set `CALCPAD_S3_WORKING_DIR` to use the `s3-checkouts` folder of another folder, e.g. `D:\work` for `D:\work\s3-checkouts`.
+`{server}` and `{user}` are hashes, so take paths from the responses.
+`{server}` comes from the GUID that the S3 server sends at sign-in, not from its URL.
 Nothing deletes a working copy or pending output except a successful upload, an explicit discard (including `resolve`), or a recalculation that makes an output match the server again.
 Sign-out, server stop, and cache cleanup leave them.
 Desktop and VS Code share the folder, and one operation at a time runs on a file.
@@ -1438,7 +1439,7 @@ Writing onto a checked-out worksheet, a file ID, or a `{s3:}` path while signed 
 
 - Relative writes in the working folder are recorded even while signed out.
 - A new output is based on the version in the bucket's change list, which is fetched once if this sign-in has none. If that fails, the base is unknown, stays unknown, and the write still succeeds.
-- Only the worksheet that last wrote an output reads it back; all others read the server's version. Unsaved worksheets count as one.
+- Only the worksheet that last wrote an output reads it back; all others read the server's version. While signed out, every worksheet reads it. Unsaved worksheets count as one.
 - `#append` is a worksheet error if the server can't be reached and nothing is pending or cached.
 - `#append` starts from the server's content, then adds to the pending output on each calculation, like a local file.
 - Output matching the server's current version is not listed.

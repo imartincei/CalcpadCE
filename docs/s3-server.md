@@ -144,6 +144,8 @@ A lock has no time limit, and lasts until you check the file in or cancel, or an
 
 If the file has unsaved changes, it is saved first, and nothing is uploaded if it can't be saved.
 If you type while a file is being sent, the file is not closed, and a message tells you that the new text was not sent.
+In the desktop app, a file that is open in several windows is closed in all of them.
+If it has unsaved changes only in another window, nothing is sent, and a message asks you to save it there first.
 
 Other worksheets that use the file see your changes only after **Sync** or **Check in and close**.
 This includes your own worksheets that use it through `{s3:}`.

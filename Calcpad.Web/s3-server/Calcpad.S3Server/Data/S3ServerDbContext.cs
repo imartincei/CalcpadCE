@@ -19,11 +19,17 @@ namespace Calcpad.S3Server.Data
             Database.EnsureCreated();
             Database.ExecuteSqlRaw(Services.DbLockStore.CreateTable);
             Database.ExecuteSqlRaw(Services.DbModuleStore.CreateTables);
+            Database.ExecuteSqlRaw("""CREATE TABLE IF NOT EXISTS "ServerInfo" ("Id" TEXT NOT NULL)""");
+            Database.ExecuteSql($"""INSERT INTO "ServerInfo" ("Id") SELECT {Guid.NewGuid().ToString()} WHERE NOT EXISTS (SELECT 1 FROM "ServerInfo")""");
             if (!HasColumn("Users", "IsQa"))
                 Database.ExecuteSqlRaw("""ALTER TABLE "Users" ADD COLUMN "IsQa" INTEGER NOT NULL DEFAULT 0""");
             if (!HasColumn("Buckets", "OwnerId"))
                 Database.ExecuteSqlRaw("""ALTER TABLE "Buckets" ADD COLUMN "OwnerId" TEXT NULL""");
         }
+
+        /// <summary>Tells clients that two addresses are the same server.</summary>
+        public Task<string> ServerIdAsync() =>
+            Database.SqlQuery<string>($"""SELECT "Id" AS "Value" FROM "ServerInfo" LIMIT 1""").SingleAsync();
 
         private bool HasColumn(string table, string column) =>
             Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM pragma_table_info({table}) WHERE name = {column}").Single() > 0;

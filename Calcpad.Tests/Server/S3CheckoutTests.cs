@@ -1091,6 +1091,53 @@ public sealed class S3CheckoutTests : IAsyncLifetime
         Assert.Empty(await Pending());
     }
 
+    [Fact]
+    public async Task SignedOut_AnyWorksheetReadsAPendingOutput()
+    {
+        var (path, _) = await CheckoutWithReferences();
+        Assert.Empty(Run(Write("out.csv"), path).Errors);
+        var other = Path.Combine(Path.GetDirectoryName(path)!, "other.cpd");
+        const string Read = "#read N from out.csv\n";
+        _session.Clear();
+
+        Assert.Empty(Run(Read, path).Errors);
+        Assert.Empty(Run(Read, other).Errors);
+    }
+
+    [Fact]
+    public async Task AnotherAddressOfTheServer_FindsTheSameCopies()
+    {
+        await Seed("a.cpd", "a = 1\n");
+        var path = await Checkout();
+        // Another process
+        NewProvider();
+        var url = _s3.Url.Replace("127.0.0.1", "localhost");
+        Assert.NotEqual(_s3.Url, url);
+
+        Assert.Equal(200, (await Call(Controller().StartSession(new(url, "alice", Password)))).Status);
+
+        Assert.Equal(path, Text(await Listed(), "path"));
+        Edit(path, "a = 1", "a = 2");
+        await Ok(Checkin());
+        Assert.Equal(2, Version());
+    }
+
+    [Fact]
+    public async Task TheServerId_SurvivesARestart()
+    {
+        async Task<string> Id()
+        {
+            using var client = new HttpClient();
+            var reply = await client.PostAsJsonAsync(_s3.Url + "api/auth/login", new { username = "alice", password = Password });
+            return Text(await reply.Content.ReadFromJsonAsync<JsonElement>(), "serverId");
+        }
+        var id = await Id();
+        await _s3.RestartAsync();
+
+        Assert.True(Guid.TryParse(id, out _));
+        Assert.Equal(id, await Id());
+    }
+
     private static void BlockWrites(string recordPath, bool block)
     {
         if (OperatingSystem.IsWindows())

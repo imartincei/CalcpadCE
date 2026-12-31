@@ -163,6 +163,8 @@ public sealed class S3RemoteControllerTests : IDisposable
     [InlineData("<html></html>")]
     [InlineData("[]")]
     [InlineData("{}")]
+    [InlineData("""{"token":"t","user":{}}""")]
+    [InlineData("""{"token":"t","user":{},"serverId":""}""")]
     public async Task SignIn_AgainstAnotherKindOfServerIsBadGateway(string body)
     {
         _s3.Server.Handle = _ => new(200, Encoding.UTF8.GetBytes(body)) { ContentType = "text/html" };

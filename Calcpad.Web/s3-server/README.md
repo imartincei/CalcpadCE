@@ -199,6 +199,13 @@ Global admins are always admins.
 Role changes, deactivation, and deletion apply to the next request, not when the token expires.
 The last active admin cannot be demoted, deactivated, or deleted.
 
+## Server ID
+
+The database holds a GUID for the server, which is created at the first start, never changes, and is returned by the login reply as `serverId`.
+Clients use it, not the URL, to tell servers apart and to find a user's checked-out files.
+They refuse to sign in to a server that sends none.
+If you copy the database to set up a second server, delete the row in the `ServerInfo` table of the copy, so that it gets its own ID at the next start.
+
 ## API
 
 All routes except login require `Authorization: Bearer <token>`.

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { ILogger } from 'calcpad-frontend';
 import * as path from 'path';
-import { writeUiOverrides, stampFileInfoText, patchFileInfoText, onlyReviewChanged, applyLineEdits } from 'calcpad-frontend';
+import { writeUiOverrides, stampFileInfoText, patchFileInfoText, onlyReviewChanged, applyLineEdits, s3Translator } from 'calcpad-frontend';
 import type { LineEdit } from 'calcpad-frontend';
 import type { CalcpadApiClient, UiEditHistory, UiOverrideStore, UiPauseStore } from 'calcpad-frontend';
 import { handleFrameStateMessage } from './previewFrame';
@@ -16,6 +16,10 @@ class CompiledWorksheetDocument implements vscode.CustomDocument {
     public dirty = false;
     /** The file was replaced under unsaved values. */
     public diverged = false;
+    /** The language to ask about that in. */
+    public locale?: string;
+    /** The last revert; false if values entered meanwhile were kept. */
+    public reverted?: Promise<boolean>;
     /** The source as last read or written, so a save that only records a review isn't an update. */
     public savedText: string;
 
@@ -142,9 +146,11 @@ export class CalcpadCompiledEditorProvider
         return !document || this._load(document, () => !document.dirty);
     }
 
-    public markDiverged(uri: vscode.Uri): void {
+    public markDiverged(uri: vscode.Uri, locale?: string): void {
         const document = this._docs.get(uri.toString());
-        if (document?.dirty) document.diverged = true;
+        if (!document?.dirty) return;
+        document.diverged = true;
+        document.locale = locale;
     }
 
     /** Applies footer edits, ids included; false when the worksheet is no longer open. */
@@ -262,7 +268,14 @@ export class CalcpadCompiledEditorProvider
     }
 
     async revertCustomDocument(document: CompiledWorksheetDocument): Promise<void> {
-        await this._load(document);
+        const before = this._withValues(document);
+        document.reverted = this._load(document, () => this._withValues(document) === before);
+        if (!await document.reverted) this._onDidChange.fire({ document });
+    }
+
+    /** Waits for a revert; false if it kept values entered meanwhile. */
+    public async reverted(uri: vscode.Uri): Promise<boolean> {
+        return await this._docs.get(uri.toString())?.reverted ?? true;
     }
 
     private async _load(document: CompiledWorksheetDocument, still = () => true): Promise<boolean> {
@@ -309,10 +322,12 @@ export class CalcpadCompiledEditorProvider
             { inPlace?: boolean; stamp?: boolean; newIdentity?: boolean } = {},
     ): Promise<void> {
         if (inPlace && document.diverged) {
+            const t = s3Translator(document.locale);
+            const overwrite = t('Overwrite');
             const choice = await vscode.window.showWarningMessage(
-                `${path.basename(target.fsPath)} was changed on disk. Overwrite it with your values?`,
-                { modal: true }, 'Overwrite');
-            if (choice !== 'Overwrite') throw new vscode.CancellationError();
+                t('{name} was changed on disk. Overwrite it with your values?', { name: path.basename(target.fsPath) }),
+                { modal: true }, overwrite);
+            if (choice !== overwrite) throw new vscode.CancellationError();
             document.diverged = false;
         }
         let text = this._withValues(document);

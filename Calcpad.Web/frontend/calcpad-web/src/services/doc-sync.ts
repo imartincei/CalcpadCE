@@ -1,11 +1,13 @@
 import * as monaco from 'monaco-editor';
 import { emit as send, listen } from '@tauri-apps/api/event';
+import { getAllWindows } from '@tauri-apps/api/window';
 import { documentDirty, documentPath, reloadDocument, replaceDocumentText } from '../tabs/tab-manager';
 
 /** Keeps every open copy of a file, in any window, on the same text and saved state. */
 
 const EVENT = 'calcpad-doc-sync';
 const STATE_TIMEOUT_MS = 2000;
+const ANSWER_TIMEOUT_MS = 1500;
 
 interface Change {
     offset: number;
@@ -17,11 +19,24 @@ type Message =
     | { kind: 'edit'; path: string; before: string; after: string; changes: Change[] }
     | { kind: 'saved'; path: string; hash: string }
     | { kind: 'want'; path: string }
-    | { kind: 'state'; path: string; text: string; dirty: boolean; to: string };
+    | { kind: 'state'; path: string; text: string; dirty: boolean; to: string }
+    | { kind: 'ask'; path: string; id: string }
+    | { kind: 'close'; path: string; id: string; hash: string | null }
+    | { kind: 'answer'; path: string; id: string; held: Held };
+
+/** What a window holds of a file. */
+export interface Held {
+    unsaved: boolean;
+    blocked: boolean;
+}
 
 export interface DocSyncDeps {
     /** Another window saved `path` and this window's copy matches it. */
     savedElsewhere(path: string, content: string): void;
+    /** Whether a form for `path` has values that were not applied. */
+    blocked(path: string): boolean;
+    /** Closes this window's tabs of `path` without asking; false if they stay open. */
+    close(path: string): Promise<boolean>;
 }
 
 let label = '';
@@ -29,6 +44,7 @@ let deps: DocSyncDeps | null = null;
 let emit: ((message: Message) => void) | null = null;
 const hashes = new WeakMap<monaco.editor.ITextModel, string>();
 const wanted = new Map<string, ReturnType<typeof setTimeout>>();
+const answers = new Map<string, (held: Held) => void>();
 let applying = 0;
 
 function hash(text: string): string {
@@ -105,6 +121,48 @@ function watch(model: monaco.editor.ITextModel): void {
     });
 }
 
+/** What the other windows answer, together; one that stays silent counts as holding nothing. */
+async function askOthers(message: (id: string) => Message): Promise<Held> {
+    const all = { unsaved: false, blocked: false };
+    const others = (await getAllWindows()).filter(w => w.label !== label).length;
+    if (!others || !emit) return all;
+    const id = crypto.randomUUID();
+    await new Promise<void>(resolve => {
+        let missing = others;
+        const timer = setTimeout(resolve, ANSWER_TIMEOUT_MS);
+        answers.set(id, held => {
+            all.unsaved ||= held.unsaved;
+            all.blocked ||= held.blocked;
+            if (--missing > 0) return;
+            clearTimeout(timer);
+            resolve();
+        });
+        emit?.(message(id));
+    });
+    answers.delete(id);
+    return all;
+}
+
+function heldHere(path: string): Held {
+    return { unsaved: modelsFor(path).some(documentDirty), blocked: !!deps?.blocked(path) };
+}
+
+async function closeHere(path: string, expected: string | null): Promise<Held> {
+    const models = modelsFor(path);
+    const held = heldHere(path);
+    if (!models.length) return held;
+    const typed = models.some(m => documentDirty(m) && hashOf(m) !== expected);
+    if (typed || held.blocked || !await deps?.close(path)) return { unsaved: true, blocked: held.blocked };
+    return { unsaved: false, blocked: false };
+}
+
+/** What the app's other windows hold of a file. */
+export const heldElsewhere = (path: string) => askOthers(id => ({ kind: 'ask', path, id }));
+
+/** Closes a file in the other windows, except where it holds text other than `expected`; false if one kept it. */
+export const closeElsewhere = async (path: string, expected: string | null) =>
+    !(await askOthers(id => ({ kind: 'close', path, id, hash: expected === null ? null : hash(expected) }))).unsaved;
+
 function onMessage(message: Message & { source: string }): void {
     if (message.source === label) return;
     switch (message.kind) {
@@ -125,6 +183,16 @@ function onMessage(message: Message & { source: string }): void {
             if (model) emit?.({ kind: 'state', path: message.path, text: model.getValue(), dirty: documentDirty(model), to: message.source });
             return;
         }
+        case 'ask':
+            emit?.({ kind: 'answer', path: message.path, id: message.id, held: heldHere(message.path) });
+            return;
+        case 'close':
+            void closeHere(message.path, message.hash).then(held =>
+                emit?.({ kind: 'answer', path: message.path, id: message.id, held }));
+            return;
+        case 'answer':
+            answers.get(message.id)?.(message.held);
+            return;
         case 'state': {
             if (message.to !== label || !wanted.has(message.path)) return;
             clearTimeout(wanted.get(message.path));

@@ -214,7 +214,7 @@ public sealed class S3RemoteCleanupTests : IDisposable
         await using var host = app;
         await app.StartAsync();
         var session = app.Services.GetRequiredService<S3Session>();
-        session.Set(_s3.Server.Url, "token", System.Text.Json.JsonSerializer.SerializeToElement(new { id = "alice" }));
+        session.Set(_s3.Server.Url, "token", System.Text.Json.JsonSerializer.SerializeToElement(new { id = "alice" }), Guid.NewGuid());
         var path = Fetch(app.Services.GetRequiredService<S3RemoteFileProvider>());
         var processFolder = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(path))))!;
 

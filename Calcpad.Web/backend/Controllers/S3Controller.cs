@@ -63,7 +63,10 @@ namespace Calcpad.Server.Controllers
                 if (string.IsNullOrEmpty(token))
                     return StatusCode(StatusCodes.Status502BadGateway, new { error = "The S3 server returned no token." });
 
-                session.Set(baseUrl, token, json.RootElement.GetProperty("user"));
+                if (!json.RootElement.TryGetProperty("serverId", out var id) || !id.TryGetGuid(out var serverId))
+                    return BadGateway("The S3 server returned no server ID. Update the S3 server.");
+
+                session.Set(baseUrl, token, json.RootElement.GetProperty("user"), serverId);
                 return Ok(SessionInfo());
             }
             catch (Exception ex) when (IsUnreachable(ex))

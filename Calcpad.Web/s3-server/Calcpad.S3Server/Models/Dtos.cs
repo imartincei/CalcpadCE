@@ -28,6 +28,7 @@ namespace Calcpad.S3Server.Models
         public string Token { get; set; } = string.Empty;
         public UserDto User { get; set; } = new();
         public string ExpiresAt { get; set; } = string.Empty;
+        public string ServerId { get; set; } = string.Empty;
     }
 
     public class UserDto

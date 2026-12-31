@@ -2,7 +2,7 @@ import * as monaco from 'monaco-editor';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { appDataDir, documentDir } from '@tauri-apps/api/path';
+import { appDataDir, documentDir, homeDir } from '@tauri-apps/api/path';
 import {
     readTextFile,
     writeTextFile,
@@ -595,7 +595,8 @@ export class TauriMessageBridge extends BaseMessageBridge {
     /** The last dialog folder, unless it is the working folder for check-outs. */
     private async dirOutsideS3(): Promise<string> {
         const last = this.getDialogDefaultPath();
-        return last && !isS3WorkingCopy(`${last}/`) ? last : documentDir();
+        return last && !isS3WorkingCopy(`${last}/`) ? last
+            : documentDir().catch(() => homeDir()); // Linux may have no documents folder
     }
 
     /** Where to keep a copy outside the S3 folders, so it never starts in one. */

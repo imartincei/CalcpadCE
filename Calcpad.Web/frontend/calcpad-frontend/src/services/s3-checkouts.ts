@@ -2,6 +2,7 @@ import zh from '../i18n/messages/zh';
 import type { S3Checkout, S3Result, S3ServerVersion } from '../types/s3';
 import { isCompiledPath } from './cpdz';
 import { adoptFileInfo } from './file-info';
+import { s3ErrorText } from './s3-errors';
 
 /** An open working copy, as its editor holds it. */
 export interface S3EditorDoc {
@@ -47,6 +48,10 @@ export interface S3CheckoutHost {
     read(path: string): Promise<string | null>;
     conflict(conflict: S3Conflict): Promise<S3ResolveChoice | null>;
     alert(message: string): void;
+    /** What the app's other windows hold of a file; they share the text of one that is open here too. */
+    elsewhere?(path: string): Promise<{ unsaved: boolean; blocked: boolean }>;
+    /** Closes the file in the other windows, except where it holds text other than `expected`; false if one kept it. */
+    closeElsewhere?(path: string, expected: string | null): Promise<boolean>;
 }
 
 export interface S3Target {
@@ -96,11 +101,13 @@ class SessionExpired extends Error {}
 
 const busy = new Set<string>();
 
-/** Runs one S3 tab action. */
-export async function runS3Action(host: S3CheckoutHost, action: S3Action): Promise<S3ActionResult> {
+/** Runs one S3 tab action. `onWaiting` tells when a prompt starts and stops leaving the file free for others. */
+export async function runS3Action(
+    host: S3CheckoutHost, action: S3Action, onWaiting?: (waiting: boolean) => void,
+): Promise<S3ActionResult> {
     try {
         return action.action === 'uploadAll'
-            ? await uploadAll(host, action) : await runOne(host, action as SingleAction, false);
+            ? await uploadAll(host, action) : await runOne(host, action as SingleAction, false, onWaiting);
     } catch (error) {
         if (error instanceof SessionExpired) return { status: 401, data: {} };
         return result(error instanceof Error ? error.message : String(error), true);
@@ -125,7 +132,9 @@ async function uploadAll(host: S3CheckoutHost, action: S3Action): Promise<S3Acti
 }
 
 /** A `batch` upload reports a conflict instead of asking about it. */
-async function runOne(host: S3CheckoutHost, action: SingleAction, batch: boolean): Promise<S3ActionResult> {
+async function runOne(
+    host: S3CheckoutHost, action: SingleAction, batch: boolean, onWaiting?: (waiting: boolean) => void,
+): Promise<S3ActionResult> {
     const t = s3Translator(action.locale);
     const id = `${action.bucket}/${action.key}`;
     if (busy.has(id)) return result(t('Another action on {key} is still running.', { key: action.key }), true);
@@ -135,10 +144,12 @@ async function runOne(host: S3CheckoutHost, action: SingleAction, batch: boolean
     const unguarded = async <T>(prompt: () => Promise<T>): Promise<T | null> => {
         busy.delete(id);
         held = false;
+        onWaiting?.(true);
         const answer = await prompt();
         if (busy.has(id)) return null;
         busy.add(id);
         held = true;
+        onWaiting?.(false);
         return answer;
     };
     try {
@@ -229,7 +240,7 @@ class Actions {
             case 'pending_output': return this.fail('{key} has a pending output. Upload or discard it first.');
             case 'bad_path': return this.fail('Choose a folder outside the S3 folders, and a file name ending in {ext}.', params);
             default: return data.error
-                ? result(String(data.error), true)
+                ? result(s3ErrorText(this.t, String(data.error)), true)
                 : this.fail('Request failed ({status})', { status: reply.status });
         }
     }
@@ -277,6 +288,21 @@ class Actions {
         return await doc.save() && !await doc.unsaved();
     }
 
+    /** Why another window's work on the file stops the action, or null. */
+    private async heldElsewhere(): Promise<S3ActionResult | null> {
+        const other = await this.host.elsewhere?.(this.action.path!);
+        if (other?.blocked) return this.blocked();
+        return other?.unsaved && !await this.find()
+            ? this.fail('{key} has unsaved changes in another window. Save or discard them there first.') : null;
+    }
+
+    /** After the file is gone; adds a warning if another window still holds text of it. */
+    private async closeOthers(done: S3ActionResult, expected: string | null): Promise<S3ActionResult> {
+        if (await this.host.closeElsewhere?.(this.action.path!, expected) !== false) return done;
+        return this.warn('{done} Another window still holds unsaved text of {key}, so use Save As there to keep it.',
+            { done: done.data.message });
+    }
+
     private notSaved(): S3ActionResult {
         return this.fail('Nothing was done, because {key} was not saved.');
     }
@@ -308,6 +334,8 @@ class Actions {
         for (;;) {
             let doc = await this.find();
             if (doc?.blocked()) return this.blocked();
+            const other = await this.heldElsewhere();
+            if (other) return other;
             if (!await this.saveOpen()) return this.notSaved();
             doc = await this.find();
             const sent = doc?.text() ?? null;
@@ -375,7 +403,7 @@ class Actions {
             : data.uploaded ? this.text('Checked in {key} as version {version}.', { version })
                 : this.text('Nothing new to check in for {key}. The server has version {version}.', { version });
         const { doc, typed } = await this.closeSent(sent);
-        if (!typed) return result(done);
+        if (!typed) return this.closeOthers(result(done), sent);
 
         const text = doc!.text()!;
         const retaken = await this.host.whileFrozen(this.action.path!, async () => {
@@ -401,7 +429,7 @@ class Actions {
         const { typed } = await this.closeSent(sent);
         return typed
             ? this.warn('{done} What you typed meanwhile was not uploaded. It is only in the editor, so use Save As to keep it.', { done })
-            : result(done);
+            : this.closeOthers(result(done), sent);
     }
 
     /** Closes the tab of a file that was sent, unless it holds text typed since. */
@@ -476,9 +504,9 @@ class Actions {
                     return this.warn('Your version was saved to {path}. {user} has had {key} checked out since {time}, so your local file was not replaced.',
                         { path: savedAs, user: holder, time: s3Time(lockedAt) });
                 if (output)
-                    return savedAs
+                    return this.closeOthers(savedAs
                         ? this.say('Your version was saved to {path}. The server\'s version of {key} was kept.', { path: savedAs })
-                        : this.say('The server\'s version of {key} was kept.');
+                        : this.say('The server\'s version of {key} was kept.'), before);
                 return savedAs
                     ? this.say('Your version was saved to {path}. {key} now holds the server\'s version.', { path: savedAs })
                     : this.say('{key} now holds the server\'s version, and is still checked out.');
@@ -509,6 +537,8 @@ class Actions {
     private async cancel(): Promise<S3ActionResult> {
         let doc = await this.find();
         if (doc?.blocked()) return this.blocked();
+        const other = await this.heldElsewhere();
+        if (other) return other;
         const unsaved = !!doc && await doc.unsaved();
         let expected = doc?.text() ?? null;
 
@@ -547,8 +577,8 @@ class Actions {
             : this.text('The check-out of {key} was cancelled.');
         doc = await this.find();
         const current = doc?.text() ?? null;
-        if (!doc || current === null) return result(done);
-        if (current === expected && await doc.close(current)) return result(done);
+        if (!doc || current === null || current === expected && await doc.close(current))
+            return this.closeOthers(result(done), expected);
         return this.warn('{done} The editor holds text typed meanwhile, so use Save As to keep it.', { done });
     }
 
@@ -557,6 +587,8 @@ class Actions {
             this.text('Delete the pending output {key}? It has not been uploaded.'),
             [{ id: 'discard', label: this.t('Discard') }]);
         if (!choice) return result();
+        const other = await this.heldElsewhere();
+        if (other) return other;
         let doc = await this.find();
         const unsaved = !!doc && await doc.unsaved();
         const expected = doc?.text() ?? null;
@@ -567,8 +599,8 @@ class Actions {
         const done = this.text('Discarded the pending output {key}.');
         doc = await this.find();
         const current = doc?.text() ?? null;
-        if (!doc || current === null) return result(done);
-        if (!unsaved && current === expected && await doc.close(current)) return result(done);
+        if (!doc || current === null || !unsaved && current === expected && await doc.close(current))
+            return this.closeOthers(result(done), expected);
         return this.warn('{done} The editor holds unsaved text, so use Save As to keep it.', { done });
     }
 
