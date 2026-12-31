@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Calcpad.Core\Calcpad.Core.csproj" />
     <ProjectReference Include="..\Calcpad.Highlighter\Calcpad.Highlighter.csproj" />
     <ProjectReference Include="..\Calcpad.Web\backend\Calcpad.Server.csproj" />
+    <ProjectReference Include="..\Calcpad.Web\frontend\calcpad-cli\Calcpad.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>

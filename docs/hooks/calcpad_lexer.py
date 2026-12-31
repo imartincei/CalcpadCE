@@ -5,7 +5,7 @@ example .cpd source code, and (when registered into pygments) by pymdownx.highli
 to highlight ```calcpad fenced blocks in narrative documentation pages.
 
 Token categories are derived from:
-  - Calcpad.Cli/Syntax/Sublime/calcpad.sublime-syntax (regex patterns)
+  - Setup/Syntax-for-external-editors/Sublime Text/calcpad.sublime-syntax (regex patterns)
   - Calcpad.Highlighter/Tokenizer/CalcpadTokenizer.cs (canonical operator/keyword sets)
   - Calcpad.Core/Calculator/{Calculator,RealCalculator,VectorCalculator,
     MatrixCalculator}.cs (canonical built-in function names)

@@ -55,6 +55,9 @@ namespace Calcpad.Server
             set => _minLevel = value;
         }
 
+        /// <summary>Off for in-process hosts such as the CLI, whose stdout is their own.</summary>
+        public static bool EchoToConsole { get; set; } = true;
+
         public static readonly string[] LevelNames = ["error", "warning", "information", "verbose"];
 
         /// <summary>
@@ -246,7 +249,7 @@ namespace Calcpad.Server
         {
             if (level > _minLevel) return;
             var entry = Format(TagFor(level), message, details);
-            _stdoutRelay.Enqueue(entry);
+            if (EchoToConsole) _stdoutRelay.Enqueue(entry);
             QueueForFile(entry);
         }
 

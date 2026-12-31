@@ -22,7 +22,7 @@ import { VSCodeLogger } from './adapters';
 
 export type { CalcpadSettings, CalcpadExtras };
 
-const SETTINGS_DIR_NAME = 'settings';
+export const SETTINGS_DIR_NAME = 'settings';
 const DEFAULT_PRESET_NAME = 'default';
 // The one file that reflects live user state, written on every edit and read at boot. Preset
 // files (default.json, <name>.json) are read-only snapshots the settings editor never writes to.

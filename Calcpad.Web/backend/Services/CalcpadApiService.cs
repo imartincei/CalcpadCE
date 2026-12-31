@@ -256,6 +256,27 @@ namespace Calcpad.Server.Services
             }
         }
 
+        /// <summary>
+        /// Prepares logging for a host that runs the services in its own process.
+        /// Call it before anything logs: the log folder is read only once.
+        /// </summary>
+        public static void ConfigureInProcess()
+        {
+            // The install directory may be read-only.
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CALCPAD_LOG_DIR")))
+                Environment.SetEnvironmentVariable("CALCPAD_LOG_DIR", Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "CalcpadCE", "logs"));
+            FileLogger.EchoToConsole = false;
+        }
+
+        /// <summary>The server's configuration for callers that use its services without hosting it.</summary>
+        public static IConfiguration LoadConfiguration() =>
+            new ConfigurationBuilder()
+                .SetBasePath(ResolveContentRoot())
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddEnvironmentVariables()
+                .Build();
+
         // appsettings*.json load from the content root, eagerly inside CreateBuilder, so
         // pointing it at an empty directory is the only way to skip them.
         private static string ResolveContentRoot()
