@@ -382,7 +382,7 @@ namespace Calcpad.Core
         public static HpVector operator +(HpVector a, RealValue b)
         {
             var c = Clone(a);
-            var db = b.D * Unit.Convert(a.Units, b.Units, '-');
+            var db = b.D * Unit.Convert(a.Units, b.Units, '+');
             var na = a._size;
             var nc = c._length;
             ReadOnlySpan<double> sa = a._values.AsSpan(0, na);
@@ -1033,6 +1033,7 @@ namespace Calcpad.Core
             var d = Unit.Convert(a.Units, b.Units, '≥');
             var na = a._size;
             var nb = b._size;
+            var nc = c._length;
             (var n1, var n2) = MinMax(na, nb);
             ReadOnlySpan<double> sa = a._values.AsSpan(0, na);
             ReadOnlySpan<double> sb = b._values.AsSpan(0, nb);
@@ -1046,6 +1047,9 @@ namespace Calcpad.Core
             else if (nb > na)
                 for (int i = n2 - 1; i >= n1; --i)
                     sc[i] = 0d.IsGreaterThanOrEqual(sb[i] * d);
+
+            if (nc > n2)
+                c.Fill(1d, n2, nc - n2);
 
             return c;
         }

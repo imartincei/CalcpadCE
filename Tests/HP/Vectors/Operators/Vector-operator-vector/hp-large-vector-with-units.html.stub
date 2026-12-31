@@ -1611,9 +1611,9 @@
    </var>
    =
    <b class="b0">[</b>
-   0 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0
+   0 1 1 1 1 1 1 1 0 0 0 0 1 1 1 1 1 1 1 1
    <span title="9999978 elements skipped.">...</span>
-   0
+   1
    <b class="b0">]</b>
   </span>
  </p>
@@ -1649,9 +1649,9 @@
    </var>
    )  =
    <b class="b0">[</b>
-   0 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0
+   0 1 1 1 1 1 1 1 0 0 0 0 1 1 1 1 1 1 1 1
    <span title="9999978 elements skipped.">...</span>
-   0
+   1
    <b class="b0">]</b>
   </span>
  </p>

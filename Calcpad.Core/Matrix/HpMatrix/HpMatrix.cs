@@ -489,7 +489,7 @@ namespace Calcpad.Core
             {
                 int m = a._rowCount, n = a._colCount;
                 c = new(m, n, a.Units);
-                var db = b.D * Unit.Convert(a.Units, b.Units, '-');
+                var db = b.D * Unit.Convert(a.Units, b.Units, '+');
                 --n;
                 if (m > ParallelThreshold)
                     Parallel.For(0, m, i =>
@@ -640,7 +640,6 @@ namespace Calcpad.Core
             var unit = Unit.Multiply(a.Units, b.Units, out var db, true);
             db *= b.D;
             c = a.Clone();
-            c._units = unit;
             var m = a._hpRows.Length;
             if (db != 0d)
             {
@@ -651,6 +650,7 @@ namespace Calcpad.Core
                     for (int i = m - 1; i >= 0; --i)
                         c._hpRows[i] = a._hpRows[i] * db;
             }
+            c.Units = unit;
             return c;
         }
 
@@ -868,6 +868,7 @@ namespace Calcpad.Core
             if (b.IsStructurallyConsistentType)
             {
                 c = b.Clone();
+                c._units = a.Units;
                 var m = b._hpRows.Length;
                 if (m > ParallelThreshold)
                     Parallel.For(0, m, i =>
@@ -2074,22 +2075,70 @@ namespace Calcpad.Core
         internal static RealValue Frobenius(HpMatrix a, HpMatrix b)
         {
             CheckBounds(a, b);
-            var m = a._hpRows.Length;
+            var hasAlignedRows = HasAlignedRows(a, b);
+            var m = hasAlignedRows ? a._hpRows.Length : a._rowCount;
             var sum = 0d;
             if (m > ParallelThreshold)
             {
                 var rowSums = new double[m];
-                Parallel.For(0, m, i =>
-                    rowSums[i] = HpVector.RawDotProduct(a._hpRows[i], b._hpRows[i]));
-
+                Parallel.For(0, m, i => rowSums[i] = RowProduct(i));
                 sum = rowSums.Sum();
             }
             else
                 for (int i = m - 1; i >= 0; --i)
-                    sum += HpVector.RawDotProduct(a._hpRows[i], b._hpRows[i]);
+                    sum += RowProduct(i);
 
-            var u = Unit.Multiply(a.Units, b.Units, out var _, true);
-            return new(sum, u);
+            var u = Unit.Multiply(a.Units, b.Units, out var d, true);
+            return new(sum * d, u);
+
+            double RowProduct(int i)
+            {
+                if (hasAlignedRows)
+                    return HpVector.RawDotProduct(a._hpRows[i], b._hpRows[i]);
+
+                if (a._type == b._type)
+                    return SymmetricRowProduct(a._hpRows[i], b._hpRows[i]);
+
+                var (start, end) = CommonColumns(a, b, i);
+                var rowSum = 0d;
+                if (start < i && (a._type == MatrixType.Symmetric || b._type == MatrixType.Symmetric))
+                {
+                    rowSum = a._type == MatrixType.Symmetric ?
+                        LowerRowProduct(a, b, i) :
+                        LowerRowProduct(b, a, i);
+                    start = i;
+                }
+                var sa = a.StoredSpan(i, start, end);
+                var sb = b.StoredSpan(i, start, end);
+                return rowSum + Vectorized.DotProduct(sa, sb, 0, Math.Min(sa.Length, sb.Length));
+            }
+        }
+
+        // Counts the elements after the diagonal twice.
+        private static double SymmetricRowProduct(HpVector a, HpVector b) =>
+            2d * HpVector.RawDotProduct(a, b) - a.GetValue(0) * b.GetValue(0);
+
+        // The part of a row before the diagonal, where the symmetric matrix is stored by columns.
+        private static double LowerRowProduct(HpMatrix symmetric, HpMatrix other, int row)
+        {
+            var span = other.StoredSpan(row, 0, row);
+            var sum = 0d;
+            for (int j = 0; j < span.Length; ++j)
+                sum += symmetric._hpRows[j].GetValue(row - j) * span[j];
+
+            return sum;
+        }
+
+        private ReadOnlySpan<double> StoredSpan(int row, int start, int end)
+        {
+            var (vector, offset) = _type switch
+            {
+                MatrixType.UpperTriangular or MatrixType.Symmetric => (_hpRows[row], start - row),
+                MatrixType.Diagonal or MatrixType.Column => (_hpRows[0], row),
+                _ => (_hpRows[row], start)
+            };
+            var length = Math.Min(end - start, vector.Size - offset);
+            return length > 0 ? vector.Raw.AsSpan(offset, length) : [];
         }
 
         internal override HpVector Row(int index)
