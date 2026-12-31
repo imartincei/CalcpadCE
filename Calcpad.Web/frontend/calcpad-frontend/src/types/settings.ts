@@ -39,6 +39,16 @@ export interface CalcpadSettings {
         mode: 'auto' | 'local' | 'remote';
     };
     isUs: boolean;
+    calculatePost: boolean;
+    macroCalls: MacroCallsMode;
+}
+
+export type MacroCallsMode = 'auto' | 'on' | 'off';
+const MACRO_CALLS_MODES: readonly MacroCallsMode[] = ['auto', 'on', 'off'];
+
+/** Index into Core's `MacroCallMode` enum; unknown or missing values are `auto`. */
+export function macroCallsToEnum(mode: string | undefined): number {
+    return Math.max(0, MACRO_CALLS_MODES.indexOf(mode as MacroCallsMode));
 }
 
 const COLOR_SCALE_OPTIONS: SettingOption[] = [
@@ -159,6 +169,11 @@ export const METADATA_SETTINGS_KEYS: MetadataSettingKey[] = [
     { key: 'plotStep', label: 'Plot mesh step', detail: 'Mesh size for map (surface) plotting in pixels; 0 lets Calcpad choose automatically. Can be overridden per-document with a PlotStep = … line.', type: 'number', def: 0, min: 0 },
     { key: 'precision', label: 'Numerical precision', detail: 'Relative precision for numerical methods such as integration and root finding (1e-15 to 1e-2). Can be overridden per-document with a Precision = … line.', type: 'number', def: 1e-14, min: 1e-15, max: 1e-2 },
     { key: 'tol', label: 'Solver tolerance', detail: 'Target tolerance for the iterative PCG solver and eigensolver (1e-15 to 1e-2). Can be overridden per-document with a Tol = … line.', type: 'number', def: 1e-6, min: 1e-15, max: 1e-2 },
+    { key: 'calculatePost', label: 'Calculate #post in input form', detail: 'Calculate #post blocks while the input form is shown, hidden, so their variables stay available to later lines. Turn off to skip them entirely and keep the form responsive when the report is all at the end.', type: 'boolean', def: true },
+    {
+        key: 'macroCalls', label: 'Macro calls', detail: 'When name$ is parsed as a macro call: auto = once a macro is defined, on = always (undefined macros are errors), off = never ($ is left as text).', type: 'enum', def: 'auto',
+        options: [{ value: 'auto', label: 'Auto' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }],
+    },
 ];
 
 /** Looks up the definition for a `#settings` key. */
@@ -183,9 +198,10 @@ export const SETTINGS_PATH: Partial<Record<string, string>> = {
     substitute: 'math.substitute', formatEquations: 'math.formatEquations',
     zeroSmallMatrixElements: 'math.zeroSmallMatrixElements', showHiddenOutput: 'math.showHiddenOutput',
     maxOutputCount: 'math.maxOutputCount', precision: 'math.precision', tol: 'math.tol',
-    isUs: 'isUs', vectorGraphics: 'plot.vectorGraphics', colorScale: 'plot.colorScale',
+    isUs: 'isUs', macroCalls: 'macroCalls', vectorGraphics: 'plot.vectorGraphics', colorScale: 'plot.colorScale',
     smoothScale: 'plot.smoothScale', shadows: 'plot.shadows', adaptivePlot: 'plot.isAdaptive',
     plotWidth: 'plot.width', plotHeight: 'plot.height', plotStep: 'plot.step',
+    calculatePost: 'calculatePost',
 };
 
 // The handful of CalcpadSettings fields Core doesn't expose as a #settings key
@@ -256,6 +272,9 @@ export function getDefaultSettingsBlob(): CalcpadSettingsBlob {
     return structuredClone(defaultSettingsJson) as CalcpadSettingsBlob;
 }
 
+/** Maps merged over their defaults key by key, so new defaults reach old files; `""` disables an entry. */
+const MERGED_EXTRAS = ['keybindings', 'quickTypes'];
+
 /**
  * Convert the on-disk / imported blob to the internal (settings, extras)
  * pair. Missing keys fall back to defaults so newly added default keys are
@@ -268,6 +287,12 @@ export function deserializeSettingsBlob(
     const b = (blob ?? {}) as Partial<CalcpadSettingsBlob>;
     const core = deepMerge(defaults.core, b.core ?? {}) as CalcpadSettings;
     const rawExtras = { ...defaults.extras, ...(b.extras ?? {}) };
+    for (const key of MERGED_EXTRAS) {
+        const user = b.extras?.[key];
+        if (user && typeof user === 'object' && !Array.isArray(user)) {
+            rawExtras[key] = { ...(defaults.extras[key] as object), ...user };
+        }
+    }
     return { settings: core, extras: typedExtrasToInternal(rawExtras) };
 }
 
@@ -408,6 +433,8 @@ export function buildApiSettings(settings: CalcpadSettings): unknown {
             colorScale: colorScaleToEnum(settings.plot.colorScale),
             lightDirection: lightDirectionToEnum(settings.plot.lightDirection)
         },
-        isUs: settings.isUs
+        isUs: settings.isUs,
+        calculatePost: settings.calculatePost,
+        macroCalls: macroCallsToEnum(settings.macroCalls)
     };
 }

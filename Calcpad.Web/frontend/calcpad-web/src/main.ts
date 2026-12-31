@@ -1,24 +1,32 @@
 import * as monaco from 'monaco-editor';
 import { createApp, nextTick, watch, type Ref } from 'vue';
+import type { Composer } from 'vue-i18n';
 import App from './App.vue';
 import { createCalcpadI18n, readLocaleSetting, menuLabelsFor } from 'calcpad-frontend/i18n';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import CalcpadAppVue from 'calcpad-frontend/vue/components/CalcpadApp.vue';
 import { initMessaging } from 'calcpad-frontend/vue/services/messaging';
 import { discardMetadataDraft } from 'calcpad-frontend/vue/metadata-drafts';
 import { MessageBridge } from './services/message-bridge';
 import type { TauriServerManager } from './services/server-manager';
-import { WorkspaceStateStore, isResultMode, type ResultMode, type WorkspaceLayout } from './services/workspace-state';
+import { WorkspaceStateStore, type ResultMode, type WorkspaceLayout } from './services/workspace-state';
 import { buildApiSettings, DEFAULT_COMPLETION_DELAY_MS } from 'calcpad-frontend/types/settings';
 import { ConnectionMonitor, setLogLevel, coerceLogLevel, stripCpdSnippetWrapper } from 'calcpad-frontend';
+import { hotkeyFromEvent, hotkeyMapFromSetting, keybindingCommand, SETTING_KEYBINDING_PREFIX, snippetDraftAt, snippetDraftFromText } from 'calcpad-frontend';
+import type { CustomSnippet } from 'calcpad-frontend';
 import {
     findMetadataCommentBlock,
     serializeMetadataComment,
     buildSourceDefinitionResolver,
     UiOverrideStore,
     UiPauseStore,
+    UiEditHistory,
     writeUiOverrides,
     extractUiControls,
+    readUiOverrides,
+    UiOverrideHintTracker,
     isCompiledPath,
     documentHasUiDirectives,
     DEFAULT_PREVIEW_SIZE_MB,
@@ -26,6 +34,10 @@ import {
     MIN_CONSOLE_MESSAGES_PER_DOCUMENT,
     MAX_INLINE_IMAGE_TOTAL_BYTES,
     toRangeEdits,
+    planMetadataFooter,
+    planUiValueToSource,
+    uiOverrideKeysFor,
+    uiControlsWithEditedValues,
     planFileInfoStamp,
     onlyReviewChanged,
     previewSizeLimitChars,
@@ -39,7 +51,10 @@ import { registerCalcpadLanguage, registerCalcpadTheme, remeasureEditorFontsWhen
 import { uiText } from './editor/ui-text';
 import { setAppTheme, coerceAppTheme, getResolvedAppTheme, onAppThemeChanged } from './editor/app-theme';
 import { registerSemanticTokensProvider } from './editor/semantic-tokens';
-import { setupDiagnostics } from './editor/diagnostics';
+import { setupDiagnostics, setRunErrorMarkers, setIncludedMarkers, type FileLinker } from './editor/diagnostics';
+import { IncludedLintStore } from 'calcpad-frontend/services/included-lint';
+import { CalcpadLintService } from 'calcpad-frontend/services/linter';
+import type { LintDiagnostic } from 'calcpad-frontend/types/api';
 import { registerCompletionProvider } from './editor/completions';
 import { registerIncludeCompletionProvider } from './editor/include-completions';
 import { registerHoverProvider } from './editor/hover';
@@ -60,14 +75,18 @@ import { setActiveDocumentKeyResolver, getActiveDocumentKey, type EditorBridge }
 import { EditorGroup } from './editor/editor-group';
 import { navigationDirection, type NavigationLocation } from './editor/navigation-history';
 import { createBrowserNavigationHistory, createDesktopNavigationHistory, type NavigationHistoryClient } from './services/navigation-history';
-import { UNTITLED_TITLE, type TabManager } from './tabs/tab-manager';
-import { setupTabDragging } from './tabs/tab-drag';
+import { UNTITLED_TITLE, documentMatches, reloadDocument, type TabManager } from './tabs/tab-manager';
+import { joinDocument, noteDocumentSaved, startDocSync } from './services/doc-sync';
+import type { FileConflictChoice } from './services/file-change-tracker';
+import { setupTabDragging, type SplitSide } from './tabs/tab-drag';
 import { toDisplayLogLevel } from 'calcpad-frontend';
-import type { UiControl, CalcpadLogLevel, DisplayLogLevel, DraftForm } from 'calcpad-frontend';
+import type { UiControl, CalcpadLogLevel, DisplayLogLevel, DraftForm, LineEdit, SourceEdit } from 'calcpad-frontend';
 import './editor/vscode-variables.css';
 import 'calcpad-frontend/vue/styles/base.css';
 import './styles/app.css';
 import { MetadataFooterView } from './editor/metadata-footer-view';
+import { noteTabMoved, registerAgentEditor } from './services/agent-chat';
+import { registerUiOverrideHints } from './editor/ui-override-hints';
 
 // Monaco worker setup — must run before editor creation
 import './editor/workers';
@@ -236,9 +255,7 @@ async function bootstrap(): Promise<void> {
     const pendingServerRawLogs: { line: string; stream: 'stdout' | 'stderr' }[] = [];
 
     if (isTauri) {
-        windowLabel = (await import('@tauri-apps/api/window')).getCurrentWindow().label;
-        const { invoke } = await import('@tauri-apps/api/core');
-        const { listen } = await import('@tauri-apps/api/event');
+        windowLabel = getCurrentWindow().label;
         const updatePrimaryWindow = (label: string) => {
             isPrimaryWindow = windowLabel === label;
             serverManager?.setAutoRestartEnabled(isPrimaryWindow);
@@ -299,7 +316,7 @@ async function bootstrap(): Promise<void> {
 
     // The base message bridge's handleGoToLine looks up the editor via
     // window.monaco (matches the vscode-webview convention). Expose it here so
-    // sidebar tabs (TOC, Errors) can post `goToLine` and reach Monaco.
+    // sidebar tabs (TOC) can post `goToLine` and reach Monaco.
     (window as any).monaco = monaco;
 
     // Mount the main app layout
@@ -359,6 +376,10 @@ async function bootstrap(): Promise<void> {
     let activeGroup!: EditorGroup;
     let editor!: monaco.editor.IStandaloneCodeEditor;
     let tabs!: TabManager;
+    activeBridge.onRunErrors = errors => {
+        const model = activeGroup.editor.getModel();
+        if (model) setRunErrorMarkers(model, errors);
+    };
     const historyCallbacks = { confirm: confirmLeaveUiDoc, restore: restoreNavigation };
     let navigationHistory: NavigationHistoryClient | undefined = isTauri
         ? undefined : createBrowserNavigationHistory(historyCallbacks);
@@ -417,8 +438,11 @@ async function bootstrap(): Promise<void> {
         ? (content: string) => (activeBridge as any).buildFileContext(content)
         : undefined;
 
+    function tabDocKey(tabId: string): string {
+        return `tab:${tabId}`;
+    }
     function docKeyFor(group: EditorGroup): string {
-        return `tab:${group.tabs.activeId ?? 'none'}`;
+        return tabDocKey(group.tabs.activeId ?? 'none');
     }
     function activeDocumentKey(): string {
         return docKeyFor(activeGroup);
@@ -479,10 +503,58 @@ async function bootstrap(): Promise<void> {
         appInstance.setProblems(group.id, items);
     }
 
+    const linterMinSeverity = () => {
+        const sev = editorBridge.getExtraSetting('linterMinSeverity');
+        return (sev === 'error' || sev === 'warning') ? sev : 'information';
+    };
+
+    // Go-to-Definition must stay side-effect free — Monaco calls provideDefinition on
+    // Ctrl+hover just to draw the underline, so the provider gets a pure URI and the real
+    // open happens in the editor opener. The resolved absolute path is stashed under the
+    // exact URI string we mint, since fsPath would re-case the Windows drive letter and
+    // break the tab lookup's strict path compare.
+    const includeUriToPath = new Map<string, string>();
+    function includeUri(absPath: string): monaco.Uri {
+        const uri = monaco.Uri.parse(`calcpad-include:${encodeURIComponent(absPath)}`);
+        includeUriToPath.set(uri.toString(), absPath);
+        return uri;
+    }
+    // A link opener gets no selection, so the position rides in the fragment
+    const linkFile: FileLinker = (path, line, column) =>
+        tauriBridge && path ? includeUri(path).with({ fragment: `L${line},${column}` }) : null;
+
+    // Lint errors each open file found in the files it includes, keyed by its model URI
+    const includedLint = new IncludedLintStore();
+
+    function publishIncludedLint(): void {
+        const open = new Map<string, { model: monaco.editor.ITextModel; filePath: string | null }>();
+        for (const g of groups.values())
+            for (const t of g.tabs.all) {
+                const model = g.tabs.modelForTab(t.id);
+                if (model) open.set(model.uri.toString(), { model, filePath: t.filePath });
+            }
+        includedLint.prune(base => open.has(base));
+        for (const [uri, { model, filePath }] of open) {
+            const diagnostics = filePath ? includedLint.get(filePath, base => base !== uri) : [];
+            setIncludedMarkers(model, CalcpadLintService.filterBySeverity(diagnostics, linterMinSeverity()), linkFile);
+        }
+    }
+
+    function onLinted(model: monaco.editor.ITextModel, diagnostics: LintDiagnostic[]): void {
+        const filePath = [...groups.values()]
+            .flatMap(g => g.tabs.all.filter(t => g.tabs.modelForTab(t.id) === model))[0]?.filePath;
+        includedLint.set(model.uri.toString(), filePath ?? '', filePath ? diagnostics : []);
+        publishIncludedLint();
+    }
+
+    // Auto-run makes lint and definitions use the run's trace, so they wait for it.
+    const useTrace = () => editorBridge.getExtraSetting('autoRun') !== 'false';
+    const runFollows = () => useTrace() && appInstance.isPreviewVisible();
+
     async function refreshDefinitionsFor(group: EditorGroup): Promise<void> {
         const content = group.editor.getValue();
         const ctx = getFileContext ? await getFileContext(content) : {};
-        editorBridge.definitions.refreshDefinitions(content, docKeyFor(group), ctx.sourceFilePath, `defs:${group.id}`);
+        editorBridge.definitions.refreshDefinitions(content, docKeyFor(group), ctx.sourceFilePath, `defs:${group.id}`, useTrace());
     }
 
     // Also hands the result to App.vue, which themes the loading overlay with it.
@@ -504,6 +576,8 @@ async function bootstrap(): Promise<void> {
     const uiOverrides = new UiOverrideStore();
     // Documents whose in-memory values have not been written back yet.
     const uiOverridesDirty = new Set<string>();
+    // Undo/redo of those values, per tab.
+    const uiHistory = new UiEditHistory();
     // The #pause step each input form is on.
     const uiPause = new UiPauseStore();
     // Documents with an unapplied Properties or Info form, and which, as reported by the panel.
@@ -511,6 +585,23 @@ async function bootstrap(): Promise<void> {
     // Controls each document's last input-form render produced, which is what tells the
     // Properties tab whether a saved value still applies to anything.
     const uiControls = new Map<string, UiControl[]>();
+
+    const uiOverrideHintsEnabled = () => editorBridge.getExtraSetting('uiOverrideHints') === 'true';
+    let uiOverrideHints: ReturnType<typeof registerUiOverrideHints> | null = null;
+    // Controls for the editor's override hints, which outlive edits where the cache above does not.
+    const uiHintControls = new UiOverrideHintTracker({
+        resolve: async (docKey) => {
+            if (!uiOverrideHintsEnabled() || docKey !== activeUiDocKey()) return null;
+            if (!readUiOverrides(activeGroup.editor.getValue())) return null;
+            return activeBridge.resolveUiControls();
+        },
+        changed: () => uiOverrideHints?.refresh(),
+    });
+
+    function recordUiControls(docKey: string, controls: UiControl[]): void {
+        uiControls.set(docKey, controls);
+        uiHintControls.setControls(docKey, controls);
+    }
 
     /** Caps what a preview render will inline, and says so rather than dropping images silently. */
     function previewImageBudget(group: EditorGroup): InlineImageBudget {
@@ -581,9 +672,15 @@ async function bootstrap(): Promise<void> {
     // whole thing is that a tab switch, or a #UI line added while editing, never drags the
     // user back into a form they deliberately left.
     const autoUiSeenPaths = new Set<string>();
-    // Set while the auto-switch drives setResultMode, so the mode it picks is not persisted
-    // as the session's own — one #UI document would otherwise pin every later launch to it.
-    let autoUiSwitchInFlight = false;
+
+    // Result mode per tab id; a tab not in here shows 'preview'.
+    const tabResultModes = new Map<string, ResultMode>();
+
+    /** Shows the active tab's own result mode; true when that changed the mode. */
+    function restoreTabResultMode(group: EditorGroup): boolean {
+        const id = group.tabs.activeId;
+        return appInstance.restoreResultMode((id && tabResultModes.get(id)) || 'preview');
+    }
 
     /**
      * Whether opening this tab should go straight to the input form: a document declaring
@@ -616,10 +713,8 @@ async function bootstrap(): Promise<void> {
     }
 
     function autoEnterUiMode(): void {
-        autoUiSwitchInFlight = true;
         if (!appInstance.isPreviewVisible()) appInstance.togglePreview();
         void appInstance.setResultMode('ui');
-        autoUiSwitchInFlight = false;
     }
 
     /**
@@ -664,7 +759,7 @@ async function bootstrap(): Promise<void> {
         return uiOverrides.toRecord(activeUiDocKey());
     });
     activeBridge.setUiControlsProvider(() => uiControls.get(activeUiDocKey()) ?? null);
-    activeBridge.setUiControlsSink((controls) => uiControls.set(activeUiDocKey(), controls));
+    activeBridge.setUiControlsSink((controls) => recordUiControls(activeUiDocKey(), controls));
     activeBridge.setMetadataDirtySink((docKey, dirty, form) => {
         const forms = metadataDirty.get(docKey) ?? new Set<DraftForm>();
         if (dirty) forms.add(form);
@@ -724,6 +819,65 @@ async function bootstrap(): Promise<void> {
     function invalidateUiControls(group: EditorGroup): void {
         if (!uiControls.delete(uiDocKeyFor(group))) return;
         if (group === activeGroup) activeBridge.refreshUiControls();
+    }
+
+    const autoSyncUiValues = () => editorBridge.getExtraSetting('autoSyncUiValues') === 'true';
+
+    function sourceSyncable(group: EditorGroup): monaco.editor.ITextModel | null {
+        const activeId = group.tabs.activeId;
+        const path = activeId ? group.tabs.getFilePath(activeId) : null;
+        return autoSyncUiValues() && !(path && isCompiledPath(path)) ? group.editor.getModel() : null;
+    }
+
+    function applyModelLineEdits(model: monaco.editor.ITextModel, edits: LineEdit[], undoStop: boolean): void {
+        if (!edits.length) return;
+        const ranges = toRangeEdits(edits, model.getLineCount(), i => model.getLineMaxColumn(i + 1) - 1, model.getEOL());
+        if (undoStop) model.pushStackElement();
+        model.pushEditOperations([], ranges.map(r => ({
+            range: new monaco.Range(r.startLine + 1, r.startCharacter + 1, r.endLine + 1, r.endCharacter + 1),
+            text: r.text,
+        })), () => null);
+        if (undoStop) model.pushStackElement();
+    }
+
+    /** With auto-sync on, writes a form value into its `#UI` line. False when it stays an override. */
+    function syncUiValueToSource(group: EditorGroup, key: string, value: string): boolean {
+        const model = sourceSyncable(group);
+        const docKey = uiDocKeyFor(group);
+        const controls = uiHintControls.controlsFor(docKey) ?? uiControls.get(docKey);
+        const control = controls?.find(c => c.key === key);
+        if (!model || !controls || !control) return false;
+        const text = model.getValue();
+        const plan = planUiValueToSource(text.split(/\r?\n/), control, value, readUiOverrides(text) ?? {}, controls);
+        const entered = uiOverrideKeysFor(uiOverrides.toRecord(docKey) ?? {}, control, controls);
+        if (!plan || !entered) return false;
+        applyModelLineEdits(model, plan.edits, true);
+        uiOverrides.forget(docKey, [...plan.removed, ...entered], model.getValue());
+        return true;
+    }
+
+    /** With auto-sync on, typing into a `#UI` line's value drops the overrides that shadowed it. */
+    function clearEditedUiOverrides(group: EditorGroup, before: UiControl[], edits: SourceEdit[]): void {
+        const model = sourceSyncable(group);
+        if (!model) return;
+        const edited = uiControlsWithEditedValues(before, edits,
+            l => l >= 1 && l <= model.getLineCount() ? model.getLineContent(l) : undefined);
+        if (!edited.length) return;
+        // Edits can't be made from inside the change event.
+        setTimeout(() => {
+            if (model.isDisposed()) return;
+            const docKey = uiDocKeyFor(group);
+            const saved = readUiOverrides(model.getValue()) ?? {};
+            const entered = uiOverrides.toRecord(docKey) ?? {};
+            const savedKeys = new Set(edited.flatMap(c => uiOverrideKeysFor(saved, c, before) ?? []));
+            const enteredKeys = edited.flatMap(c => uiOverrideKeysFor(entered, c, before) ?? []);
+            if (!savedKeys.size && !enteredKeys.length) return;
+            const keep = Object.fromEntries(Object.entries(saved).filter(([k]) => !savedKeys.has(k)));
+            if (savedKeys.size)
+                applyModelLineEdits(model, planMetadataFooter(model.getValue().split(/\r?\n/), { uiOverrides: keep }), false);
+            uiOverrides.forget(docKey, [...savedKeys, ...enteredKeys], model.getValue());
+            if (group === activeGroup) activeBridge.refreshDocumentMetadata();
+        }, 0);
     }
 
     const PREVIEW_LOADING_DELAY_MS = 400;
@@ -786,10 +940,23 @@ async function bootstrap(): Promise<void> {
     }
 
     async function refreshPreviewFor(group: EditorGroup): Promise<void> {
+        const content = group.editor.getValue();
+        try {
+            await renderPreviewFor(group);
+        } finally {
+            if (useTrace() && group.editor.getValue() === content) {
+                void refreshDefinitionsFor(group);
+                void group.diagnostics?.refresh();
+            }
+        }
+    }
+
+    async function renderPreviewFor(group: EditorGroup): Promise<void> {
         if (!appInstance.isPreviewVisible()) return;
         if (appInstance.getResultMode() === 'ui' && group !== activeGroup) return;
 
         const content = group.editor.getValue();
+        const model = group.editor.getModel();
         const settings = activeBridge.getSettings();
         const apiSettings = buildApiSettings(settings);
         const mode = appInstance.getResultMode() as ResultMode;
@@ -869,13 +1036,12 @@ async function bootstrap(): Promise<void> {
             }
             const committed = appInstance.setPreviewHtml(group.id, finalHtml, scrollToLine, uiDocKeyFor(group), frameHtml);
             if (mode === 'ui') {
-                uiControls.set(uiDocKeyFor(group), extractUiControls(result.html));
+                recordUiControls(uiDocKeyFor(group), extractUiControls(result.html, content));
                 uiPause.update(uiDocKeyFor(group), result.pause);
                 appInstance.setUiPauseState(uiPause.state(uiDocKeyFor(group)) ?? null);
             }
-            window.dispatchEvent(new MessageEvent('message', {
-                data: { type: 'updateConvertErrors', errors: result.errors },
-            }));
+            // A PDF view renders without line anchors, so Core records no errors.
+            if (model && !pdfView) setRunErrorMarkers(model, result.errors);
             await committed;
         }
         await hideLoading();
@@ -965,8 +1131,9 @@ async function bootstrap(): Promise<void> {
         activeBridge.refreshHeadings();
         activeBridge.refreshDocumentMetadata();
         refreshUiDirtyIndicator();
+        const modeChanged = restoreTabResultMode(group);
         syncInputMode();
-        if (appInstance.isPreviewVisible()) void refreshPreviewFor(group);
+        if (!modeChanged && appInstance.isPreviewVisible()) void refreshPreviewFor(group);
         refreshWindowTitle();
         recordNavigation(group);
     }
@@ -993,7 +1160,11 @@ async function bootstrap(): Promise<void> {
                 || (event.source === 'modelChange' && event.reason === monaco.editor.CursorChangeReason.NotSet)) return;
             recordNavigation(group, event.source === 'code.navigation' || event.source === 'code.jump');
         }));
-        group.tabs.onTabRemoved(tabId => navigationHistory?.remove(group.id, tabId));
+        group.tabs.onTabRemoved(tabId => {
+            navigationHistory?.remove(group.id, tabId);
+            uiHistory.clear(tabDocKey(tabId));
+            tabResultModes.delete(tabId);
+        });
 
         // Focus tracking — the focused group becomes active.
         group.disposables.push(
@@ -1015,28 +1186,52 @@ async function bootstrap(): Promise<void> {
         registerFormattingCommands(ed, editorBridge);
 
         // Per-group diagnostics.
-        group.diagnostics = setupDiagnostics(ed, activeBridge.api, () => {
-            const sev = editorBridge.getExtraSetting('linterMinSeverity');
-            return (sev === 'error' || sev === 'warning') ? sev : 'information';
-        }, getFileContext, `lint:${group.id}`);
+        group.diagnostics = setupDiagnostics(ed, activeBridge.api, linterMinSeverity,
+            getFileContext, `lint:${group.id}`, useTrace, runFollows, onLinted, linkFile,
+            () => activeBridge.getSettings().math.isComplex);
+
+        const draftForSymbolAt = async (model: monaco.editor.ITextModel, pos: monaco.Position) => {
+            const defs = editorBridge.definitions.getCachedDefinitions(getActiveDocumentKey());
+            if (!defs) return null;
+            const content = model.getValue();
+            const ctx = getFileContext ? await getFileContext(content) : {};
+            const symbol = await editorBridge.api.symbolAtPosition(content, pos.lineNumber - 1, pos.column - 1, ctx.sourceFilePath)
+                .catch(() => null);
+            return snippetDraftAt(defs, symbol, model.getWordAtPosition(pos)?.word);
+        };
+        ed.addAction({
+            id: 'calcpad.saveAsCustomSnippet',
+            label: (i18n.global as unknown as Composer).t('Save as Custom Snippet'),
+            contextMenuGroupId: 'navigation',
+            contextMenuOrder: 1.7,
+            run: async (edEditor) => {
+                const model = edEditor.getModel();
+                const pos = edEditor.getPosition();
+                if (!model || !pos) return;
+                const selection = edEditor.getSelection();
+                const draft = selection && !selection.isEmpty()
+                    ? snippetDraftFromText(model.getValueInRange(selection))
+                    : await draftForSymbolAt(model, pos);
+                if (!draft) return;
+                appInstance.showSidebar();
+                await sidebarInstance.openSnippetDraft(draft);
+            },
+        });
 
         // Focus-the-preview-to-line context action (targets this group).
         ed.addAction({
             id: 'calcpad.focusPreviewToLine',
             label: uiText('Focus Preview to Line', '预览定位到光标行'),
-            keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Backquote],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.5,
             run: () => syncPreviewToCursorFor(group, true),
         });
 
-        // Manual "run" — re-renders all previews, for when Auto-Run Preview is off. The
-        // Ctrl+Alt+X shortcut is bound both here and at the window level (Tauri) so it fires
-        // from anywhere in the app.
+        // Manual "run" — re-renders all previews, for when Auto-Run Preview is off. Its
+        // shortcut comes from the `keybindings` setting, dispatched at the window level.
         ed.addAction({
             id: 'calcpad.runPreview',
             label: uiText('Run Preview', '运行预览'),
-            keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyX],
             contextMenuGroupId: 'navigation',
             contextMenuOrder: 1.4,
             run: () => { void runRefresh(); },
@@ -1108,11 +1303,20 @@ async function bootstrap(): Promise<void> {
         let tocTimer: ReturnType<typeof setTimeout> | null = null;
         group.disposables.push(
             new MetadataFooterView(ed, () => editorBridge.getExtraSetting('showFileMetadata') === 'true'),
-            ed.onDidChangeModelContent(() => {
+            ed.onDidChangeModelContent((e) => {
+                const sourceEdits = e.changes.map(c => ({
+                    startLine: c.range.startLineNumber,
+                    startColumn: c.range.startColumn,
+                    endLine: c.range.endLineNumber,
+                    endColumn: c.range.endColumn,
+                    text: c.text,
+                }));
+                const before = uiHintControls.applyEdits(uiDocKeyFor(group), sourceEdits);
+                if (before && !e.isFlush) clearEditedUiOverrides(group, before, sourceEdits);
                 if (definitionsTimer) clearTimeout(definitionsTimer);
                 definitionsTimer = setTimeout(() => {
                     invalidateUiControls(group);
-                    void refreshDefinitionsFor(group);
+                    if (!runFollows()) void refreshDefinitionsFor(group);
                 }, 800);
                 if (appInstance.isPreviewVisible() && editorBridge.getExtraSetting('autoRun') !== 'false') {
                     if (previewTimer) clearTimeout(previewTimer);
@@ -1148,30 +1352,36 @@ async function bootstrap(): Promise<void> {
             }),
         );
 
+        // An emptied split group is merged away by handleEmptyGroup.
+        group.tabs.allowEmpty = () => groups.size > 1;
+
         // Tab list -> App.vue tab strip for this group.
         group.tabs.onTabsChanged((snapshots) => {
             appInstance.setTabs(group.id, snapshots);
             if (group === activeGroup) refreshWindowTitle();
             syncOpenFiles();
+            publishIncludedLint();
         });
 
         // On tab switch within this group, re-emit markers + re-lint + repaint.
         group.tabs.onActiveModelChanged(() => {
             recordNavigation(group);
+            const modeChanged = group === activeGroup && restoreTabResultMode(group);
             applyCompiledWorksheetMode(group);
             const enteringUi = shouldAutoEnterUiMode(group);
             refreshProblemsFor(group);
             // Re-lint: content-change events don't fire on tab switch, so the
             // debounced lint in setupDiagnostics never re-runs for the new model.
-            void group.diagnostics?.refresh();
+            const deferToRun = runFollows();
+            if (!deferToRun) void group.diagnostics?.refresh();
             // The mode switch below renders the form itself, so rendering here first would
             // just be a preview nobody sees.
-            if (!enteringUi && appInstance.isPreviewVisible()) void refreshPreviewFor(group);
+            if (!enteringUi && !modeChanged && appInstance.isPreviewVisible()) void refreshPreviewFor(group);
             if (group === activeGroup) {
                 activeBridge.refreshHeadings();
                 activeBridge.refreshDocumentMetadata();
             }
-            void refreshDefinitionsFor(group);
+            if (!deferToRun) void refreshDefinitionsFor(group);
             if (enteringUi) autoEnterUiMode();
         });
 
@@ -1184,16 +1394,26 @@ async function bootstrap(): Promise<void> {
      * is given the new group's first tab shares that group's active tab's model instead of
      * starting blank, which is how a split defaults to a live-synced view of the current file.
      */
-    async function createAndWireGroup(id: string, seedContent = '', linkFrom?: EditorGroup): Promise<EditorGroup> {
-        appInstance.addGroup(id);
+    async function createAndWireGroup(id: string, seedContent = '', linkFrom?: EditorGroup,
+        atTop = false, link?: monaco.editor.ITextModel): Promise<EditorGroup> {
+        appInstance.addGroup(id, atTop);
         await nextTick();
         const container = appInstance.getEditorContainer(id) as HTMLElement | null;
         if (!container) throw new Error(`Editor container for group ${id} not found`);
         const group = new EditorGroup(id, container, { wordWrap: initialWordWrap, fontFamily: initialEditorFontFamily, completionDelayMs });
-        groups.set(id, group);
+        // Map order mirrors the on-screen order, top first.
+        if (atTop) {
+            const others = [...groups];
+            groups.clear();
+            groups.set(id, group);
+            for (const [key, other] of others) groups.set(key, other);
+        } else {
+            groups.set(id, group);
+        }
         wireGroupCommon(group);
         for (const hook of groupWireHooks) hook(group);
-        const linkModel = linkFrom?.tabs.activeId ? linkFrom.tabs.modelForTab(linkFrom.tabs.activeId) : null;
+        const linkModel = link
+            ?? (linkFrom?.tabs.activeId ? linkFrom.tabs.modelForTab(linkFrom.tabs.activeId) : null);
         if (linkModel) group.tabs.openLinked(linkModel);
         else group.tabs.newUntitled(seedContent);
         return group;
@@ -1221,21 +1441,24 @@ async function bootstrap(): Promise<void> {
     // group may be the second one, so a fixed 'g1' would collide on the next split.
     let groupSeq = 0;
 
-    async function splitEditor(): Promise<void> {
+    /** `link` undefined mirrors the active tab, null seeds a blank tab, a model mirrors that model. */
+    async function splitEditor(side: SplitSide = 'bottom', link?: monaco.editor.ITextModel | null): Promise<EditorGroup | null> {
         if (groups.size >= 2) {
             activeGroup.editor.focus();
-            return;
+            return null;
         }
         // The input form owns the window and shows one document; a second group
         // would have nowhere to render and would share this one's entered values.
         if (appInstance.getResultMode() === 'ui' && appInstance.isPreviewVisible()) {
             appInstance.appendOutput('info', 'Exit input mode to split the editor.');
-            return;
+            return null;
         }
         const source = activeGroup;
-        const group = await createAndWireGroup(`g${++groupSeq}`, '', source);
+        const group = await createAndWireGroup(`g${++groupSeq}`, '', link === undefined ? source : undefined,
+            side === 'top', link ?? undefined);
         setActiveGroup(group);
         group.editor.focus();
+        return group;
     }
 
     async function closeGroup(groupId: string): Promise<void> {
@@ -1315,19 +1538,10 @@ async function bootstrap(): Promise<void> {
         }
         : undefined;
 
-    // Go-to-Definition must stay side-effect free — Monaco calls provideDefinition on
-    // Ctrl+hover just to draw the underline, so the provider gets a pure URI and the real
-    // open happens in the editor opener. The resolved absolute path is stashed under the
-    // exact URI string we mint, since fsPath would re-case the Windows drive letter and
-    // break the tab lookup's strict path compare.
-    const includeUriToPath = new Map<string, string>();
     const resolveIncludeUri: IncludeUriResolver | undefined = tauriBridge
         ? async (rawFileName: string): Promise<monaco.Uri | null> => {
             try {
-                const absPath = await tauriBridge.resolveIncludePath(rawFileName);
-                const uri = monaco.Uri.parse(`calcpad-include:${encodeURIComponent(absPath)}`);
-                includeUriToPath.set(uri.toString(), absPath);
-                return uri;
+                return includeUri(await tauriBridge.resolveIncludePath(rawFileName));
             } catch {
                 return null;
             }
@@ -1413,9 +1627,10 @@ async function bootstrap(): Promise<void> {
 
         monaco.editor.registerLinkOpener({
             open(resource) {
-                const absPath = includeUriToPath.get(resource.toString());
+                const absPath = includeUriToPath.get(resource.with({ fragment: '' }).toString());
                 if (absPath === undefined) return false; // not one of ours — let Monaco's default opener handle it
-                return openIncludeAt(absPath).then(() => true);
+                const at = /^L(\d+),(\d+)$/.exec(resource.fragment);
+                return openIncludeAt(absPath, at ? { lineNumber: +at[1], column: +at[2] } : undefined).then(() => true);
             },
         });
     }
@@ -1433,15 +1648,57 @@ async function bootstrap(): Promise<void> {
             getServerPathRoots: () => editorBridge.definitions.getCachedPathRoots(getActiveDocumentKey()),
         });
     }
-    registerHoverProvider(editorBridge);
+    // Hover markdown drops links with schemes it doesn't know, so these are file: URIs the include opener claims
+    registerHoverProvider(editorBridge, async (model, position, sourceFile) => {
+        if (!tauriBridge) return null;
+        const error = includedLint.errorAt(model.uri.toString(), position.lineNumber - 1, position.column - 1, sourceFile);
+        const absPath = error?.filePath ?? await tauriBridge.resolveIncludePath(sourceFile).catch(() => null);
+        if (!absPath) return null;
+        const uri = monaco.Uri.file(absPath);
+        includeUriToPath.set(uri.toString(), absPath);
+        return error ? uri.with({ fragment: `L${error.line + 1},${Math.max(error.column, 0) + 1}` }) : uri;
+    });
     registerDefinitionProvider(editorBridge, getFileContext, resolveIncludeUri);
     registerIncludeLinkProvider(resolveIncludeUri);
     registerReferenceProvider(editorBridge, getFileContext, openIncludeFile);
     registerRenameProvider(editorBridge, getFileContext);
     registerFormatDocumentProvider(editorBridge);
 
+    const groupForModel = (model: monaco.editor.ITextModel | string): EditorGroup | undefined => {
+        const uri = typeof model === 'string' ? model : model.uri.toString();
+        return [...groups.values()].find(g => g.editor.getModel()?.uri.toString() === uri);
+    };
+    uiOverrideHints = registerUiOverrideHints({
+        enabled: uiOverrideHintsEnabled,
+        t: (key, named = {}, plural) => {
+            const { t } = i18n.global as unknown as Composer;
+            return plural === undefined ? t(key, named) : t(key, named, plural);
+        },
+        controlsFor: (model) => {
+            const group = groupForModel(model);
+            return group ? uiHintControls.controlsFor(uiDocKeyFor(group)) : undefined;
+        },
+        requestControls: (model) => {
+            const group = groupForModel(model);
+            if (group === activeGroup) void uiHintControls.ensure(uiDocKeyFor(group));
+        },
+        reveal: (uri, line, keys) => {
+            const group = groupForModel(uri);
+            group?.editor.setPosition({ lineNumber: line, column: 1 });
+            appInstance.showSidebar();
+            window.dispatchEvent(new MessageEvent('message', { data: { type: 'revealUiOverrides', keys } }));
+        },
+    });
+
     window.addEventListener('message', (e: MessageEvent) => {
-        if (e.data?.type === 'autoRunChanged') appInstance.setAutoRunEnabled(e.data.enabled);
+        if (e.data?.type === 'showUiOverrideHintsChanged') uiOverrideHints?.refresh();
+        if (e.data?.type === 'autoRunChanged') {
+            appInstance.setAutoRunEnabled(e.data.enabled);
+            for (const g of groups.values()) {
+                void g.diagnostics?.refresh();
+                void refreshDefinitionsFor(g);
+            }
+        }
         if (e.data?.type === 'settingsResponse') appInstance.setAutoRunEnabled(e.data.enableAutoRun);
         if (e.data?.type === 'linterMinSeverityChanged') {
             for (const g of groups.values()) void g.diagnostics?.refresh();
@@ -1597,6 +1854,13 @@ async function bootstrap(): Promise<void> {
             || data.type === 'previewUiOverridesChanged' || data.type === 'previewPdfChanged') {
             if (!fromHost) return;
             refreshAllPreviews();
+            if (data.type === 'settingsChanged') {
+                for (const g of groups.values()) {
+                    // Lint follows each run when tracing; otherwise it would keep the old complex mode
+                    if (!useTrace()) void g.diagnostics?.refresh();
+                    void refreshDefinitionsFor(g);
+                }
+            }
             return;
         }
 
@@ -1606,7 +1870,25 @@ async function bootstrap(): Promise<void> {
             if (!fromPreview) return;
             const group = (data.groupId && groups.get(data.groupId)) || activeGroup;
             const docKey = uiDocKeyFor(group);
-            if (!uiOverrides.set(docKey, String(data.varName), String(data.newValue))) return;
+            if (syncUiValueToSource(group, String(data.varName), String(data.newValue))) {
+                void refreshPreviewFor(group);
+                return;
+            }
+            if (!uiHistory.set(docKeyFor(group), uiOverrides, docKey, String(data.varName), String(data.newValue))) return;
+            uiOverridesDirty.add(docKey);
+            refreshUiDirtyIndicator();
+            void refreshPreviewFor(group);
+            return;
+        }
+
+        if (data.type === 'uiUndo' || data.type === 'uiRedo') {
+            if (!fromPreview) return;
+            const group = (data.groupId && groups.get(data.groupId)) || activeGroup;
+            const docKey = uiDocKeyFor(group);
+            const applied = data.type === 'uiUndo'
+                ? uiHistory.undo(docKeyFor(group), uiOverrides, docKey)
+                : uiHistory.redo(docKeyFor(group), uiOverrides, docKey);
+            if (!applied) return;
             uiOverridesDirty.add(docKey);
             refreshUiDirtyIndicator();
             void refreshPreviewFor(group);
@@ -1813,14 +2095,36 @@ async function bootstrap(): Promise<void> {
     };
     const sidebarApp = createApp(CalcpadAppVue, { versionConfig, appVersion });
     sidebarApp.use(i18n);
-    const sidebarInstance = sidebarApp.mount('#vue-sidebar') as InstanceType<typeof CalcpadAppVue>;
+    const sidebarInstance = sidebarApp.mount('#vue-sidebar') as unknown as {
+        switchTab(tabId: string): void;
+        focusInsertSearch(): Promise<void>;
+        openSnippetDraft(snippet: Omit<CustomSnippet, 'id'>): Promise<void>;
+    };
 
+    // Rebindable shortcuts from the `keybindings` setting, from any focus.
     window.addEventListener('keydown', (event) => {
-        if (event.key.toLowerCase() === 'i' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        if (event.isComposing) return;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest?.('[data-hotkey-recorder]')) return;
+        const hotkey = hotkeyFromEvent(event);
+        if (!hotkey) return;
+        const id = hotkeyMapFromSetting(activeBridge.getExtraSetting('keybindings')).get(hotkey);
+        if (!id) return;
+        if (id.startsWith(SETTING_KEYBINDING_PREFIX)) {
             event.preventDefault();
-            event.stopPropagation();
+            event.stopImmediatePropagation();
+            if (!event.repeat) void activeBridge.runSettingHotkey(id.slice(SETTING_KEYBINDING_PREFIX.length));
+            return;
+        }
+        const command = keybindingCommand(id);
+        if (!command || (command.editorOnly && !target?.closest?.('.monaco-editor'))) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (id === 'insertSearch') {
             appInstance.showSidebar();
             void sidebarInstance.focusInsertSearch();
+        } else if (command.monacoAction) {
+            void activeGroup.editor.getAction(command.monacoAction)?.run();
         }
     }, true);
 
@@ -1830,15 +2134,7 @@ async function bootstrap(): Promise<void> {
         sidebarInstance.switchTab?.('settings');
     }
 
-    // ---- Result mode and pane layout: restore, then keep persisted ----
-    // Installs from before the workspace store kept the mode in the settings extras, under
-    // `previewMode` with `wrapped` for what is now `preview`; carry that over once.
-    const legacyMode = workspace.isFresh
-        ? editorBridge.getExtraSetting('resultMode') ?? editorBridge.getExtraSetting('previewMode')
-        : undefined;
-    const restoredMode = legacyMode === 'wrapped' ? 'preview' : legacyMode;
-    appInstance.setResultMode(isResultMode(restoredMode) ? restoredMode : workspace.get().resultMode);
-
+    // ---- Pane layout: restore, then keep persisted ----
     appInstance.setLayout(workspace.get().layout);
     // Coming up visible is not a toggle, so onPreviewToggled never fires for it and
     // nothing else would put the first render on screen.
@@ -1848,12 +2144,13 @@ async function bootstrap(): Promise<void> {
         if (isPrimaryWindow) workspace.update({ layout });
     };
 
-    // The restores above predate onResultModeChanged, and the sidebar has only just
-    // mounted, so seed it with the mode and pane state the session came up in.
+    // The restore above predates onPreviewToggled, and the sidebar has only just
+    // mounted, so seed it with the pane state the session came up in.
     syncInputMode();
 
     // The sidebar's own hide button, relayed by the bridge's 'hideSidebar'.
     window.addEventListener('calcpad-toggle-sidebar', () => { appInstance.toggleSidebar(); });
+    window.addEventListener('calcpad-show-sidebar', () => { appInstance.showSidebar(); });
 
     // Manual refresh: re-lint, refresh definitions/headings, redraw previews, and re-extract
     // Export-tab plots. From the Server > Refresh menu, the Run action, and on reconnect.
@@ -1870,8 +2167,10 @@ async function bootstrap(): Promise<void> {
         appInstance.appendOutput('info', reason);
         try {
             for (const g of groups.values()) {
-                await g.diagnostics?.refresh();
-                await refreshDefinitionsFor(g);
+                if (!runFollows()) {
+                    await g.diagnostics?.refresh();
+                    await refreshDefinitionsFor(g);
+                }
                 if (appInstance.isPreviewVisible()) await refreshPreviewFor(g);
             }
             activeBridge.refreshHeadings();
@@ -1887,9 +2186,8 @@ async function bootstrap(): Promise<void> {
     }
 
     appInstance.onResultModeChanged = (mode: ResultMode) => {
-        // Not persisted when a #UI document chose it rather than the user: the session would
-        // otherwise come back up in a form, whatever document is opened next.
-        if (!autoUiSwitchInFlight) workspace.update({ resultMode: mode });
+        const activeId = activeGroup.tabs.activeId;
+        if (activeId) tabResultModes.set(activeId, mode);
         refreshUiDirtyIndicator();
         syncInputMode();
         refreshAllPreviews();
@@ -1933,6 +2231,11 @@ async function bootstrap(): Promise<void> {
 
     appInstance.onSaveUiOverridesRequest = () => { void saveUiOverrides(); };
 
+    appInstance.uiHistoryStateProvider = (groupId: string) => {
+        const group = groups.get(groupId);
+        return group ? uiHistory.state(docKeyFor(group)) : null;
+    };
+
     appInstance.onUiPauseStepRequest = (direction: 'next' | 'previous') => {
         if (uiPause.step(activeUiDocKey(), direction)) void refreshPreviewFor(activeGroup);
     };
@@ -1956,6 +2259,7 @@ async function bootstrap(): Promise<void> {
         }
         uiOverrides.clear(docKey);
         uiOverridesDirty.delete(docKey);
+        uiHistory.clear(activeDocumentKey());
         refreshUiDirtyIndicator();
         uiPause.clear(docKey);
         appInstance.setUiPauseState(null);
@@ -2023,15 +2327,23 @@ async function bootstrap(): Promise<void> {
                 && !await confirmDiscardMetadataDraft(metadataDocKeyFor(group, tabId), group.tabs.getTitle(tabId)!)) return null;
             return group.tabs.exportTab(tabId);
         },
-        async move(sourceGroupId, tabId, groupId, beforeId) {
+        async move(sourceGroupId, tabId, groupId, beforeId, split) {
             const source = groups.get(sourceGroupId)!;
-            const target = groups.get(groupId)!;
-            if (source === target) {
+            if (!split && source === groups.get(groupId)) {
                 source.tabs.reorder(tabId, beforeId);
+                return;
+            }
+            // A group's only tab splits into a mirrored view rather than leaving the group empty.
+            if (split && source.tabs.count === 1) {
+                await splitEditor(split, source.tabs.modelForTab(tabId)!);
                 return;
             }
             if (!await confirmLeaveUiDoc()) return;
             if (!await confirmDiscardMetadataDraft(metadataDocKeyFor(source, tabId), source.tabs.getTitle(tabId)!)) return;
+            const created = split ? await splitEditor(split, null) : null;
+            if (split && !created) return;
+            const target = created ?? groups.get(groupId)!;
+            const seed = created?.tabs.activeId;
             const snapshot = source.tabs.exportTab(tabId);
             const model = source.tabs.modelForTab(tabId)!;
             const existing = target.tabs.all.find(tab => target.tabs.modelForTab(tab.id) === model);
@@ -2039,15 +2351,17 @@ async function bootstrap(): Promise<void> {
             const id = existing?.id ?? target.tabs.importTab(snapshot, model);
             target.tabs.activate(id);
             target.tabs.reorder(id, beforeId);
+            if (seed && seed !== id) target.tabs.close(seed);
             await persistTransferredTab(id);
+            noteTabMoved(tabId, id, snapshot.filePath);
             source.tabs.close(tabId);
+            await handleEmptyGroup(source);
             setActiveGroup(target);
             target.editor.focus();
         },
-        async receive(snapshot, groupId, beforeId) {
-            const target = groups.get(groupId);
+        async receive(snapshot, groupId, beforeId, split, from) {
+            let target = groups.get(groupId);
             if (!target || !await confirmLeaveUiDoc()) return false;
-            const existing = snapshot.filePath ? target.tabs.findByPath(snapshot.filePath) : null;
             const documentGroup = snapshot.filePath
                 ? [...groups.values()].find(group => group.tabs.findByPath(snapshot.filePath!))
                 : undefined;
@@ -2058,6 +2372,12 @@ async function bootstrap(): Promise<void> {
                 appInstance.showOutput();
                 return false;
             }
+            if (split) {
+                const created = await splitEditor(split, null);
+                if (!created) return false;
+                target = created;
+            }
+            const existing = snapshot.filePath ? target.tabs.findByPath(snapshot.filePath) : null;
             const scratch = target.tabs.activeTab;
             const replaceScratch = scratch?.filePath === null && !scratch.dirty
                 && target.tabs.getContent(scratch.id) === ''
@@ -2068,8 +2388,9 @@ async function bootstrap(): Promise<void> {
             target.tabs.activate(id);
             target.tabs.reorder(id, beforeId);
             await persistTransferredTab(id);
+            noteTabMoved(from.tabId, id, snapshot.filePath, from.windowId);
             if (replaceScratch && scratch.id !== id) target.tabs.close(scratch.id);
-            if (isTauri) (await import('@tauri-apps/api/window')).getCurrentWindow().setFocus();
+            if (isTauri) void getCurrentWindow().setFocus();
             return true;
         },
         remove(groupId, tabId, snapshot) {
@@ -2084,32 +2405,35 @@ async function bootstrap(): Promise<void> {
                 return;
             }
             group!.tabs.close(tabId);
+            void handleEmptyGroup(group!);
+        },
+        async openWindow() {
+            try {
+                return await invoke<string>('new_window', { atCursor: true });
+            } catch (err) {
+                appInstance.appendOutput('error', `Could not open a new window: ${err}`);
+                appInstance.showOutput();
+                return null;
+            }
         },
     });
 
     // Tauri-specific: native menu clicks + file operations
     if (isTauri && tauriBridge) {
-        const [
-            { listen: tauriListen },
-            { getCurrentWindow },
-            tauriClipboard,
-            { invoke: tauriInvoke },
-            { exists: fileExists },
-        ] = await Promise.all([
-            import('@tauri-apps/api/event'),
-            import('@tauri-apps/api/window'),
+        const [tauriClipboard, { exists: fileExists }] = await Promise.all([
             import('@tauri-apps/plugin-clipboard-manager'),
-            import('@tauri-apps/api/core'),
             import('@tauri-apps/plugin-fs'),
         ]);
-        invokeTauri = tauriInvoke;
+        invokeTauri = invoke;
         // An unscoped listener answers every `emit_to` whatever its target, so anything
         // addressed to one window has to name this window to stay out of the others.
         const listenHere = <T>(event: string, handler: (e: { payload: T }) => void) =>
-            tauriListen<T>(event, handler, { target: windowLabel });
+            listen<T>(event, handler, { target: windowLabel });
         navigationHistory = await createDesktopNavigationHistory(historyCallbacks);
         await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-            if (focused) recordNavigation(activeGroup);
+            if (!focused) return;
+            recordNavigation(activeGroup);
+            tauriBridge!.fileTracker.pollSoon();
         });
         recordNavigation(activeGroup);
         // The seeded group was wired before this branch ran, so kick the first native title.
@@ -2156,7 +2480,7 @@ async function bootstrap(): Promise<void> {
             const title = g.tabs.getTitle(tabId) ?? UNTITLED_TITLE;
             const filename = filePath ? title : `${title}.cpd`;
             try {
-                await tauriInvoke('draft_write', {
+                await invoke('draft_write', {
                     id: draftIdFor(tabId),
                     filename,
                     filePath,
@@ -2180,7 +2504,7 @@ async function bootstrap(): Promise<void> {
                 draftTimers.delete(tabId);
             }
             try {
-                await tauriInvoke('draft_delete', { id });
+                await invoke('draft_delete', { id });
             } catch { /* swallow — draft may not exist yet */ }
         }
 
@@ -2199,7 +2523,7 @@ async function bootstrap(): Promise<void> {
 
         async function restoreDraft(info: DraftInfo): Promise<void> {
             try {
-                const drafted = await tauriInvoke<DraftContent | null>('draft_read', { id: info.id });
+                const drafted = await invoke<DraftContent | null>('draft_read', { id: info.id });
                 if (!drafted) return;
                 const displayTitle = drafted.filePath
                     ? drafted.filename
@@ -2239,7 +2563,7 @@ async function bootstrap(): Promise<void> {
                 appInstance.appendOutput('info', `Recovered ${drafts.length} draft(s).`);
             } else if (choice === 'no') {
                 for (const d of drafts) {
-                    try { await tauriInvoke('draft_delete', { id: d.id }); }
+                    try { await invoke('draft_delete', { id: d.id }); }
                     catch { /* ignored */ }
                 }
                 appInstance.appendOutput('info', `Discarded ${drafts.length} draft(s).`);
@@ -2274,6 +2598,7 @@ async function bootstrap(): Promise<void> {
             try {
                 const content = await tauriBridge!.readFile(path);
                 tabs.openFile(path, content);
+                joinDocument(path);
                 // Opening into the seeded empty tab replaces it in place, which is not an
                 // active-model change, so the listener that normally settles the mode for a
                 // newly opened file never runs — and that is the first file of every session.
@@ -2285,6 +2610,33 @@ async function bootstrap(): Promise<void> {
             }
         }
 
+        registerAgentEditor({
+            groups: () => [...groups.values()],
+            activeGroup: () => activeGroup,
+            openFile: loadFile,
+            createDocument: (path) => { activeGroup.tabs.openFile(path, ''); },
+            closeDocument: (path) => {
+                for (const group of groups.values()) {
+                    const tab = group.tabs.findByPath(path);
+                    if (tab) group.tabs.close(tab.id);
+                }
+            },
+            saveDocument: async (group, tabId) => {
+                if (!group.tabs.getFilePath(tabId)) return false;
+                if (activeGroup !== group) setActiveGroup(group);
+                if (group.tabs.activeId !== tabId) group.tabs.activate(tabId);
+                return saveActive();
+            },
+            pathExists: (path) => invoke<boolean>('agent_path_exists', { path }),
+            lint: (content, sourceFilePath) => activeBridge.api.lint(content, sourceFilePath,
+                { isComplex: activeBridge.getSettings().math.isComplex }),
+            run: async (content, sourceFilePath) => {
+                const result = await activeBridge.api.convert(content, buildApiSettings(activeBridge.getSettings()),
+                    'html', true, sourceFilePath, undefined, undefined, true, { write: false });
+                return result instanceof ArrayBuffer ? null : result;
+            },
+        });
+
         // Files-tab clicks arrive via a custom event dispatched by the bridge.
         window.addEventListener('calcpad-open-file', (e: Event) => {
             const detail = (e as CustomEvent<{ path: string }>).detail;
@@ -2294,12 +2646,16 @@ async function bootstrap(): Promise<void> {
         // ---- Session: reopen last launch's files ----
         function captureSession(): void {
             const openFiles: string[] = [];
+            const resultModes: Record<string, ResultMode> = {};
             for (const g of groups.values()) {
                 for (const t of g.tabs.all) {
-                    if (t.filePath && !openFiles.includes(t.filePath)) openFiles.push(t.filePath);
+                    if (!t.filePath || openFiles.includes(t.filePath)) continue;
+                    openFiles.push(t.filePath);
+                    const mode = tabResultModes.get(t.id);
+                    if (mode && mode !== 'preview') resultModes[t.filePath] = mode;
                 }
             }
-            workspace.update({ openFiles, activeFile: activeGroup.tabs.activeTab?.filePath ?? '' });
+            workspace.update({ openFiles, resultModes, activeFile: activeGroup.tabs.activeTab?.filePath ?? '' });
         }
 
         /**
@@ -2314,7 +2670,9 @@ async function bootstrap(): Promise<void> {
                 // Files deleted or moved since last launch drop out of the session silently.
                 try {
                     if (!await fileExists(path)) continue;
-                    tabs.openFile(path, await tauriBridge!.readFile(path));
+                    const id = tabs.openFile(path, await tauriBridge!.readFile(path));
+                    const mode = workspace.get().resultModes[path];
+                    if (mode) tabResultModes.set(id, mode);
                 } catch (err) {
                     appInstance.appendOutput('debug', `Session restore skipped ${path}: ${err}`);
                 }
@@ -2324,6 +2682,7 @@ async function bootstrap(): Promise<void> {
             if (restored) tabs.activate(restored.id);
             // The first file replaces the seeded untitled tab in place, which is not an
             // active-model change, so nothing else settles the mode for it.
+            restoreTabResultMode(activeGroup);
             applyCompiledWorksheetMode(activeGroup);
             if (shouldAutoEnterUiMode(activeGroup)) autoEnterUiMode();
         }
@@ -2337,12 +2696,83 @@ async function bootstrap(): Promise<void> {
         // steal files the launch handed to the first.
         if (isTauri && windowLabel === 'main') {
             try {
-                const pending = await tauriInvoke<string[]>('take_pending_launch_files');
+                const pending = await invoke<string[]>('take_pending_launch_files');
                 for (const path of pending) await loadFile(path);
             } catch {
                 /* older desktop builds may not expose the command; ignore */
             }
         }
+
+        // ---- External file changes (e.g. an agent editing an open file) ----
+        function tabsHolding(path: string): { group: EditorGroup; id: string }[] {
+            return [...groups.values()].flatMap(group =>
+                group.tabs.all.filter(t => t.filePath === path).map(t => ({ group, id: t.id })));
+        }
+
+        async function onExternalChange(path: string, disk: string): Promise<boolean> {
+            const holders = tabsHolding(path);
+            if (holders.length === 0) return true;
+            const { group, id } = holders[0];
+            const model = group.tabs.modelForTab(id)!;
+            const title = group.tabs.getTitle(id) ?? path;
+            const settle = () => {
+                for (const h of holders) {
+                    if (!h.group.tabs.isDirty(h.id)) void deleteDraft(h.id);
+                }
+            };
+
+            if (!group.tabs.isDirty(id) || documentMatches(model, disk)) {
+                reloadDocument(model, disk);
+                settle();
+                appInstance.appendOutput('info', `Reloaded ${title}: it was changed on disk.`);
+                return true;
+            }
+
+            const choice: FileConflictChoice | null = await appInstance.showFileConflict({
+                title,
+                filePath: path,
+                mine: model.getValue(),
+                theirs: disk,
+            });
+            if (choice === 'mine') return true;
+            if (choice === 'theirs') {
+                reloadDocument(model, disk);
+                settle();
+                return true;
+            }
+            if (choice === 'both') {
+                const mine = model.getValue();
+                try {
+                    const minePath = await tauriBridge!.saveSiblingCopy(path, 'mine', mine);
+                    const theirsPath = await tauriBridge!.saveSiblingCopy(path, 'theirs', disk);
+                    reloadDocument(model, disk);
+                    settle();
+                    activeGroup.tabs.openFile(minePath, mine);
+                    appInstance.appendOutput('info', `Kept both versions of ${title}: ${minePath} and ${theirsPath}.`);
+                    return true;
+                } catch (err) {
+                    appInstance.appendOutput('error',
+                        `Could not save copies of ${title}: ${err instanceof Error ? err.message : String(err)}`);
+                    appInstance.showOutput();
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        tauriBridge.fileTracker.start(
+            () => [...groups.values()].flatMap(g => g.tabs.all.flatMap(t => t.filePath ? [t.filePath] : [])),
+            onExternalChange,
+        );
+
+        await startDocSync(windowLabel, {
+            savedElsewhere: (path, content) => {
+                void tauriBridge!.fileTracker.noteWritten(path, content);
+                for (const h of tabsHolding(path)) {
+                    if (!h.group.tabs.isDirty(h.id)) void deleteDraft(h.id);
+                }
+            },
+        });
 
         /**
          * Writes the file-info comment into the active model just before it is saved to
@@ -2375,12 +2805,18 @@ async function bootstrap(): Promise<void> {
             const active = tabs.activeTab;
             if (!active) return false;
             if (active.filePath) {
+                if (!await tauriBridge!.fileTracker.verifyBeforeSave(active.filePath)) return false;
+                // Keep Both already saved each version to its own file and opened one.
+                if (tabs.activeId !== active.id) return true;
                 // Saving an unchanged file is not an update.
                 const content = tabs.isDirty(active.id)
                     ? stampedContentFor(active.filePath, await tauriBridge!.readFile(active.filePath).catch(() => undefined))
                     : tabs.activeModel?.getValue() ?? '';
                 await tauriBridge!.saveFile(active.filePath, content);
                 tabs.markActiveSaved();
+                if (tabs.activeModel) noteDocumentSaved(tabs.activeModel);
+                // Another group's file may include this one
+                for (const g of groups.values()) if (g !== activeGroup) void g.diagnostics?.refresh();
                 await deleteDraft(active.id);
                 return true;
             }
@@ -2455,7 +2891,7 @@ async function bootstrap(): Promise<void> {
         };
 
         async function openNewWindow(): Promise<void> {
-            try { await tauriInvoke('new_window'); }
+            try { await invoke('new_window'); }
             catch (err) { appInstance.appendOutput('error', `Could not open a new window: ${err}`); }
         }
 
@@ -2991,12 +3427,6 @@ async function bootstrap(): Promise<void> {
         // preview iframe parent, etc.). Editor-focused variants are bound per
         // group in wireGroupTauri.
         window.addEventListener('keydown', (e) => {
-            // Ctrl+Alt+X — run/refresh (bound here so it fires from any focus).
-            if ((e.key === 'x' || e.key === 'X') && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey) {
-                e.preventDefault();
-                void runRefresh();
-                return;
-            }
             // F5 — run/refresh instead of reloading the webview.
             if (e.key === 'F5' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
                 e.preventDefault();
@@ -3097,7 +3527,10 @@ async function bootstrap(): Promise<void> {
                 }
             }
             for (const { group, id } of dirty) {
-                if (!await tryCloseTab(group, id)) return false;
+                if (!await tryCloseTab(group, id)) {
+                    for (const g of [...groups.values()]) await handleEmptyGroup(g);
+                    return false;
+                }
             }
             return true;
         }

@@ -10,8 +10,9 @@ import {
     extractZipToDir,
     fetchJsonFromAllowedHost,
 } from './downloadVerification';
+import { managed as managedDeps, skiaSharp } from './downloadedServerDeps.json';
 
-const SKIASHARP_VERSION = '3.119.1';
+const SKIASHARP_VERSION = skiaSharp.version;
 
 /**
  * NuGet v3 registration leaf. Resolves to the flat-container download URL plus
@@ -26,102 +27,38 @@ interface ResolvedNupkg {
     hash: string;
 }
 
+/**
+ * Where the SkiaSharp native goes in bin/. `rid` must match the folder the portable
+ * deps.json lists it under (macOS ships one universal dylib under plain `osx`).
+ */
 interface PlatformNativeInfo {
     nugetPackage: string;
     rid: string;
-    nativeFileName: string;
+    file: string;
 }
 
 /**
- * NuGet dependencies stripped from the bundled bin/ and downloaded on first activation, same
- * shape and lifecycle as SkiaSharp's native libs: fetch the .nupkg, extract the DLLs we need
- * into bin/, never re-download if they are already present. Versions must stay in lock-step
- * with Calcpad.Server.deps.json, and sync-bundled-server.mjs strips these same DLLs before
- * packaging — keep both lists in sync when bumping a package.
+ * NuGet dependencies stripped from the bundled bin/ and downloaded on first start.
+ * downloadedServerDeps.json is shared with sync-bundled-server.mjs (which strips them)
+ * and verify-bundle.mjs (which checks it against Calcpad.Server.deps.json at packaging).
  */
 interface ExternalManagedDep {
-    /** NuGet package id, used to build the v2 download URL. */
     nugetPackage: string;
     /** Exact version pinned in Calcpad.Server.deps.json. */
     version: string;
-    /**
-     * DLL filenames (without folder) that must end up in bin/. Resolved by
-     * scanning lib/<tfm>/ inside the .nupkg in TFM-preference order.
-     */
+    /** DLL filenames found under lib/<tfm>/ in the .nupkg, copied into bin/. */
     dlls: string[];
 }
 
-// Mapping derived from Calcpad.Server.deps.json — that's the authoritative
-// source for which package each DLL ships in (DocumentFormat.OpenXml splits
-// across two packages, etc.). Re-derive after any backend csproj change:
-//
-//   node -e "const d=require('./Calcpad.Server.deps.json').targets;
-//            for (const t of Object.values(d)) for (const [id,info] of Object.entries(t))
-//                if (info.runtime) console.log(id, Object.keys(info.runtime));"
-const EXTERNAL_MANAGED_DEPS: ExternalManagedDep[] = [
-    { nugetPackage: 'DocumentFormat.OpenXml', version: '3.3.0', dlls: ['DocumentFormat.OpenXml.dll'] },
-    { nugetPackage: 'DocumentFormat.OpenXml.Framework', version: '3.3.0', dlls: ['DocumentFormat.OpenXml.Framework.dll'] },
-    { nugetPackage: 'PuppeteerSharp', version: '21.1.1', dlls: ['PuppeteerSharp.dll'] },
-    { nugetPackage: 'WebDriverBiDi', version: '0.0.43', dlls: ['WebDriverBiDi.dll'] },
-    {
-        // PDFsharp meta-package ships all 9 PdfSharp.* DLLs under one nupkg —
-        // single download fans out into every PdfSharp file we strip.
-        nugetPackage: 'PDFsharp',
-        version: '6.2.0',
-        dlls: [
-            'PdfSharp.dll',
-            'PdfSharp.BarCodes.dll',
-            'PdfSharp.Charting.dll',
-            'PdfSharp.Cryptography.dll',
-            'PdfSharp.Quality.dll',
-            'PdfSharp.Shared.dll',
-            'PdfSharp.Snippets.dll',
-            'PdfSharp.System.dll',
-            'PdfSharp.WPFonts.dll',
-        ],
-    },
-];
+const EXTERNAL_MANAGED_DEPS: ExternalManagedDep[] = managedDeps;
 
 /** TFM fallback chain. Highest-version-first; first folder containing a DLL wins. */
 const TFM_PREFERENCE = ['net10.0', 'net9.0', 'net8.0', 'net7.0', 'net6.0', 'netstandard2.1', 'netstandard2.0'];
 
 function getPlatformNativeInfo(): PlatformNativeInfo | null {
-    const platform = process.platform;
-    const arch = process.arch;
-
-    if (platform === 'linux' && arch === 'x64') {
-        return {
-            nugetPackage: 'SkiaSharp.NativeAssets.Linux',
-            rid: 'linux-x64',
-            nativeFileName: 'libSkiaSharp.so'
-        };
-    } else if (platform === 'win32' && arch === 'x64') {
-        return {
-            nugetPackage: 'SkiaSharp.NativeAssets.Win32',
-            rid: 'win-x64',
-            nativeFileName: 'libSkiaSharp.dll'
-        };
-    } else if (platform === 'win32' && arch === 'arm64') {
-        return {
-            nugetPackage: 'SkiaSharp.NativeAssets.Win32',
-            rid: 'win-arm64',
-            nativeFileName: 'libSkiaSharp.dll'
-        };
-    } else if (platform === 'darwin' && arch === 'x64') {
-        return {
-            nugetPackage: 'SkiaSharp.NativeAssets.macOS',
-            rid: 'osx-x64',
-            nativeFileName: 'libSkiaSharp.dylib'
-        };
-    } else if (platform === 'darwin' && arch === 'arm64') {
-        return {
-            nugetPackage: 'SkiaSharp.NativeAssets.macOS',
-            rid: 'osx-arm64',
-            nativeFileName: 'libSkiaSharp.dylib'
-        };
-    }
-
-    return null;
+    return skiaSharp.natives.find(
+        n => n.platform === process.platform && n.arch === process.arch
+    ) ?? null;
 }
 
 /**
@@ -153,8 +90,18 @@ export class CalcpadServerManager extends BaseServerManager implements vscode.Di
     }
 
     public override async start(): Promise<void> {
-        await this.ensureExternalManagedDeps();
-        await this.ensureNativeLibs();
+        try {
+            await this.ensureExternalManagedDeps();
+            await this.ensureNativeLibs();
+        } catch (err) {
+            const detail = err instanceof Error ? err.message : String(err);
+            this.outputChannel.appendLine(`[ServerManager] Library download failed: ${detail}`, 'error');
+            this.onStatusChanged?.('stopped', detail);
+            throw new Error(
+                `Could not download the server's libraries. ${detail}\n` +
+                'Check your network, proxy or firewall, then click the CalcpadCE refresh button to retry.'
+            );
+        }
         return super.start();
     }
 
@@ -327,7 +274,7 @@ export class CalcpadServerManager extends BaseServerManager implements vscode.Di
 
         const binDir = path.join(this.extensionPath, 'bin');
         const nativeDir = path.join(binDir, 'runtimes', info.rid, 'native');
-        const nativeLibPath = path.join(nativeDir, info.nativeFileName);
+        const nativeLibPath = path.join(nativeDir, info.file);
 
         if (fs.existsSync(nativeLibPath)) {
             this.outputChannel.appendLine(`[ServerManager] Native lib already present: ${nativeLibPath}`);
@@ -357,58 +304,47 @@ export class CalcpadServerManager extends BaseServerManager implements vscode.Di
         const buffer = await this.downloadVerifiedNupkg(info.nugetPackage, SKIASHARP_VERSION);
 
         const tmpDir = path.join(binDir, '.tmp-nupkg');
-        fs.mkdirSync(tmpDir, { recursive: true });
-        const nupkgPath = path.join(tmpDir, 'package.nupkg');
-        fs.writeFileSync(nupkgPath, buffer);
-
-        progress.report({ message: 'Extracting native library...' });
-
-        const extractDir = path.join(tmpDir, 'extracted');
-        fs.rmSync(extractDir, { recursive: true, force: true });
-        fs.mkdirSync(extractDir, { recursive: true });
-
-        extractZipToDir(nupkgPath, extractDir);
-
-        const ridSearchOrder = [info.rid];
-        if (info.rid.startsWith('osx-')) {
-            ridSearchOrder.push('osx');
-        }
-
-        let sourceFile: string | null = null;
-        for (const rid of ridSearchOrder) {
-            const candidate = path.join(extractDir, 'runtimes', rid, 'native', info.nativeFileName);
-            if (fs.existsSync(candidate)) {
-                sourceFile = candidate;
-                break;
-            }
-        }
-
-        if (!sourceFile) {
-            const runtimesDir = path.join(extractDir, 'runtimes');
-            if (fs.existsSync(runtimesDir)) {
-                const contents = fs.readdirSync(runtimesDir);
-                this.outputChannel.appendLine(`[ServerManager] Available RIDs in package: ${contents.join(', ')}`);
-            }
-            throw new Error(`Native lib ${info.nativeFileName} not found in package for RID ${info.rid}`);
-        }
-
-        const targetDir = path.join(binDir, 'runtimes', info.rid, 'native');
-        fs.mkdirSync(targetDir, { recursive: true });
-
-        const targetPath = path.join(targetDir, info.nativeFileName);
-        fs.copyFileSync(sourceFile, targetPath);
-
-        if (process.platform !== 'win32') {
-            fs.chmodSync(targetPath, 0o755);
-        }
-
-        this.outputChannel.appendLine(`[ServerManager] Native lib installed: ${targetPath}`);
-        progress.report({ message: 'Done!' });
-
         try {
-            fs.rmSync(tmpDir, { recursive: true, force: true });
-        } catch {
-            this.outputChannel.appendLine('[ServerManager] Warning: Could not clean up temp directory');
+            fs.mkdirSync(tmpDir, { recursive: true });
+            const nupkgPath = path.join(tmpDir, 'package.nupkg');
+            fs.writeFileSync(nupkgPath, buffer);
+
+            progress.report({ message: 'Extracting native library...' });
+
+            const extractDir = path.join(tmpDir, 'extracted');
+            fs.rmSync(extractDir, { recursive: true, force: true });
+            fs.mkdirSync(extractDir, { recursive: true });
+
+            extractZipToDir(nupkgPath, extractDir);
+
+            const sourceFile = path.join(extractDir, 'runtimes', info.rid, 'native', info.file);
+            if (!fs.existsSync(sourceFile)) {
+                const runtimesDir = path.join(extractDir, 'runtimes');
+                if (fs.existsSync(runtimesDir)) {
+                    const contents = fs.readdirSync(runtimesDir);
+                    this.outputChannel.appendLine(`[ServerManager] Available RIDs in package: ${contents.join(', ')}`);
+                }
+                throw new Error(`Native lib ${info.file} not found in package for RID ${info.rid}`);
+            }
+
+            const targetDir = path.join(binDir, 'runtimes', info.rid, 'native');
+            fs.mkdirSync(targetDir, { recursive: true });
+
+            const targetPath = path.join(targetDir, info.file);
+            fs.copyFileSync(sourceFile, targetPath);
+
+            if (process.platform !== 'win32') {
+                fs.chmodSync(targetPath, 0o755);
+            }
+
+            this.outputChannel.appendLine(`[ServerManager] Native lib installed: ${targetPath}`);
+            progress.report({ message: 'Done!' });
+        } finally {
+            try {
+                fs.rmSync(tmpDir, { recursive: true, force: true });
+            } catch {
+                this.outputChannel.appendLine('[ServerManager] Warning: Could not clean up temp directory');
+            }
         }
     }
 }

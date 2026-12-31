@@ -104,9 +104,9 @@
             <svg v-else viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
           </button>
           <button
+            v-if="!uiModeFullscreen"
             class="icon"
             :class="{ active: isSplit }"
-            :disabled="uiModeFullscreen"
             @click="onToggleSplit"
             :title="isSplit ? 'Merge editor groups' : 'Split editor down (Ctrl+\\)'"
             :aria-label="isSplit ? t('Merge editor groups') : t('Split editor down')"
@@ -165,7 +165,7 @@
               @wheel="onTabListWheel"
             />
             <!-- Anchors the reveal button to the code area, not the tab strip. -->
-            <div v-show="!uiModeFullscreen" class="editor-area">
+            <div v-show="!uiModeFullscreen" class="editor-area" :data-editor-group="group.id">
               <div class="editor-container" :ref="el => setEditorRef(group.id, el)"></div>
               <button
                 v-if="!sidebarVisible && gi === 0"
@@ -447,6 +447,40 @@
       </div><!-- /.document-panes -->
     </div><!-- /.work-area -->
 
+    <template v-if="isDesktop">
+      <div
+        v-show="agentChat.panelOpen"
+        class="resize-handle agent-resize-handle"
+        :class="{ dragging: draggingAgentDivider }"
+        @mousedown="onAgentHandleMouseDown"
+        title="Drag to resize"
+        role="separator"
+        aria-orientation="vertical"
+      ></div>
+      <AgentChatPanel v-show="agentChat.panelOpen" :style="{ width: agentPanelWidth + 'px' }" @close="setPanelOpen(false)" />
+      <AgentDiffModal
+        v-if="agentChat.pendingEdit"
+        :key="agentChat.pendingEdit.requestId"
+        :title="agentChat.pendingEdit.title"
+        :summary="agentChat.pendingEdit.summary"
+        :original="agentChat.pendingEdit.original"
+        :modified="agentChat.pendingEdit.modified"
+        @resolve="resolveEdit"
+      />
+      <AgentDiffModal
+        v-else-if="agentChat.reviewChange"
+        :key="agentChat.reviewChange.key"
+        review
+        :title="agentChat.reviewChange.title"
+        summary=""
+        :original="agentChat.reviewChange.baseline"
+        :modified="agentChat.reviewChange.current"
+        @revert="revertChange(agentChat.reviewChange.key)"
+        @keep="keepChange(agentChat.reviewChange.key)"
+        @close="closeChangeDiff"
+      />
+    </template>
+
     <!-- Replaces the broken native WebView menu (see injectLineLinks). Viewport
          coordinates, and outside the editor pane, which UI mode hides. -->
     <div
@@ -456,6 +490,18 @@
       @mousedown.stop
       @click.stop
     >
+      <template v-if="previewContextMenu.uiHistory">
+        <button
+          class="context-menu"
+          :disabled="!previewContextMenu.uiHistory.undo"
+          @click="onPreviewUiHistory('uiUndo')"
+        >{{ t('Undo (Ctrl+Z)') }}</button>
+        <button
+          class="context-menu"
+          :disabled="!previewContextMenu.uiHistory.redo"
+          @click="onPreviewUiHistory('uiRedo')"
+        >{{ t('Redo (Ctrl+Y)') }}</button>
+      </template>
       <button
         v-if="previewContextMenu.editable"
         class="context-menu"
@@ -509,6 +555,16 @@
       </div>
     </div>
 
+    <FileConflictDialog
+      v-if="fileConflictState"
+      :key="fileConflictState.filePath"
+      :title="fileConflictState.title"
+      :file-path="fileConflictState.filePath"
+      :mine="fileConflictState.mine"
+      :theirs="fileConflictState.theirs"
+      @resolve="resolveFileConflict"
+    />
+
     <!-- Single-select list modal (VS Code QuickPick analog). -->
     <div v-if="quickPickState" class="modal-backdrop" @click.self="resolveQuickPick(null)">
       <div class="modal-card quick-pick-card" role="dialog" aria-modal="true">
@@ -549,6 +605,19 @@
     <span v-if="serverStatus !== 'connected'" class="status-server" :class="serverStatus" :title="serverStatusTitle">
       ● {{ serverStatusLabel }}
     </span>
+    <button
+      v-if="isDesktop"
+      class="status-agent"
+      :class="{ active: agentChat.panelOpen }"
+      :title="t('Toggle {name} chat', { name: providerName() })"
+      :aria-label="t('Toggle {name} chat', { name: providerName() })"
+      :aria-pressed="agentChat.panelOpen"
+      @click.stop="setPanelOpen(!agentChat.panelOpen)"
+    >
+      <svg class="status-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M6.5 3.25c.45 3.3 2.2 5.4 6 6.25-3.8.85-5.55 2.95-6 6.25-.45-3.3-2.2-5.4-6-6.25 3.8-.85 5.55-2.95 6-6.25M12.25.5c.25 1.75 1.05 2.75 3 3.25-1.95.5-2.75 1.5-3 3.25-.25-1.75-1.05-2.75-3-3.25 1.95-.5 2.75-1.5 3-3.25"/>
+      </svg>
+    </button>
   </div>
 </template>
 
@@ -557,6 +626,11 @@ import { useI18n } from 'vue-i18n'
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import DesktopTitleBar from './components/DesktopTitleBar.vue'
 import DocumentTabStrip from './components/DocumentTabStrip.vue'
+import AgentChatPanel from './components/AgentChatPanel.vue'
+import AgentDiffModal from './components/AgentDiffModal.vue'
+import { agentChat, closeChangeDiff, keepChange, providerName, resolveEdit, revertChange, setPanelOpen } from './services/agent-chat'
+import FileConflictDialog from './components/FileConflictDialog.vue'
+import type { FileConflictChoice } from './services/file-change-tracker'
 import RefreshIcon from 'calcpad-frontend/vue/components/RefreshIcon.vue'
 import SidebarIcon from 'calcpad-frontend/vue/components/SidebarIcon.vue'
 import {
@@ -576,12 +650,14 @@ import {
   MIN_CONSOLE_MESSAGES_PER_DOCUMENT,
   hasPauseSteps,
   type UiPauseState,
+  type UiHistoryState,
   type PreviewScrollState,
   type ServerStatus,
   type DisplayLogLevel,
 } from 'calcpad-frontend'
 import type { ResultMode, WorkspaceLayout } from './services/workspace-state'
 import { navigationDirection } from './editor/navigation-history'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 const { t } = useI18n()
 
@@ -620,6 +696,8 @@ const onExitUiModeRequest = ref<(() => Promise<boolean>) | null>(null)
 // #pause steps of the input form; null when it has none.
 const uiPause = ref<UiPauseState | null>(null)
 const onUiPauseStepRequest = ref<((direction: 'next' | 'previous') => void) | null>(null)
+// Undo/redo of the input form's values, for its context menu and datagrid menu.
+const uiHistoryStateProvider = ref<((groupId: string) => UiHistoryState | null) | null>(null)
 
 /** UI mode hands the whole window to the input form; only the tab strip stays. */
 const uiModeFullscreen = computed(() => previewVisible.value && resultMode.value === 'ui')
@@ -802,7 +880,8 @@ const draggingUiPrintDivider = ref(false)
 // Drives `.app-layout.resizing`, which kills pointer-events on the iframes: a cursor
 // crossing into one mid-drag would otherwise steal the mousemove/mouseup.
 const isAnyDividerDragging = computed(() =>
-  isResizing.value || draggingEditorDivider.value || draggingPreviewDivider.value || draggingUiPrintDivider.value)
+  isResizing.value || draggingEditorDivider.value || draggingPreviewDivider.value || draggingUiPrintDivider.value
+  || draggingAgentDivider.value)
 
 function previewPaneStyle(): Record<string, string> | undefined {
   if (uiModeFullscreen.value) {
@@ -869,9 +948,10 @@ function onRunPreview(): void {
   onRunRequest.value?.()
 }
 
-function addGroup(id: string): void {
+function addGroup(id: string, atTop = false): void {
   if (groups.value.some(g => g.id === id)) return
-  groups.value.push(emptyGroup(id))
+  if (atTop) groups.value.unshift(emptyGroup(id))
+  else groups.value.push(emptyGroup(id))
 }
 function removeGroup(id: string): void {
   const idx = groups.value.findIndex(g => g.id === id)
@@ -1108,11 +1188,20 @@ interface PreviewContextMenuState {
   frameId: string
   selection: string
   editable: boolean
+  /** Set only on the input form itself. */
+  uiHistory: UiHistoryState | null
 }
 const previewContextMenu = ref<PreviewContextMenuState | null>(null)
 
 function closePreviewContextMenu(): void {
   previewContextMenu.value = null
+}
+
+/** Asked of the frame, which flushes pending grid edits before posting it back. */
+function onPreviewUiHistory(op: 'uiUndo' | 'uiRedo'): void {
+  const frameId = previewContextMenu.value?.frameId
+  closePreviewContextMenu()
+  if (frameId) postToPreviewFrame(frameId, { type: 'cpdUiHistory', op })
 }
 
 function onPreviewClipboard(action: PreviewClipboardAction): void {
@@ -1340,6 +1429,9 @@ function onPreviewWindowMessage(e: MessageEvent): void {
       selection: typeof data.selection === 'string' ? data.selection : '',
       // Only the frame can see what it has focused.
       editable: data.editable === true,
+      uiHistory: resultMode.value === 'ui' && frameId === groupId
+        ? uiHistoryStateProvider.value?.(groupId) ?? null
+        : null,
     }
     return
   }
@@ -1570,6 +1662,13 @@ function setLayout(layout: WorkspaceLayout): void {
   activeBottomTab.value = layout.activeBottomTab
 }
 
+/** Widest a side panel can be dragged before the work area reaches its min-width. */
+function maxPanelWidth(panel: HTMLElement, workArea: Element | null): number {
+  if (!(workArea instanceof HTMLElement)) return Infinity
+  const spare = workArea.offsetWidth - parseFloat(getComputedStyle(workArea).minWidth)
+  return panel.offsetWidth + Math.max(0, spare)
+}
+
 // ---- Sidebar drag-to-resize ----
 const SIDEBAR_MIN = 180
 const SIDEBAR_MAX = 600
@@ -1592,14 +1691,17 @@ function onSidebarHandleMouseDown(e: MouseEvent): void {
   }
   e.preventDefault()
   isResizing.value = true
+  const handle = e.currentTarget as HTMLElement
+  const pane = handle.previousElementSibling as HTMLElement
   const startX = e.clientX
-  const startWidth = sidebarWidth.value
+  const startWidth = pane.offsetWidth
+  const max = Math.min(SIDEBAR_MAX, maxPanelWidth(pane, handle.nextElementSibling))
   let moved = false
 
   const onMove = (ev: MouseEvent) => {
     const dx = ev.clientX - startX
     if (!moved && Math.abs(dx) > 2) moved = true
-    const next = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, startWidth + dx))
+    const next = Math.min(max, Math.max(SIDEBAR_MIN, startWidth + dx))
     sidebarWidth.value = next
   }
   const onUp = () => {
@@ -1609,6 +1711,40 @@ function onSidebarHandleMouseDown(e: MouseEvent): void {
     if (moved) {
       localStorage.setItem('calcpad.sidebarWidth', String(sidebarWidth.value))
     }
+  }
+  window.addEventListener('mousemove', onMove)
+  window.addEventListener('mouseup', onUp)
+}
+
+// ---- Chat panel drag-to-resize ----
+const AGENT_PANEL_MIN = 260
+const AGENT_PANEL_MAX = 900
+const AGENT_PANEL_WIDTH_KEY = 'calcpad.agentPanelWidth'
+const agentPanelWidth = ref<number>(loadAgentPanelWidth())
+const draggingAgentDivider = ref(false)
+
+function loadAgentPanelWidth(): number {
+  const raw = parseInt(localStorage.getItem(AGENT_PANEL_WIDTH_KEY) ?? '', 10)
+  if (!Number.isFinite(raw)) return 380
+  return Math.min(AGENT_PANEL_MAX, Math.max(AGENT_PANEL_MIN, raw))
+}
+
+function onAgentHandleMouseDown(e: MouseEvent): void {
+  e.preventDefault()
+  draggingAgentDivider.value = true
+  const handle = e.currentTarget as HTMLElement
+  const panel = handle.nextElementSibling as HTMLElement
+  const startX = e.clientX
+  const startWidth = panel.offsetWidth
+  const max = Math.min(AGENT_PANEL_MAX, maxPanelWidth(panel, handle.previousElementSibling))
+  const onMove = (ev: MouseEvent) => {
+    agentPanelWidth.value = Math.min(max, Math.max(AGENT_PANEL_MIN, startWidth - (ev.clientX - startX)))
+  }
+  const onUp = () => {
+    draggingAgentDivider.value = false
+    window.removeEventListener('mousemove', onMove)
+    window.removeEventListener('mouseup', onUp)
+    localStorage.setItem(AGENT_PANEL_WIDTH_KEY, String(agentPanelWidth.value))
   }
   window.addEventListener('mousemove', onMove)
   window.addEventListener('mouseup', onUp)
@@ -1631,6 +1767,14 @@ async function setResultMode(mode: ResultMode): Promise<void> {
   if (resultMode.value === 'ui' && !await confirmExitUiMode()) return
   resultMode.value = mode
   onResultModeChanged.value?.(mode)
+}
+
+/** Shows a tab's own mode on switching to it, unguarded: the switch already confirmed. */
+function restoreResultMode(mode: ResultMode): boolean {
+  if (resultMode.value === mode) return false
+  resultMode.value = mode
+  onResultModeChanged.value?.(mode)
+  return true
 }
 
 /** The host's leave-input-mode prompt; false when the user cancelled. */
@@ -1735,6 +1879,7 @@ function setPreviewHtml(groupId: string, html: string, scrollToLine?: number, do
   )
   out = injectPreviewConsole(out, groupId)
   out = injectUiPosition(out, groupId)
+  if (isUi) out = injectUiHistory(out, groupId)
   previewHtmlByGroup.set(groupId, html)
   setPreviewHtmlOutput(groupId, html)
   return commitToBuffer(groupId, out)
@@ -1956,6 +2101,13 @@ function injectUiPosition(html: string, frameId: string): string {
   // The state carries a key from the document, so close any tag it could open.
   const json = JSON.stringify(state).replace(/</g, '\\u003c')
   return insertHeadScript(html, 'window.__calcpadUiPosition = ' + json + ';')
+}
+
+/** Seeds the #UI script's datagrid menu with what undo/redo can do. */
+function injectUiHistory(html: string, groupId: string): string {
+  const state = uiHistoryStateProvider.value?.(groupId)
+  if (!state) return html
+  return insertHeadScript(html, 'window.__calcpadUiHistory = ' + JSON.stringify(state) + ';')
 }
 
 function insertHeadScript(html: string, body: string): string {
@@ -2267,7 +2419,6 @@ onMounted(async () => {
   document.addEventListener('keydown', onDocumentInteractionForTabMenu)
   window.addEventListener('message', onPreviewWindowMessage)
   if (props.isDesktop) {
-    const { getCurrentWindow } = await import('@tauri-apps/api/window')
     unlistenFileDrag = await getCurrentWindow().onDragDropEvent(({ payload }) => {
       if (payload.type === 'enter') {
         draggedFileNames.value = payload.paths.filter(path => /\.cpdz?$/i.test(path)).map(pathBasename)
@@ -2347,6 +2498,32 @@ function resolveOpenLink(ok: boolean): void {
   state.resolve(ok)
 }
 
+// ---- External-change conflict prompt ----
+interface FileConflictState {
+  title: string
+  filePath: string
+  mine: string
+  theirs: string
+  resolve: (choice: FileConflictChoice | null) => void
+}
+
+const fileConflictState = ref<FileConflictState | null>(null)
+
+/** Resolves null when dismissed without a choice. */
+function showFileConflict(opts: Omit<FileConflictState, 'resolve'>): Promise<FileConflictChoice | null> {
+  fileConflictState.value?.resolve(null)
+  return new Promise(resolve => {
+    fileConflictState.value = { ...opts, resolve }
+  })
+}
+
+function resolveFileConflict(choice: FileConflictChoice | null): void {
+  const state = fileConflictState.value
+  if (!state) return
+  fileConflictState.value = null
+  state.resolve(choice)
+}
+
 // ---- In-app quick-pick dialog ----
 interface QuickPickOptionUi {
   label: string
@@ -2419,6 +2596,7 @@ defineExpose({
   onPreviewToggled,
   onResultModeChanged,
   setResultMode,
+  restoreResultMode,
   getResultMode,
   resultModeAvailable,
   setUiOverridesDirty,
@@ -2426,6 +2604,7 @@ defineExpose({
   onExitUiModeRequest,
   setUiPauseState,
   onUiPauseStepRequest,
+  uiHistoryStateProvider,
   setUiPrintHtml,
   isUiPrintVisible,
   onUiPrintToggled,
@@ -2437,6 +2616,7 @@ defineExpose({
   showConfirm,
   showOpenLink,
   showQuickPick,
+  showFileConflict,
   // tabs
   setTabs,
   onTabActivate,

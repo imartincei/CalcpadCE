@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { describe, test } from 'node:test';
-import { TestApp, invoke, until } from './test-app.mjs';
+import { before, describe, test } from 'node:test';
+import { TestApp, invoke, pause, until } from './test-app.mjs';
 
 async function dragTab(app, source, tabId, target, beforeId, {cancel = false, outside = false} = {}) {
     await app.setGeometry(source, {width: 1400, height: 700}, {x: 10, y: 10});
@@ -27,6 +27,18 @@ async function dragTab(app, source, tabId, target, beforeId, {cancel = false, ou
 }
 
 describe('desktop windows', {skip: process.platform !== 'win32', concurrency: false}, () => {
+    // First launch on a fresh runner can exceed a test's budget (cold WebView2, .NET and AV scans).
+    before(async () => {
+        const app = new TestApp();
+        try {
+            const main = await app.start([], 180000);
+            await until(() => app.evaluate(main, invoke('server_url')), 'warm-up server', 60000).catch(() => {});
+            await app.stop(main, 'main');
+        } finally {
+            app.dispose();
+        }
+    }, {timeout: 300000});
+
     test('Ctrl-click reuses includes and definitions in another window', {timeout: 90000}, async t => {
         const app = new TestApp();
         t.after(() => app.dispose());
@@ -281,12 +293,15 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
             await until(() => app.evaluate(main, `(() => {
                 const frame = document.querySelector('.preview-frame:not(.preview-frame-back)');
                 if (!frame?.srcdoc) return null;
+                document.querySelector('[data-history-target]')?.removeAttribute('data-history-target');
+                frame.setAttribute('data-history-target', '');
                 frame.focus();
                 return true;
             })()`), 'history preview ready');
+            // A re-render may swap the focused frame to the back; only it may forward the input.
             const {root} = await app.cdp(main, 'DOM.getDocument', {depth: -1, pierce: true});
             const findPreview = node => {
-                if (node.nodeName === 'IFRAME' && node.attributes.includes('preview-frame')) return node.frameId;
+                if (node.nodeName === 'IFRAME' && node.attributes.includes('data-history-target')) return node.frameId;
                 for (const child of node.children ?? []) {
                     const frameId = findPreview(child);
                     if (frameId) return frameId;
@@ -360,10 +375,37 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
         assert.equal(await app.evaluate(main, 'window.calcpadTabs.isDirty()'), false);
 
         await dragTab(app, main, ids[0], main, ids[1], {cancel: true});
-        await dragTab(app, main, ids[0], main, null, {outside: true});
         assert.deepEqual(await app.evaluate(main, 'window.calcpadTabs.all.map(tab => tab.title)'), ['B', 'A', 'C']);
         await dragTab(app, main, ids[1], main, null);
         await until(async () => (await app.evaluate(main, 'window.calcpadTabs.all.map(tab => tab.title).join()')) === 'A,C,B', 'tab moved to end');
+        await app.stop(main, 'main');
+    });
+
+    test('dropping a tab outside every window opens it in a new window', {timeout: 90000}, async t => {
+        const app = new TestApp();
+        t.after(() => app.dispose());
+        const main = await app.start();
+        const id = await app.evaluate(main, `(() => {
+            const id = window.calcpadTabs.newUntitled('', 'Detached');
+            window.calcpadActiveEditor.executeEdits('test', [{range: {startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1}, text: 'detached = 1'}]);
+            return id;
+        })()`);
+        await dragTab(app, main, id, main, null, {outside: true});
+        const label = await until(async () => [...(await app.windows()).keys()].find(label => label !== 'main'), 'detached window opened');
+        const detached = await app.window(label);
+        await until(async () => await app.evaluate(detached, 'window.calcpadActiveEditor.getValue()') === 'detached = 1', 'detached document received');
+        await until(async () => !(await app.evaluate(main, 'window.calcpadTabs.all')).some(tab => tab.id === id), 'source tab removed');
+        assert.equal(await app.evaluate(detached, 'window.calcpadTabs.count'), 1);
+        assert.equal(await app.evaluate(detached, 'window.calcpadTabs.activeTab.title'), 'Detached');
+        assert.equal(await app.evaluate(detached, 'window.calcpadTabs.isDirty()'), true);
+
+        const only = await app.evaluate(main, 'window.calcpadTabs.activeId');
+        await dragTab(app, main, only, main, null, {outside: true});
+        await pause(1000);
+        assert.equal((await app.windows()).size, 2);
+        assert.equal(await app.evaluate(main, 'window.calcpadTabs.activeId'), only);
+        await app.evaluate(detached, "window.calcpadBridge.confirmThreeWay = async () => 'no'");
+        await app.closeAndWait(detached, label);
         await app.stop(main, 'main');
     });
 
@@ -431,10 +473,10 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
         await app.stop(main, 'main');
     });
 
-    test('dropping a tab onto a different open version preserves both documents', {timeout: 90000}, async t => {
+    test('a file open in two windows stays in sync and dropping its tab joins the other copy', {timeout: 90000}, async t => {
         const app = new TestApp();
         t.after(() => app.dispose());
-        const file = app.fixture('conflicting worksheet.cpd', 'saved = 1');
+        const file = app.fixture('synced worksheet.cpd', 'saved = 1');
         const main = await app.start([file]);
         await app.fileOpen(main, file);
         const second = await app.newWindow(main);
@@ -442,25 +484,27 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
             detail: {path: ${JSON.stringify(file)}}
         }))`);
         await app.fileOpen(second.page, file);
+        const value = page => app.evaluate(page, 'window.calcpadActiveEditor.getValue()');
         await app.evaluate(main, "window.calcpadActiveEditor.setValue('source = 2')");
+        await until(async () => await value(second.page) === 'source = 2', 'edit synced to second window');
         await app.evaluate(second.page, "window.calcpadActiveEditor.setValue('destination = 3')");
+        await until(async () => await value(main) === 'destination = 3', 'edit synced to main window');
+        assert.equal(await app.evaluate(main, 'window.calcpadTabs.isDirty()'), true);
         const tabId = await app.evaluate(main, 'window.calcpadTabs.activeId');
         await dragTab(app, main, tabId, second.page, null);
-        await until(() => app.evaluate(second.page, "document.body.textContent.includes('already has a different version open')"), 'conflict reported');
-        assert.equal(await app.evaluate(main, 'window.calcpadActiveEditor.getValue()'), 'source = 2');
-        assert.equal(await app.evaluate(second.page, 'window.calcpadActiveEditor.getValue()'), 'destination = 3');
-        for (const page of [main, second.page]) {
-            assert.equal(await app.evaluate(page, 'window.calcpadTabs.count'), 1);
-            assert.equal(await app.evaluate(page, 'window.calcpadTabs.activeTab.filePath'), file);
-            assert.equal(await app.evaluate(page, 'window.calcpadTabs.isDirty()'), true);
-        }
+        await until(async () => !(await app.evaluate(main, 'window.calcpadTabs.all')).some(tab => tab.filePath === file), 'source tab removed');
+        assert.equal(await app.evaluate(second.page, 'window.calcpadTabs.count'), 1);
+        assert.equal(await app.evaluate(second.page, 'window.calcpadTabs.activeTab.filePath'), file);
+        assert.equal(await app.evaluate(second.page, 'window.calcpadTabs.isDirty()'), true);
+        assert.equal(await value(second.page), 'destination = 3');
+        assert.equal(await app.evaluate(second.page, "document.body.textContent.includes('already has a different version open')"), false);
         assert.equal(readFileSync(file, 'utf8'), 'saved = 1');
         for (const page of [main, second.page]) await app.evaluate(page, "window.calcpadBridge.confirmThreeWay = async () => 'no'");
         await app.closeAndWait(main, 'main');
         await app.stop(second.page, second.label);
     });
 
-    test('title bar actions use the active document and temporary exports open after writing', {timeout: 90000}, async t => {
+    test('title bar actions use the active document and temporary exports open after writing', {timeout: 180000}, async t => {
         const app = new TestApp();
         t.after(() => app.dispose());
         const main = await app.start();
@@ -478,6 +522,10 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
                 const bytes = await window.__TAURI_INTERNALS__.invoke('plugin:fs|read_file', {path, options: {}});
                 window.exportOpened.push({path, size: new Uint8Array(bytes).byteLength});
             };
+            window.calcpadBridge.onPdfError = async err => {
+                window.testErrors.push(String(err?.message ?? err));
+                return false;
+            };
             document.querySelector('[aria-label="Open document"]').click();
         `);
         await app.fileOpen(main, file);
@@ -493,7 +541,12 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
         await until(() => app.evaluate(main, `document.querySelector('[aria-label="Save document"]').disabled`), 'saved changes disable Save');
         for (const [label, extension, signature] of [['Export to PDF', '.pdf', '%PDF-'], ['Export to Word', '.docx', 'PK']]) {
             await app.evaluate(main, `document.querySelector('[aria-label="${label}"]').click()`);
-            const opened = await until(async () => (await app.evaluate(main, 'window.exportOpened')).find(entry => entry.path.endsWith(extension)), `${label} opened`);
+            // Matches the client's 60 s PDF timeout; a cold headless browser launch can be slow on CI.
+            const opened = await until(async () => {
+                const errors = await app.evaluate(main, 'window.testErrors');
+                if (errors.length) throw new Error(`${label} failed: ${errors.join('; ')}`);
+                return (await app.evaluate(main, 'window.exportOpened')).find(entry => entry.path.endsWith(extension));
+            }, `${label} opened`, 60000);
             assert.equal(path.basename(opened.path), `toolbar worksheet${extension}`);
             assert.ok(path.resolve(opened.path).startsWith(path.resolve(os.tmpdir()) + path.sep));
             assert.ok(opened.size > 0);
@@ -578,7 +631,7 @@ describe('desktop windows', {skip: process.platform !== 'win32', concurrency: fa
         await app.fileOpen(main, file);
         await app.evaluate(main, sidebarTab('Settings'));
         await app.evaluate(main, `(() => { const search = document.querySelector('.settings-toolbar input'); search.value = 'prettify'; search.dispatchEvent(new Event('input', {bubbles: true})); window.calcpadActiveEditor.setValue('a = 1   '); })()`);
-        assert.equal(await app.evaluate(main, `document.querySelector('.settings-tab .formatting-tab').checkVisibility()`), true);
+        assert.equal(await app.evaluate(main, `document.querySelector('.settings-tab [data-setting-id="formatting.prettify"]').checkVisibility()`), true);
         await app.evaluate(main, `document.querySelector('.settings-tab .formatting-tab button').click()`);
         await until(() => app.evaluate(main, `window.calcpadActiveEditor.getValue() === 'a = 1'`), 'Prettify in Settings trims whitespace');
         await app.evaluate(main, `(() => { const search = document.querySelector('.settings-toolbar input'); search.value = 'auto-run'; search.dispatchEvent(new Event('input', {bubbles: true})); })()`);

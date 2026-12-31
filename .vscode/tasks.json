@@ -747,7 +747,11 @@
             "group": "test",
             "command": "cargo",
             "args": ["clippy", "--all-targets", "--message-format", "short", "--", "-D", "warnings"],
-            "options": { "cwd": "${workspaceFolder}/Calcpad.Web/frontend/calcpad-desktop/src-tauri" },
+            "options": {
+                "cwd": "${workspaceFolder}/Calcpad.Web/frontend/calcpad-desktop/src-tauri",
+                // Clippy only needs the code, not a staged server and CLI.
+                "env": { "TAURI_CONFIG": "{\"bundle\":{\"resources\":null}}" }
+            },
             "presentation": { "reveal": "always", "panel": "dedicated" },
             "problemMatcher": {
                 "owner": "rust",

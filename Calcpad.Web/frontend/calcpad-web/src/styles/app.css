@@ -71,7 +71,8 @@ select option {
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-width: 0;
+    /* The side panels shrink before the work area goes below this. */
+    min-width: min(360px, 34vw);
     min-height: 0;
 }
 
@@ -86,10 +87,6 @@ select option {
 .document-tabs .tab-strip {
     flex: 1;
     min-width: min(120px, 30%);
-}
-
-.document-tabs .tab-strip.active-group {
-    box-shadow: inset 0 2px 0 var(--vscode-focusBorder);
 }
 
 .results-toolbar {
@@ -398,10 +395,6 @@ select option {
     overflow: hidden;
 }
 
-.editor-group.active-group .tab-strip {
-    box-shadow: inset 0 2px 0 var(--vscode-focusBorder, #007acc);
-}
-
 /* Draggable horizontal divider between the two stacked groups (editor + preview). */
 .group-divider {
     height: 4px;
@@ -572,6 +565,14 @@ select option {
     z-index: 10000;
 }
 
+.tab-drop-overlay {
+    position: fixed;
+    background: var(--vscode-editorGroup-dropBackground, color-mix(in srgb, var(--vscode-focusBorder, #007acc) 18%, transparent));
+    pointer-events: none;
+    z-index: 9999;
+    transition: top 0.1s ease-out, height 0.1s ease-out;
+}
+
 .tab[data-tab-id] {
     touch-action: none;
 }
@@ -580,6 +581,16 @@ select option {
     background: var(--vscode-tab-activeBackground, #1e1e1e);
     color: var(--vscode-tab-activeForeground, #ffffff);
     border-top-color: var(--vscode-tab-activeBorderTop, #007acc);
+}
+
+/* When split, only the focused group's active tab is highlighted. */
+.work-area:has(.tab-strip.active-group) .tab.active {
+    border-top-color: transparent;
+}
+
+.work-area .tab-strip.active-group .tab.active {
+    border-top-color: var(--vscode-focusBorder, #007acc);
+    box-shadow: inset 0 1px 0 var(--vscode-focusBorder, #007acc);
 }
 
 .tab-title {
@@ -620,7 +631,6 @@ button.tab-close:disabled {
 }
 
 button.tab-new {
-    --tab-new-hover-inset: 0px;
     border-top: 1px solid transparent;
     font-size: var(--calcpad-font-size-icon-large);
     line-height: 1;
@@ -631,16 +641,8 @@ button.tab-new svg {
     height: 1em;
 }
 
-.tab-strip.active-group button.tab-new {
-    --tab-new-hover-inset: 2px;
-}
-
 button.tab-new:hover {
-    background: linear-gradient(
-        to bottom,
-        transparent var(--tab-new-hover-inset),
-        var(--vscode-tab-hoverBackground, #2a2d2e) var(--tab-new-hover-inset)
-    ) border-box no-repeat;
+    background: var(--vscode-tab-hoverBackground, #2a2d2e);
     color: var(--vscode-tab-hoverForeground, #ffffff);
 }
 
@@ -701,9 +703,9 @@ button.tab-new:hover {
 .sidebar-pane {
     /* Width is set inline from sidebarWidth in App.vue. Min/max enforced
      * here as a guard rail against bad inline values. */
-    min-width: 180px;
+    min-width: min(180px, 25vw);
     max-width: 600px;
-    flex-shrink: 0;
+    flex-shrink: 1;
     border-right: 1px solid var(--vscode-widget-border);
     overflow: hidden;
     display: flex;
@@ -1238,4 +1240,32 @@ button.modal-btn {
 
 .status-text {
     opacity: 0.8;
+}
+
+.status-agent {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    padding: 0 6px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.status-agent .status-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.status-agent:hover,
+.status-agent.active {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.agent-resize-handle {
+    margin-inline-start: -4px;
+    margin-inline-end: 0;
 }

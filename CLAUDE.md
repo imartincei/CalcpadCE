@@ -1,3 +1,4 @@
 - Use code comments sparingly.
 - Do not write long code comments. Take the comment you were going to write and reduce it by 75%.
-- Before finishing a task, run `cargo clippy --all-targets -- -D warnings` from `Calcpad.Web/frontend/calcpad-desktop/src-tauri`.
+- In docs, put each sentence on its own line, except inside lists, callouts, and table cells.
+- Always use the Oxford comma: "a, b, and c", not "a, b and c".

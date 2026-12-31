@@ -114,7 +114,9 @@ const serviceSource = readFileSync(new URL('../Calcpad.Web/frontend/calcpad-web/
 const transpile = source => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
 const serviceModule = transpile(serviceSource)
     .replace("'../editor/navigation-history'", JSON.stringify(dataModule(transpile(editorSource))))
-    .replace(/import\('@tauri-apps\/api\/(?:core|event|window)'\)/g, 'Promise.resolve(globalThis.navigationHistoryTest)');
+    .replace(/import \{([^}]+)\} from '@tauri-apps\/api\/(?:core|event|window)';/g, (_, names) => names.split(',')
+        .map(name => name.trim()).filter(Boolean)
+        .map(name => `const ${name} = (...args) => globalThis.navigationHistoryTest.${name}(...args);`).join('\n'));
 const { createDesktopNavigationHistory } = await import(dataModule(serviceModule));
 
 test('desktop navigation accepts the next shortcut after restoration while the previous command is still returning', async t => {

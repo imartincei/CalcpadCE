@@ -10,7 +10,7 @@ namespace Calcpad.Tests.Highlighter
     {
         private static (LinterResult Result, StagedResolvedContent Staged) Lint(string content)
         {
-            var staged = new ContentResolver().GetStagedContent(content, new Dictionary<string, string>());
+            var staged = new ContentResolver().GetStagedContent(content);
             var regions = new LintIgnoreRegionParser().ExtractRegions(content);
             return (new CalcpadLinter().Lint(staged, regions), staged);
         }
@@ -73,10 +73,11 @@ namespace Calcpad.Tests.Highlighter
         }
 
         [Fact]
-        public void MacroDefinition_RequiredAfterOptional_IsReported()
+        public void MacroDefinition_RequiredAfterOptional_IsReportedByCore()
         {
-            var (result, _) = Lint("#def m$(a$ = 1; b$) = a$ + b$\nr = m$(1; 2)\n");
-            Assert.Contains("CPD-2213", Codes(result));
+            var parser = new MacroParser();
+            parser.Parse("#def m$(a$ = 1; b$) = a$ + b$\nr = m$(1; 2)\n", out _, null, 0, true);
+            Assert.Contains("CPD-2213", parser.Errors.Select(e => e.Code));
         }
 
         [Fact]
@@ -108,18 +109,19 @@ namespace Calcpad.Tests.Highlighter
         [InlineData("r = f(1; z = 9)")]
         [InlineData("r = f(z = 9; x = 1)")]
         [InlineData("r = f(1; 2; 3)")]
-        public void CommandBlockFunction_CallUsingDefaults_ValidatesBody(string call)
+        public void CommandBlockFunction_UndefinedInBody_IsReportedOnTheDefinitionAndTheCall(string call)
         {
             var (result, _) = Lint("f(x; y = 2; z = 3) = $Inline{a = x + y + z + q}\n" + call + "\n");
-            Assert.Single(result.Diagnostics, d => d.Code == "CPD-3301" && d.Line == 1);
+            var lines = result.Diagnostics.Where(d => d.Code == "CPD-3301").Select(d => d.Line).Order();
+            Assert.Equal([0, 1], lines);
         }
 
         [Fact]
-        public void CommandBlockFunction_TooFewArguments_SkipsBodyValidation()
+        public void CommandBlockFunction_TooFewArguments_ReportsTheCall()
         {
             var (result, _) = Lint("f(x; y; z = 3) = $Block{a = x + y + z + q}\nr = f(1)\n");
-            Assert.Contains("CPD-3302", Codes(result));
-            Assert.DoesNotContain("CPD-3301", Codes(result));
+            Assert.Contains(result.Diagnostics, d => d.Code == "CPD-3302" && d.Line == 1);
+            Assert.DoesNotContain(result.Diagnostics, d => d.Code == "CPD-3301" && d.Line == 1);
         }
 
         [Theory]

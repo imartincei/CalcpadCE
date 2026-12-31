@@ -40,7 +40,8 @@
       "binaries/*.html": "./",
       "binaries/Fonts/**/*": "./Fonts/",
       "binaries/bg/**/*": "./bg/",
-      "binaries/zh/**/*": "./zh/"
+      "binaries/zh/**/*": "./zh/",
+      "agent-docs/*": "agent-docs/"
     },
     "icon": [
       "icons/32x32.png",

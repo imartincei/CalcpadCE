@@ -47,12 +47,12 @@
     <div class="tab-content" :class="{ unavailable: tabUnavailable(pane.activeTab), 'insert-content': pane.activeTab === 'insert' }" :inert="tabUnavailable(pane.activeTab)">
       <CalcpadFilesTab
         v-if="pane.activeTab === 'files'"
-        :opened-folder="openedFolder"
-        :tree-roots="fileTreeRoots"
+        :folders="folders"
         @open-folder-request="handleOpenFolderRequest"
         @open-file="handleOpenFile"
         @expand-folder="handleExpandFolder"
         @open-containing-folder="handleOpenContainingFolder"
+        @insert-file-reference="handleInsertFileReference"
         @close-folder="handleCloseFolder"
         @refresh-folder="handleRefreshFolder"
       />
@@ -61,8 +61,11 @@
         v-else-if="pane.activeTab === 'insert'"
         :ref="el => { if (paneIndex === 0) insertTab = el as InstanceType<typeof CalcpadInsertTab> | null }"
         :insert-items="insertItems"
+        :customizations="customizations"
+        :search-shortcut="insertSearchShortcut"
         @insert-text="handleInsertText"
         @insert-image="handleInsertImage"
+        @update-customizations="handleUpdateCustomizations"
       />
       <CalcpadTocTab
         v-else-if="pane.activeTab === 'toc'"
@@ -85,6 +88,8 @@
         :initial-enable-preview-ui-overrides="enablePreviewUiOverrides"
         :initial-enable-preview-pdf="enablePreviewPdf"
         :initial-show-file-metadata="showFileMetadata"
+        :initial-show-ui-override-hints="showUiOverrideHints"
+        :initial-auto-sync-ui-values="autoSyncUiValues"
         :initial-dark-background="darkBackground"
         :initial-linter-min-severity="linterMinSeverity"
         :initial-log-level="logLevel"
@@ -103,6 +108,9 @@
         @focus-handled="settingFocus = null"
         :app-version="appVersion"
         :pdf-settings="pdfSettings"
+        :customizations="customizations"
+        :host-hotkeys="hostHotkeys"
+        @update-customizations="handleUpdateCustomizations"
         @update-settings="handleUpdateSettings"
         @update-pdf-settings="handleUpdatePdfSettings"
         @reset-pdf-settings="handleResetPdfSettings"
@@ -117,6 +125,8 @@
         @update-preview-ui-overrides="handleUpdatePreviewUiOverrides"
         @update-preview-pdf="handleUpdatePreviewPdf"
         @update-show-file-metadata="handleUpdateShowFileMetadata"
+        @update-show-ui-override-hints="handleUpdateShowUiOverrideHints"
+        @update-auto-sync-ui-values="handleUpdateAutoSyncUiValues"
         @update-dark-background="handleUpdateDarkBackground"
         @update-linter-min-severity="handleUpdateLinterMinSeverity"
         @update-log-level="handleUpdateLogLevel"
@@ -152,7 +162,9 @@
         v-else-if="pane.activeTab === 'variables'"
         :variables-data="variablesData"
         :loading="variablesLoading"
+        :custom-snippets="customizations.customSnippets"
         @insert-text="handleInsertText"
+        @save-custom-snippet="handleSaveCustomSnippet"
       />
       <CalcpadExportTab
         v-else-if="pane.activeTab === 'export'"
@@ -173,15 +185,12 @@
         @update-write-mode="handleUpdateWriteMode"
         @write-files-now="handleWriteFilesNow"
       />
-      <CalcpadErrorsTab
-        v-else-if="pane.activeTab === 'errors'"
-        :errors="convertErrors"
-        @go-to-line="handleGoToLine"
-      />
       <CalcpadMetadataTab
         v-else-if="pane.activeTab === 'metadata'"
         :block="metadataBlock"
         :ui-controls="uiControls"
+        :selection="editorSelection"
+        :ui-overrides-reveal="uiOverridesReveal"
         :file-info="fileInfo"
         :saved-ui-overrides="savedUiOverrides"
         :has-document="fileInfoHasDocument"
@@ -198,6 +207,7 @@
         @open-settings="openSetting(pane, 'user', 'userName')"
         @file-info-draft-dirty="handleDraftDirty($event, 'info')"
         @update-ui-overrides="handleUpdateUiOverrides"
+        @override-ui-defaults="postMessage({ type: 'overrideUiDefaults', keys: $event })"
         @ui-overrides-draft-dirty="handleDraftDirty($event, 'uiOverrides')"
       />
       <CalcpadS3Tab
@@ -225,7 +235,6 @@ import CalcpadVariablesTab from './CalcpadVariablesTab.vue'
 import CalcpadFormattingTab from './CalcpadFormattingTab.vue'
 import CalcpadExportTab from './CalcpadExportTab.vue'
 import CalcpadFilesTab from './CalcpadFilesTab.vue'
-import CalcpadErrorsTab from './CalcpadErrorsTab.vue'
 import CalcpadMetadataTab from './CalcpadMetadataTab.vue'
 import CalcpadS3Tab from './CalcpadS3Tab.vue'
 import { postMessage } from '../services/messaging'
@@ -233,13 +242,17 @@ import type { FileInfo } from '../../services/file-info'
 import type { MetadataCommentBlock, MetadataCommentData, SettingsValues } from '../../text/metadata-comment'
 import { discardMetadataDraft } from '../metadata-drafts'
 import type { UiDirectiveData } from '../../text/ui-directive'
-import type { UiControl } from '../../services/ui-overrides'
-import type { Tab, InsertItem, Settings, VariablesData, PdfSettings, TocHeading, ThemeInfo, FileNode, VersionConfig } from '../types'
+import type { LineRange, UiControl } from '../../services/ui-overrides'
+import type { Tab, InsertItem, Settings, VariablesData, PdfSettings, TocHeading, ThemeInfo, FileNode, OpenedFolder, VersionConfig } from '../types'
 import { DEFAULT_VERSION_CONFIG } from '../types'
-import type { CalcpadError, ExportVariant } from '../../types/api'
+import type { ExportVariant } from '../../types/api'
 import type { WriteMode } from '../../types/settings'
 import { coerceWriteMode, DEFAULT_COMPLETION_DELAY_MS } from '../../types/settings'
 import { DEFAULT_PDF_SETTINGS } from '../types'
+import { readCustomizations } from '../../services/customizations'
+import type { CustomSnippet, UserCustomizations } from '../../services/customizations'
+import { formatHotkey, hotkeyFromEvent, normalizeHotkey } from '../../services/hotkeys'
+import type { HotkeyBinding } from '../../services/hotkeys'
 
 const { t } = useI18n()
 import {
@@ -258,8 +271,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 // Files tab state
-const openedFolder = ref<string | null>(null)
-const fileTreeRoots = ref<FileNode[]>([])
+const folders = ref<OpenedFolder[]>([{ path: null, roots: [] }, { path: null, roots: [] }])
 
 // Split icon (two stacked rows) and close icon for the per-pane action button;
 // hide-sidebar collapses the panel itself.
@@ -288,6 +300,8 @@ const enableAutoInputMode = ref(true)
 const enablePreviewUiOverrides = ref(false)
 const enablePreviewPdf = ref(false)
 const showFileMetadata = ref(false)
+const showUiOverrideHints = ref(false)
+const autoSyncUiValues = ref(false)
 const darkBackground = ref('#1e1e1e')
 const linterMinSeverity = ref('information')
 const logLevel = ref('warning')
@@ -313,6 +327,23 @@ const prettifyIndentStyle = ref<'tab' | 'space'>('tab')
 const prettifyIndentSize = ref(4)
 const prettifyTrimTrailing = ref(true)
 
+const customizations = ref<UserCustomizations>(readCustomizations(() => undefined))
+const hostHotkeys = ref<HotkeyBinding[]>([])
+const insertSearchHotkey = computed(() => normalizeHotkey(customizations.value.keybindings.insertSearch ?? ''))
+const insertSearchShortcut = computed(() => insertSearchHotkey.value ? formatHotkey(insertSearchHotkey.value) : '')
+
+const handleUpdateCustomizations = (next: UserCustomizations) => {
+  customizations.value = next
+  postMessage({ type: 'updateCustomizations', customizations: next })
+}
+
+const handleSaveCustomSnippet = async (snippet: Omit<CustomSnippet, 'id'>) => {
+  if (tabUnavailable('insert')) return
+  switchTab('insert')
+  await nextTick()
+  insertTab.value?.openSnippetDraft(snippet)
+}
+
 const userName = ref('')
 const s3Url = ref('')
 const fileInfo = ref<FileInfo | null>(null)
@@ -323,6 +354,7 @@ const fileInfoDocKey = ref('')
 const metadataBlock = ref<MetadataCommentBlock | null>(null)
 // #UI controls of the last input-form render, null until the host resolves them.
 const uiControls = ref<UiControl[] | null>(null)
+const editorSelection = ref<LineRange | null>(null)
 
 const tabs = computed<Tab[]>(() => {
   const base: Tab[] = [
@@ -330,8 +362,7 @@ const tabs = computed<Tab[]>(() => {
     { id: 'toc', label: t('TOC') },
     { id: 'settings', label: t('Settings') },
     { id: 'variables', label: t('Variables') },
-    { id: 'export', label: t('Export') },
-    { id: 'errors', label: t('Errors') }
+    { id: 'export', label: t('Export') }
   ]
   if (props.versionConfig.isDesktop) base.unshift({ id: 'files', label: t('Files') })
   // The metadata comment editor is driven by editor cursor tracking, available
@@ -365,15 +396,13 @@ panes.value[0].activeTab = storedStartTab()
  * Settings and Properties' File Info still work, since a filled-in worksheet is still
  * navigated, exported and reviewed.
  */
-const SOURCE_TABS = ['insert', 'variables', 'errors']
+const SOURCE_TABS = ['insert', 'variables']
 const INPUT_MODE_NOTE = 'Unavailable in input mode — this acts on the document source, which the input form does not edit.'
 const inputMode = ref(false)
 const tabUnavailable = (tabId: string) => inputMode.value && SOURCE_TABS.includes(tabId)
 // A compiled worksheet has no source at all, so the Export tab drops the exports
 // and re-packaging options that would need it.
 const activeIsCompiled = ref(false)
-
-const convertErrors = ref<CalcpadError[]>([])
 
 interface PlotSummary { index: number; ext: 'png' | 'svg'; dataUri: string; sizeBytes: number }
 const plots = ref<PlotSummary[]>([])
@@ -383,8 +412,8 @@ const writeMode = ref<WriteMode>('reportOnly')
 const writeResult = ref<{ ok: boolean; message: string } | null>(null)
 
 // Methods
-const handleOpenFolderRequest = () => {
-  postMessage({ type: 'openFolder' })
+const handleOpenFolderRequest = (slot: number) => {
+  postMessage({ type: 'openFolder', slot })
 }
 
 const handleOpenFile = (path: string) => {
@@ -399,14 +428,17 @@ const handleOpenContainingFolder = (path: string) => {
   postMessage({ type: 'openContainingFolder', path })
 }
 
-const handleCloseFolder = () => {
-  openedFolder.value = null
-  fileTreeRoots.value = []
-  postMessage({ type: 'closeFolder' })
+const handleInsertFileReference = (path: string, kind: 'include' | 'read' | 'image', absolute: boolean) => {
+  postMessage({ type: 'insertFileReference', path, kind, absolute })
 }
 
-const handleRefreshFolder = () => {
-  postMessage({ type: 'getOpenedFolder' })
+const handleCloseFolder = (slot: number) => {
+  folders.value[slot] = { path: null, roots: [] }
+  postMessage({ type: 'closeFolder', slot })
+}
+
+const handleRefreshFolder = (slot: number) => {
+  postMessage({ type: 'getOpenedFolder', slot })
 }
 
 // Insert children into the tree at the given directory path.
@@ -424,7 +456,8 @@ const setDirectoryChildren = (parentPath: string, children: FileNode[]) => {
     }
     return false
   }
-  walk(fileTreeRoots.value)
+  // Both folders may contain the same directory.
+  for (const folder of folders.value) walk(folder.roots)
 }
 
 // Add a second pane, defaulting it to a tab other than the first pane's so the
@@ -457,7 +490,7 @@ const activateTab = (pane: Pane, tabId: string) => {
   // Nothing below is worth asking the host for while the tab is inert.
   if (tabUnavailable(tabId)) return
 
-  if (tabId === 'files' && !openedFolder.value) {
+  if (tabId === 'files' && !folders.value.some(f => f.path)) {
     postMessage({ type: 'getOpenedFolder' })
   }
 
@@ -492,10 +525,17 @@ const activateTab = (pane: Pane, tabId: string) => {
 }
 
 // A setting another tab links to, focused by the Settings tab in that pane once it shows.
-const settingFocus = ref<{ paneId: number; section: string; id: string } | null>(null)
+const settingFocus = ref<{ paneId: number; section: string; id: string; settingId?: string } | null>(null)
 
 const openSetting = (pane: Pane, section: string, id: string) => {
   settingFocus.value = { paneId: pane.id, section, id }
+  activateTab(pane, 'settings')
+}
+
+// A go-to hotkey: reuse a pane already on Settings, else the first pane.
+const openSettingById = (settingId: string) => {
+  const pane = panes.value.find(p => p.activeTab === 'settings') ?? panes.value[0]
+  settingFocus.value = { paneId: pane.id, section: settingId.split('.')[0], id: '', settingId }
   activateTab(pane, 'settings')
 }
 
@@ -513,7 +553,8 @@ const focusInsertSearch = async () => {
 }
 
 const handleInsertSearchShortcut = (event: KeyboardEvent) => {
-  if (event.key.toLowerCase() === 'i' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+  if ((event.target as HTMLElement | null)?.closest?.('[data-hotkey-recorder]')) return
+  if (insertSearchHotkey.value && hotkeyFromEvent(event) === insertSearchHotkey.value) {
     event.preventDefault()
     event.stopPropagation()
     void focusInsertSearch()
@@ -631,6 +672,26 @@ const handleUpdatePreviewPdf = (enabled: boolean) => {
 const handleUpdateShowFileMetadata = (enabled: boolean) => {
   showFileMetadata.value = enabled
   postMessage({ type: 'updateShowFileMetadata', enabled })
+}
+
+const handleUpdateAutoSyncUiValues = (enabled: boolean) => {
+  autoSyncUiValues.value = enabled
+  postMessage({ type: 'updateAutoSyncUiValues', enabled })
+}
+
+const handleUpdateShowUiOverrideHints = (enabled: boolean) => {
+  showUiOverrideHints.value = enabled
+  postMessage({ type: 'updateShowUiOverrideHints', enabled })
+}
+
+// A hint the editor's user clicked: the saved values it stands for, to show in Properties.
+const uiOverridesReveal = ref<{ keys: string[]; seq: number } | null>(null)
+let revealSeq = 0
+const revealUiOverrides = (keys: string[]) => {
+  uiOverridesReveal.value = { keys, seq: ++revealSeq }
+  switchTab('metadata')
+  // Consumed once the tab mounts, so a later visit to it doesn't replay the reveal.
+  void nextTick(() => { uiOverridesReveal.value = null })
 }
 
 const handleUpdateAutoRun = (enabled: boolean) => {
@@ -848,6 +909,8 @@ const handleMessage = (event: MessageEvent) => {
       if (typeof message.enablePreviewUiOverrides === 'boolean') enablePreviewUiOverrides.value = message.enablePreviewUiOverrides
       if (typeof message.enablePreviewPdf === 'boolean') enablePreviewPdf.value = message.enablePreviewPdf
       if (typeof message.showFileMetadata === 'boolean') showFileMetadata.value = message.showFileMetadata
+      if (typeof message.showUiOverrideHints === 'boolean') showUiOverrideHints.value = message.showUiOverrideHints
+      if (typeof message.autoSyncUiValues === 'boolean') autoSyncUiValues.value = message.autoSyncUiValues
       darkBackground.value = message.darkBackground || '#1e1e1e'
       linterMinSeverity.value = message.linterMinSeverity || 'information'
       logLevel.value = message.logLevel || 'warning'
@@ -869,6 +932,14 @@ const handleMessage = (event: MessageEvent) => {
       if (Array.isArray(message.availableFonts)) availableFonts.value = message.availableFonts
       if (typeof message.userName === 'string') userName.value = message.userName
       if (typeof message.s3Url === 'string') s3Url.value = message.s3Url
+      if (message.customizations) {
+        const raw = message.customizations as Record<string, unknown>
+        customizations.value = readCustomizations(key => raw[key] === undefined ? undefined : JSON.stringify(raw[key]))
+      }
+      if (Array.isArray(message.hostHotkeys)) hostHotkeys.value = message.hostHotkeys
+      break
+    case 'openSetting':
+      if (typeof message.id === 'string') openSettingById(message.id)
       break
     case 'documentMetadata':
       fileInfo.value = message.info ?? null
@@ -904,9 +975,6 @@ const handleMessage = (event: MessageEvent) => {
       tocHeadings.value = message.headings || []
       tocLoading.value = false
       break
-    case 'updateConvertErrors':
-      convertErrors.value = message.errors || []
-      break
     case 'pdfSettingsResponse':
       pdfSettings.value = message.settings
       break
@@ -919,8 +987,7 @@ const handleMessage = (event: MessageEvent) => {
       prettifyTrimTrailing.value = message.trimTrailingWhitespace !== false
       break
     case 'folderOpened':
-      openedFolder.value = message.path || null
-      fileTreeRoots.value = message.entries || []
+      folders.value[message.slot === 1 ? 1 : 0] = { path: message.path || null, roots: message.entries || [] }
       break
     case 'folderContents':
       setDirectoryChildren(message.path, message.entries || [])
@@ -937,6 +1004,7 @@ const handleMessage = (event: MessageEvent) => {
       break
     case 'metadataContext':
       metadataBlock.value = message.block ?? null
+      editorSelection.value = message.selection ?? null
       break
     case 'metadataDraftDiscard':
       discardMetadataDraft(String(message.docKey ?? ''))
@@ -951,13 +1019,19 @@ const handleMessage = (event: MessageEvent) => {
     case 'focusTab':
       if (typeof message.tab === 'string') switchTab(message.tab)
       break
+    case 'revealUiOverrides':
+      revealUiOverrides(Array.isArray(message.keys) ? message.keys.map(String) : [])
+      break
+    case 'openSnippetDraft':
+      if (message.snippet) void handleSaveCustomSnippet(message.snippet)
+      break
     case 'focusInsertSearch':
       void focusInsertSearch()
       break
   }
 }
 
-defineExpose({ switchTab, focusInsertSearch })
+defineExpose({ switchTab, focusInsertSearch, openSnippetDraft: handleSaveCustomSnippet })
 
 // Initialize
 onMounted(() => {

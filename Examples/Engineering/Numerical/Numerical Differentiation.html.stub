@@ -13,7 +13,9 @@
     <var>x</var>
    </sup>
   </span>
-  , Point -
+ </p>
+ <p>
+  Point -
   <span class="eq">
    <var>a</var>
    = 100
@@ -200,7 +202,6 @@
    <var>x</var>
    <sup>2</sup>
    )
-   <b class="err" title=" Warning! Function redefined.">!!!</b>
   </span>
   , Point -
   <span class="eq">

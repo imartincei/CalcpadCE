@@ -1,8 +1,12 @@
 # Calcpad S3 Server
 
-A shared library and project store for Calcpad worksheets. It is an ASP.NET Core API (`Calcpad.S3Server`) in front of [Garage](https://garagehq.deuxfleurs.fr/), accessed through the AWS S3 SDK, with a SQLite user store.
+User docs are in [docs/s3-server.md](../../docs/s3-server.md).
 
-The desktop app and VS Code don't talk to this server directly. The local Calcpad server signs in through `/api/s3` (see [../backend/API_SCHEMA.md](../backend/API_SCHEMA.md)) and mirrors files into an `s3cache/` folder next to its `logs/` folder.
+A shared library and project store for Calcpad worksheets.
+It is an ASP.NET Core API (`Calcpad.S3Server`) in front of [Garage](https://garagehq.deuxfleurs.fr/), accessed through the AWS S3 SDK, with a SQLite user store.
+
+The desktop app and VS Code don't talk to this server directly.
+The local Calcpad server signs in through `/api/s3` (see [../backend/API_SCHEMA.md](../backend/API_SCHEMA.md)) and mirrors files into an `s3cache/` folder next to its `logs/` folder.
 
 ## Run
 
@@ -11,7 +15,9 @@ cp .env.example .env    # fill in the secrets
 docker compose up --build
 ```
 
-On first start, `garage-init` assigns the Garage layout and creates an access key that is allowed to create buckets. The S3 server seeds an admin user from `ADMIN_USERNAME`/`ADMIN_PASSWORD` when the user store is empty. The API listens on `http://localhost:9430` (set with `S3_SERVER_PORT`).
+On first start, `garage-init` assigns the Garage layout and creates an access key that is allowed to create buckets.
+The S3 server seeds an admin user from `ADMIN_USERNAME`/`ADMIN_PASSWORD` when the user store is empty.
+The API listens on `http://localhost:9430` (set with `S3_SERVER_PORT`).
 
 ## Worksheets
 
@@ -40,11 +46,15 @@ These, plus `lastUpdatedBy`/`lastUpdatedAt`, are written to both the worksheet's
 
 Garage has no bucket versioning, so the previous version is copied to `.versions/{key}/{id}{ext}` before it is overwritten.
 
-An upload must be based on the latest version. Its footer `id` (or the `If-Match` header) has to match the latest version's `id`, otherwise the upload is rejected with 409. `If-Match: *` overwrites anyway.
+An upload must be based on the latest version.
+Its footer `id` (or the `If-Match` header) has to match the latest version's `id`, otherwise the upload is rejected with 409.
+`If-Match: *` overwrites anyway.
 
 ## Access levels
 
-Users have a global role: `Viewer` (read), `Contributor` (upload and delete), or `Admin` (buckets, users and grants). A per-bucket grant overrides the global role, and a `None` grant denies access. Global admins are always admins.
+Users have a global role: `Viewer` (read), `Contributor` (upload and delete), or `Admin` (buckets, users, and grants).
+A per-bucket grant overrides the global role, and a `None` grant denies access.
+Global admins are always admins.
 
 ## API
 

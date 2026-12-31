@@ -10,18 +10,29 @@
     </div>
 
     <div class="settings-container">
+      <section v-show="favoritesVisible" class="settings-section favorites-section">
+        <h3 class="section-header" @click="toggle('favorites')">
+          <span class="expand-icon" :class="{ collapsed: isCollapsed('favorites') }">&#x25BC;</span>
+          <span class="favorites-star">★</span> {{ t('Favorites') }}
+        </h3>
+        <div v-show="bodyVisible('favorites')" class="section-body">
+          <p v-if="favoriteSettings.length === 0" class="favorites-empty">{{ t('Star a setting to pin it here.') }}</p>
+          <div v-for="id in favoriteSettings" :id="favoriteSlotId(id)" :key="id"></div>
+        </div>
+      </section>
+
       <section v-show="sectionVisible('language')" class="settings-section">
         <h3 class="section-header" @click="toggle('language')">
           <span class="expand-icon" :class="{ collapsed: isCollapsed('language') }">&#x25BC;</span>
           {{ t('Language') }}
         </h3>
         <div v-show="bodyVisible('language')" class="section-body">
-          <div class="setting-group">
+          <SettingRow section="language" row="uiLanguage">
             <label for="uiLanguage">{{ t('Language:') }}</label>
             <select id="uiLanguage" v-model="localeSetting" @change="changeLocale">
               <option v-for="opt in LOCALE_OPTIONS" :key="opt.value" :value="opt.value">{{ tt(opt.label) }}</option>
             </select>
-          </div>
+          </SettingRow>
         </div>
       </section>
       <section v-show="sectionVisible('math')" class="settings-section">
@@ -30,12 +41,7 @@
           <CalcpadSearchHighlight :text="t('Math Settings')" :query="query" />
         </h3>
         <div v-show="bodyVisible('math')" class="section-body">
-          <div
-            v-for="spec in MATH_KEYS"
-            :key="spec.key"
-            v-show="rowVisible('math', spec.key)"
-            class="setting-group"
-          >
+          <SettingRow v-for="spec in MATH_KEYS" :key="spec.key" section="math" :row="spec.key">
             <label v-if="spec.type === 'boolean'">
               <input
                 type="checkbox"
@@ -78,7 +84,7 @@
                 @input="updateSettings"
               />
             </template>
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -88,20 +94,15 @@
           <CalcpadSearchHighlight text="Plot Settings" :query="query" />
         </h3>
         <div v-show="bodyVisible('plot')" class="section-body">
-          <div
-            v-for="spec in PLOT_KEYS_A"
-            :key="spec.key"
-            v-show="rowVisible('plot', spec.key)"
-            class="setting-group"
-          >
+          <SettingRow v-for="spec in PLOT_KEYS_A" :key="spec.key" section="plot" :row="spec.key">
             <label>
               <input type="checkbox" v-model="settingModel(spec.key).value" @change="updateSettings" />
               <CalcpadSearchHighlight :text="tt(spec.label)" :query="query" />
               <span v-if="spec.detail" class="setting-info" :title="tt(spec.detail)">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('plot', 'screenScale')" class="setting-group">
+          <SettingRow section="plot" row="screenScale">
             <label for="screenScaleFactor">
               <CalcpadSearchHighlight text="Screen Scale Factor:" :query="query" />
             </label>
@@ -114,14 +115,9 @@
               step="0.1"
               @input="updateSettings"
             />
-          </div>
+          </SettingRow>
 
-          <div
-            v-for="spec in PLOT_KEYS_B"
-            :key="spec.key"
-            v-show="rowVisible('plot', spec.key)"
-            class="setting-group"
-          >
+          <SettingRow v-for="spec in PLOT_KEYS_B" :key="spec.key" section="plot" :row="spec.key">
             <label v-if="spec.type === 'boolean'">
               <input type="checkbox" v-model="settingModel(spec.key).value" @change="updateSettings" />
               <CalcpadSearchHighlight :text="tt(spec.label)" :query="query" />
@@ -148,9 +144,9 @@
                 @input="updateSettings"
               />
             </template>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('plot', 'lightDirection')" class="setting-group">
+          <SettingRow section="plot" row="lightDirection">
             <label for="lightDirection">
               <CalcpadSearchHighlight text="Light Direction:" :query="query" />
             </label>
@@ -168,14 +164,9 @@
               <option value="South">South</option>
               <option value="SouthEast">SouthEast</option>
             </select>
-          </div>
+          </SettingRow>
 
-          <div
-            v-for="spec in PLOT_KEYS_C"
-            :key="spec.key"
-            v-show="rowVisible('plot', spec.key)"
-            class="setting-group"
-          >
+          <SettingRow v-for="spec in PLOT_KEYS_C" :key="spec.key" section="plot" :row="spec.key">
             <label :for="spec.key">
               <CalcpadSearchHighlight :text="tt(spec.label)" :query="query" />:
               <span v-if="spec.detail" class="setting-info" :title="tt(spec.detail)">ⓘ</span>
@@ -190,7 +181,7 @@
               :title="settingErrors[spec.key] || undefined"
               @input="updateSettings"
             />
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -200,7 +191,7 @@
           <CalcpadSearchHighlight text="Units" :query="query" />
         </h3>
         <div v-show="bodyVisible('units')" class="section-body">
-          <div v-show="rowVisible('units', 'isUs')" class="setting-group">
+          <SettingRow section="units" row="isUs">
             <label for="nonMetricUnits">
               <CalcpadSearchHighlight text="Non-Metric Units:" :query="query" />
               <span class="setting-info" title="Selects US or UK definitions for bare unit names that differ between the two systems (gal, ton, cwt, pt, qt, bbl, tonf, therm, etc.).">ⓘ</span>
@@ -213,7 +204,7 @@
               <option :value="false">UK (Imperial)</option>
               <option :value="true">US Customary</option>
             </select>
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -223,12 +214,7 @@
           <CalcpadSearchHighlight text="PDF Export" :query="query" />
         </h3>
         <div v-show="bodyVisible('pdf')" class="section-body">
-          <div
-            v-for="spec in pdfKeys"
-            :key="spec.key"
-            v-show="rowVisible('pdf', spec.key)"
-            class="setting-group"
-          >
+          <SettingRow v-for="spec in pdfKeys" :key="spec.key" section="pdf" :row="spec.key">
             <label :for="'pdf-' + spec.key">
               <CalcpadSearchHighlight :text="tt(spec.label)" :query="query" />:
               <span class="setting-info" :title="tt(spec.detail)">ⓘ</span>
@@ -260,13 +246,13 @@
               @input="updatePdfSettings"
             />
             <span v-if="pdfErrors[spec.key]" class="setting-error">{{ pdfErrors[spec.key] }}</span>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('pdf', 'reset')" class="settings-actions">
+          <SettingRow section="pdf" row="reset" row-class="settings-actions">
             <button @click="resetPdfSettings" class="reset-button">
               <CalcpadSearchHighlight text="Reset PDF Settings" :query="query" />
             </button>
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -276,7 +262,7 @@
           User
         </h3>
         <div v-show="bodyVisible('user')" class="section-body">
-          <div v-show="rowVisible('user', 'userName')" class="setting-group">
+          <SettingRow section="user" row="userName">
             <label for="userName">
               User Name:
               <span class="setting-info" title="Recorded in a file's info (Info tab) as its author, who last updated it, and who reviewed it.">ⓘ</span>
@@ -288,11 +274,11 @@
               placeholder="e.g. jsmith"
               @change="updateUserName"
             />
-          </div>
-          <div v-if="versionConfig.isVSCode || versionConfig.isDesktop" v-show="rowVisible('user', 's3Url')" class="setting-group">
+          </SettingRow>
+          <SettingRow v-if="versionConfig.isVSCode || versionConfig.isDesktop" section="user" row="s3Url">
             <label for="s3Url">
-              S3 Server URL:
-              <span class="setting-info" title="Address of the S3 server. When set, the S3 tab lets you sign in, browse buckets and upload files.">ⓘ</span>
+              <CalcpadSearchHighlight text="S3 Server URL:" :query="query" />
+              <span class="setting-info" title="Address of the S3 server. When set, the S3 tab lets you sign in, browse buckets, and upload files.">ⓘ</span>
             </label>
             <input
               id="s3Url"
@@ -301,7 +287,7 @@
               placeholder="e.g. https://s3.example.com"
               @change="updateS3Url"
             />
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -311,7 +297,7 @@
           <CalcpadSearchHighlight text="Editor" :query="query" />
         </h3>
         <div v-show="bodyVisible('editor')" class="section-body">
-          <div v-show="rowVisible('editor', 'quickTyping')" class="setting-group">
+          <SettingRow section="editor" row="quickTyping">
             <label>
               <input
                 v-model="enableQuickTyping"
@@ -321,9 +307,9 @@
               <CalcpadSearchHighlight text="Enable Quick Typing" :query="query" />
               <span class="setting-info" title="Type shortcuts like ~a → α, ~' → ′">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'commentFormat')" class="setting-group">
+          <SettingRow section="editor" row="commentFormat">
             <label for="commentFormat">
               <CalcpadSearchHighlight text="Comment Format:" :query="query" />
             </label>
@@ -336,9 +322,9 @@
               <option value="html">HTML</option>
               <option value="markdown">Markdown</option>
             </select>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'formattingHotkeys')" class="setting-group">
+          <SettingRow section="editor" row="formattingHotkeys">
             <label>
               <input
                 v-model="enableFormattingHotkeys"
@@ -348,9 +334,9 @@
               <CalcpadSearchHighlight text="Enable Formatting Hotkeys" :query="query" />
               <span class="setting-info" title="Ctrl+B for bold, Ctrl+I for italic, etc.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'previewCursorSync')" class="setting-group">
+          <SettingRow section="editor" row="previewCursorSync">
             <label>
               <input
                 v-model="enablePreviewCursorSync"
@@ -360,9 +346,9 @@
               <CalcpadSearchHighlight text="Sync Preview to Cursor Line" :query="query" />
               <span class="setting-info" title="Scroll the preview to follow the line the cursor is on in the editor.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'autoRun')" class="setting-group">
+          <SettingRow section="editor" row="autoRun">
             <label>
               <input
                 v-model="enableAutoRun"
@@ -372,9 +358,9 @@
               <CalcpadSearchHighlight text="Auto-Run Preview" :query="query" />
               <span class="setting-info" title="When off, the preview only re-renders when it is first opened or a manual run is triggered.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-if="!versionConfig.isWeb" v-show="rowVisible('editor', 'autoInputMode')" class="setting-group">
+          <SettingRow v-if="!versionConfig.isWeb" section="editor" row="autoInputMode">
             <label>
               <input
                 v-model="enableAutoInputMode"
@@ -384,9 +370,9 @@
               <CalcpadSearchHighlight text="Open #UI Documents in Input Mode" :query="query" />
               <span class="setting-info" title="A document declaring #UI controls opens as its input form the first time you open it.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'previewUiOverrides')" class="setting-group">
+          <SettingRow section="editor" row="previewUiOverrides">
             <label>
               <input
                 v-model="enablePreviewUiOverrides"
@@ -396,9 +382,9 @@
               <CalcpadSearchHighlight text="Apply #UI Values in Preview" :query="query" />
               <span class="setting-info" title="Preview normally shows the document's own values. Turn this on to render it with the values entered into the input form instead, for tracking down an error that only appears once a form is filled in.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'previewPdf')" class="setting-group">
+          <SettingRow section="editor" row="previewPdf">
             <label>
               <input
                 v-model="enablePreviewPdf"
@@ -408,9 +394,9 @@
               <CalcpadSearchHighlight text="Render Preview as PDF" :query="query" />
               <span class="setting-info" title="Preview and Report show the PDF export itself, with its exact pages, headers, and footers. Slower than the HTML preview.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'showFileMetadata')" class="setting-group">
+          <SettingRow section="editor" row="showFileMetadata">
             <label>
               <input
                 v-model="showFileMetadata"
@@ -420,9 +406,33 @@
               <CalcpadSearchHighlight text="Show File Metadata" :query="query" />
               <span class="setting-info" title="Show the file info and saved #UI values comments at the end of the file. They are hidden by default and edited in the Properties tab.">ⓘ</span>
             </label>
-          </div>
+          </SettingRow>
 
-          <div v-if="versionConfig.isWebOrDesktop" v-show="rowVisible('editor', 'completionDelayMs')" class="setting-group">
+          <SettingRow section="editor" row="showUiOverrideHints">
+            <label>
+              <input
+                v-model="showUiOverrideHints"
+                type="checkbox"
+                @change="updateShowUiOverrideHints"
+              />
+              <CalcpadSearchHighlight text="Show UI Override Hints" :query="query" />
+              <span class="setting-info" title="Show saved #UI values above the lines they apply to: the value for a lone #UI control, a count for loops, macro calls and #include lines. Click one to edit it in the Properties tab.">ⓘ</span>
+            </label>
+          </SettingRow>
+
+          <SettingRow section="editor" row="autoSyncUiValues">
+            <label>
+              <input
+                v-model="autoSyncUiValues"
+                type="checkbox"
+                @change="updateAutoSyncUiValues"
+              />
+              <CalcpadSearchHighlight text="Auto-Sync #UI Values" :query="query" />
+              <span class="setting-info" title="For #UI lines in this file excluding loops, macros, and includes: a value entered in the input form is written into the #UI line, and editing the value on that line removes its saved override.">ⓘ</span>
+            </label>
+          </SettingRow>
+
+          <SettingRow v-if="versionConfig.isWebOrDesktop" section="editor" row="completionDelayMs">
             <label for="completionDelayMs">
               <CalcpadSearchHighlight text="Completion Delay (ms):" :query="query" />
               <span class="setting-info" title="How long to wait before showing code suggestions while typing. Zero shows them immediately.">ⓘ</span>
@@ -436,9 +446,9 @@
               required
               @change="updateCompletionDelayMs"
             />
-          </div>
+          </SettingRow>
 
-          <div v-if="versionConfig.isDesktop" v-show="rowVisible('editor', 'fontFamily')" class="setting-group">
+          <SettingRow v-if="versionConfig.isDesktop" section="editor" row="fontFamily">
             <label for="editorFontFamily">
               <CalcpadSearchHighlight text="Font Family:" :query="query" />
               <span class="setting-info" title="JuliaMono is the bundled default. Drop .woff2/.woff/.ttf/.otf files into the fonts folder to make them available here.">ⓘ</span>
@@ -464,8 +474,8 @@
                 :value="editorFontFamily"
               >{{ editorFontFamily }} (missing)</option>
             </select>
-          </div>
-          <div v-if="versionConfig.isDesktop" v-show="rowVisible('editor', 'fontsFolder')" class="setting-group">
+          </SettingRow>
+          <SettingRow v-if="versionConfig.isDesktop" section="editor" row="fontsFolder">
             <button
               class="diagnostics-button"
               title="Open the folder where custom fonts can be dropped. Reopen the Font Family picker to pick up new fonts."
@@ -473,9 +483,9 @@
             >
               <CalcpadSearchHighlight text="Open Fonts Folder" :query="query" />
             </button>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'previewTheme')" class="setting-group">
+          <SettingRow section="editor" row="previewTheme">
             <label for="previewTheme">
               <CalcpadSearchHighlight text="Preview Theme:" :query="query" />
             </label>
@@ -488,9 +498,9 @@
               <option value="light">Light</option>
               <option value="dark">Dark</option>
             </select>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'darkBackground')" class="setting-group">
+          <SettingRow section="editor" row="darkBackground">
             <label for="darkBackground">
               <CalcpadSearchHighlight text="Dark Mode Background:" :query="query" />
             </label>
@@ -509,9 +519,9 @@
                 Reset
               </button>
             </div>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'colorTheme')" class="setting-group">
+          <SettingRow section="editor" row="colorTheme">
             <label for="colorTheme">
               <CalcpadSearchHighlight text="Color Theme:" :query="query" />
             </label>
@@ -540,9 +550,9 @@
                 >{{ t.label }}</option>
               </optgroup>
             </select>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('editor', 'linterMinSeverity')" class="setting-group">
+          <SettingRow section="editor" row="linterMinSeverity">
             <label for="linterMinSeverity">
               <CalcpadSearchHighlight text="Linter Minimum Severity:" :query="query" />
             </label>
@@ -555,7 +565,7 @@
               <option value="warning">Warning</option>
               <option value="information">Information (all)</option>
             </select>
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -565,7 +575,45 @@
           <CalcpadSearchHighlight text="Formatting" :query="query" />
         </h3>
         <div v-show="bodyVisible('formatting')" class="section-body">
-          <slot name="formatting"></slot>
+          <SettingRow section="formatting" row="prettify">
+            <slot name="formatting"></slot>
+          </SettingRow>
+        </div>
+      </section>
+
+      <section v-show="sectionVisible('shortcuts')" class="settings-section">
+        <h3 class="section-header" @click="toggle('shortcuts')">
+          <span class="expand-icon" :class="{ collapsed: isCollapsed('shortcuts') }">&#x25BC;</span>
+          <CalcpadSearchHighlight :text="t('Keyboard Shortcuts')" :query="query" />
+        </h3>
+        <div v-show="bodyVisible('shortcuts')" class="section-body">
+          <div
+            v-for="entry in shortcutEntries"
+            v-show="rowVisible('shortcuts', entry.id)"
+            :key="entry.id"
+            class="shortcut-row"
+          >
+            <div class="shortcut-line">
+              <CalcpadSearchHighlight class="shortcut-label" :text="entry.label" :query="query" />
+              <button
+                class="shortcut-key"
+                :class="{ modified: entry.modified, unassigned: !entry.hotkey }"
+                :title="t('Change shortcut')"
+                @click="recordingShortcut = recordingShortcut === entry.id ? null : entry.id"
+              >{{ entry.hotkey ? formatHotkey(normalizeHotkey(entry.hotkey) ?? entry.hotkey) : t('Unassigned') }}</button>
+            </div>
+            <HotkeyRecorder
+              v-if="recordingShortcut === entry.id"
+              :binding-id="entry.id"
+              :current="entry.hotkey"
+              :default-value="defaultKeybinding(entry.id)"
+              :keybindings="keybindings"
+              :extra-reserved="hostHotkeys"
+              :label-for="labelFor"
+              @save="saveShortcut(entry.id, $event)"
+              @cancel="recordingShortcut = null"
+            />
+          </div>
         </div>
       </section>
 
@@ -575,7 +623,7 @@
           <CalcpadSearchHighlight text="Server Settings" :query="query" />
         </h3>
         <div v-show="bodyVisible('server')" class="section-body">
-          <div v-show="rowVisible('server', 'url')" class="setting-group">
+          <SettingRow section="server" row="url">
             <label for="serverUrl">
               <CalcpadSearchHighlight text="Remote Server URL:" :query="query" />
             </label>
@@ -585,7 +633,7 @@
               type="text"
               @input="updateSettings"
             />
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -595,7 +643,7 @@
           <CalcpadSearchHighlight text="Diagnostics" :query="query" />
         </h3>
         <div v-show="bodyVisible('diagnostics')" class="section-body">
-          <div v-show="rowVisible('diagnostics', 'logsFolder')" class="setting-group">
+          <SettingRow section="diagnostics" row="logsFolder">
             <button
               class="diagnostics-button"
               title="Opens the folder containing server logs and the most recent crash dump."
@@ -603,9 +651,9 @@
             >
               <CalcpadSearchHighlight text="Open Logs Folder" :query="query" />
             </button>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('diagnostics', 'logLevel')" class="setting-group">
+          <SettingRow section="diagnostics" row="logLevel">
             <label for="logLevel">
               <CalcpadSearchHighlight text="Log Level:" :query="query" />
               <span class="setting-info" :title="logLevelDetail">&#9432;</span>
@@ -621,9 +669,9 @@
                 :value="opt.value"
               >{{ tt(opt.label) }}</option>
             </select>
-          </div>
+          </SettingRow>
 
-          <div v-if="versionConfig.isWebOrDesktop" v-show="rowVisible('diagnostics', 'maxOutputLines')" class="setting-group">
+          <SettingRow v-if="versionConfig.isWebOrDesktop" section="diagnostics" row="maxOutputLines">
             <label for="maxOutputLines">
               <CalcpadSearchHighlight text="Max Output Lines (per channel):" :query="query" />
               <span class="setting-info" title="Lines retained in each Output channel before older lines are dropped. Lower values reduce memory use and improve responsiveness when logs are noisy.">ⓘ</span>
@@ -637,9 +685,9 @@
               step="100"
               @change="updateMaxOutputLines"
             />
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('diagnostics', 'maxPreviewSize')" class="setting-group">
+          <SettingRow section="diagnostics" row="maxPreviewSize">
             <label for="maxPreviewSize">
               <CalcpadSearchHighlight text="Max Preview Size (MB):" :query="query" />
               <span class="setting-info" title="A worksheet that renders to more HTML than this is not shown in the preview — showing it risks running the app out of memory. Exporting to PDF, HTML or DOCX is unaffected. Raise it only if you need very large documents on screen.">ⓘ</span>
@@ -653,9 +701,9 @@
               step="8"
               @change="updateMaxPreviewSize"
             />
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('diagnostics', 'maxPreviewConsoleMessages')" class="setting-group">
+          <SettingRow section="diagnostics" row="maxPreviewConsoleMessages">
             <label for="maxPreviewConsoleMessages">
               <CalcpadSearchHighlight text="Max Preview Console Messages:" :query="query" />
               <span class="setting-info" title="How many console lines one preview render may relay before the rest are dropped. A worksheet whose scripts log in a loop can otherwise flood the console channel. Raise it when debugging a script, lower it when a library is noisy. Each line is clipped to 4 KB regardless.">ⓘ</span>
@@ -669,7 +717,7 @@
               step="100"
               @change="updateMaxPreviewConsoleMessages"
             />
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -679,7 +727,7 @@
           <CalcpadSearchHighlight text="Configuration" :query="query" />
         </h3>
         <div v-show="bodyVisible('configuration')" class="section-body">
-          <div v-show="rowVisible('configuration', 'activeConfig')" class="setting-group">
+          <SettingRow section="configuration" row="activeConfig">
             <label for="activeConfig">
               <CalcpadSearchHighlight text="Active Config:" :query="query" />
             </label>
@@ -694,9 +742,9 @@
                 :value="name"
               >{{ name }}</option>
             </select>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('configuration', 'saveConfig')" class="setting-group">
+          <SettingRow section="configuration" row="saveConfig">
             <label for="configName">
               <CalcpadSearchHighlight text="Save current settings as:" :query="query" />
             </label>
@@ -716,16 +764,16 @@
               </button>
             </div>
             <span v-if="saveError" class="setting-error">{{ saveError }}</span>
-          </div>
+          </SettingRow>
 
-          <div v-show="rowVisible('configuration', 'actions')" class="settings-actions">
+          <SettingRow section="configuration" row="actions" row-class="settings-actions">
             <button @click="openSettingsFolder" class="reset-button">
               <CalcpadSearchHighlight text="Open Settings Folder" :query="query" />
             </button>
             <button @click="resetSettings" class="reset-button">
               <CalcpadSearchHighlight text="Reset to Default" :query="query" />
             </button>
-          </div>
+          </SettingRow>
         </div>
       </section>
 
@@ -741,16 +789,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, reactive, nextTick } from 'vue'
+import { ref, watch, computed, reactive, nextTick, provide, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CalcpadSearchField from './CalcpadSearchField.vue'
 import CalcpadSearchHighlight from './CalcpadSearchHighlight.vue'
 import CollapseAllButton from './CollapseAllButton.vue'
+import SettingRow from './SettingRow.vue'
+import HotkeyRecorder from './HotkeyRecorder.vue'
+import { SETTING_ROW_CONTEXT } from './setting-row-context'
+import { readCustomizations } from '../../services/customizations'
+import type { UserCustomizations } from '../../services/customizations'
+import { formatHotkey, normalizeHotkey } from '../../services/hotkeys'
+import type { HotkeyBinding } from '../../services/hotkeys'
+import { KEYBINDING_COMMANDS, SETTING_KEYBINDING_PREFIX, defaultKeybinding, keybindingCommand } from '../../services/keybindings'
+import { SETTING_TOGGLES } from '../../services/setting-actions'
 import type { WritableComputedRef } from 'vue'
 import type { PdfSettings, Settings, ThemeInfo, VersionConfig } from '../types'
 import { DEFAULT_PDF_SETTINGS, DEFAULT_VERSION_CONFIG } from '../types'
 import { getDefaultSettings, METADATA_SETTINGS_KEYS, validateSettingValue, SETTINGS_PATH, LOG_LEVEL_OPTIONS, DEFAULT_COMPLETION_DELAY_MS } from '../../types/settings'
-import { PDF_SETTING_KEYS, validatePdfValue } from '../../types/pdf-settings'
+import { PDF_SETTING_KEYS, validatePdfValue, canonicalPdfValue } from '../../types/pdf-settings'
 import { specForKey } from '../../types/catalog'
 import { LOCALE_OPTIONS, readLocaleSetting, resolveLocale, writeLocaleSetting, type LocaleSetting } from '../../i18n'
 import {
@@ -783,6 +840,8 @@ interface Props {
   initialEnablePreviewUiOverrides?: boolean
   initialEnablePreviewPdf?: boolean
   initialShowFileMetadata?: boolean
+  initialShowUiOverrideHints?: boolean
+  initialAutoSyncUiValues?: boolean
   initialDarkBackground?: string
   initialLinterMinSeverity?: string
   initialLogLevel?: string
@@ -797,10 +856,12 @@ interface Props {
   initialAvailableFonts?: string[]
   initialUserName?: string
   initialS3Url?: string
-  /** A setting to bring into view and focus, by its section and input id. */
-  focusRequest?: { section: string; id: string } | null
+  /** A setting to bring into view and focus, by its section and input id, or by its setting id. */
+  focusRequest?: { section: string; id: string; settingId?: string } | null
   appVersion?: string
   pdfSettings?: PdfSettings
+  customizations?: UserCustomizations
+  hostHotkeys?: HotkeyBinding[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -817,6 +878,8 @@ const props = withDefaults(defineProps<Props>(), {
   initialEnablePreviewUiOverrides: false,
   initialEnablePreviewPdf: false,
   initialShowFileMetadata: false,
+  initialShowUiOverrideHints: false,
+  initialAutoSyncUiValues: false,
   initialDarkBackground: '#1a1a2e',
   initialLinterMinSeverity: 'information',
   initialLogLevel: 'warning',
@@ -833,7 +896,9 @@ const props = withDefaults(defineProps<Props>(), {
   initialS3Url: '',
   focusRequest: null,
   appVersion: '',
-  pdfSettings: () => ({ ...DEFAULT_PDF_SETTINGS })
+  pdfSettings: () => ({ ...DEFAULT_PDF_SETTINGS }),
+  customizations: () => readCustomizations(() => undefined),
+  hostHotkeys: () => []
 })
 
 // Emits
@@ -850,6 +915,8 @@ const emit = defineEmits<{
   updatePreviewUiOverrides: [enabled: boolean]
   updatePreviewPdf: [enabled: boolean]
   updateShowFileMetadata: [enabled: boolean]
+  updateShowUiOverrideHints: [enabled: boolean]
+  updateAutoSyncUiValues: [enabled: boolean]
   updateDarkBackground: [color: string]
   updateLinterMinSeverity: [severity: string]
   updateLogLevel: [level: string]
@@ -870,6 +937,7 @@ const emit = defineEmits<{
   focusHandled: []
   updatePdfSettings: [settings: PdfSettings]
   resetPdfSettings: []
+  updateCustomizations: [customizations: UserCustomizations]
 }>()
 
 // State
@@ -883,7 +951,7 @@ const localSettings = ref<Settings>({ ...props.settings })
 // field order unchanged.
 const MATH_KEYS = [
   'decimals', 'degrees', 'returnAngleUnits', 'complex', 'substitute', 'formatEquations',
-  'zeroSmallMatrixElements', 'showHiddenOutput', 'maxOutputCount', 'precision', 'tol',
+  'zeroSmallMatrixElements', 'showHiddenOutput', 'calculatePost', 'maxOutputCount', 'precision', 'tol', 'macroCalls',
 ].map(k => specForKey(METADATA_SETTINGS_KEYS, k)!)
 const PLOT_KEYS_A = ['adaptivePlot'].map(k => specForKey(METADATA_SETTINGS_KEYS, k)!)
 const PLOT_KEYS_B = ['vectorGraphics', 'colorScale', 'smoothScale', 'shadows'].map(k => specForKey(METADATA_SETTINGS_KEYS, k)!)
@@ -914,8 +982,13 @@ const numberStep = (key: string) => (key === 'precision' || key === 'tol' ? 'any
 
 // Defaults first, so a settings blob written before a key existed still renders a
 // real value rather than validating `undefined` against the key's allowed set.
+// So a stored 'Landscape' still selects its option.
+const canonicalPdfSettings = (settings: object): Record<string, string | number | boolean> =>
+  Object.fromEntries(Object.entries(settings).map(([key, value]) =>
+    [key, typeof value === 'string' ? canonicalPdfValue(key, value) : value]))
+
 const localPdfSettings = reactive<Record<string, string | number | boolean>>(
-  { ...DEFAULT_PDF_SETTINGS, ...props.pdfSettings }
+  canonicalPdfSettings({ ...DEFAULT_PDF_SETTINGS, ...props.pdfSettings })
 )
 const previewTheme = ref(props.initialPreviewTheme)
 const colorTheme = ref(props.initialColorTheme)
@@ -942,6 +1015,8 @@ const enableAutoInputMode = ref(props.initialEnableAutoInputMode)
 const enablePreviewUiOverrides = ref(props.initialEnablePreviewUiOverrides)
 const enablePreviewPdf = ref(props.initialEnablePreviewPdf)
 const showFileMetadata = ref(props.initialShowFileMetadata)
+const showUiOverrideHints = ref(props.initialShowUiOverrideHints)
+const autoSyncUiValues = ref(props.initialAutoSyncUiValues)
 const darkBackground = ref(props.initialDarkBackground)
 const linterMinSeverity = ref(props.initialLinterMinSeverity)
 const logLevel = ref(props.initialLogLevel)
@@ -979,9 +1054,11 @@ const SECTION_META: Record<string, { title: string; rows: Record<string, string>
       formatEquations: 'format equations professional inline',
       zeroSmallMatrixElements: 'zero small matrix elements scientific notation',
       showHiddenOutput: 'show hidden output hide debug debugging suppressed',
+      calculatePost: 'calculate post input form ui slow lag performance',
       maxOutputCount: 'max output count rows columns matrices vectors',
       precision: 'numerical precision integration root finding tolerance',
-      tol: 'solver tolerance pcg eigensolver iterative'
+      tol: 'solver tolerance pcg eigensolver iterative',
+      macroCalls: 'macro calls dollar $ def expansion'
     }
   },
   plot: {
@@ -1042,6 +1119,8 @@ const SECTION_META: Record<string, { title: string; rows: Record<string, string>
       previewUiOverrides: 'apply ui values preview entered overrides debug troubleshoot',
       previewPdf: 'render preview as pdf print preview pages viewer',
       showFileMetadata: 'show hide file metadata info ui overrides comment footer',
+      showUiOverrideHints: 'show ui override hints codelens saved values above #ui line loop macro include',
+      autoSyncUiValues: 'auto sync ui values overrides input form write source #ui line bidirectional',
       fontFamily: 'editor font family juliamono system',
       completionDelayMs: 'completion delay autocomplete code suggestions milliseconds ms',
       fontsFolder: 'open fonts folder custom',
@@ -1054,6 +1133,10 @@ const SECTION_META: Record<string, { title: string; rows: Record<string, string>
   formatting: {
     title: 'Formatting',
     rows: { prettify: 'prettify document auto indent style tab space spaces per level trim trailing whitespace' }
+  },
+  shortcuts: {
+    title: 'Keyboard Shortcuts',
+    rows: Object.fromEntries(KEYBINDING_COMMANDS.map(c => [c.id, ('keyboard shortcut hotkey keybinding ' + c.label).toLowerCase()]))
   },
   server: {
     title: 'Server Settings',
@@ -1100,10 +1183,11 @@ const isCollapsed = (id: string) => !!collapsed[id]
 const toggle = (id: string) => { collapsed[id] = !collapsed[id] }
 const bodyVisible = (id: string) => searchActive.value || !collapsed[id]
 
+const COLLAPSIBLE = ['favorites', ...Object.keys(SECTION_META)]
 const setAll = (value: boolean) => {
-  for (const id of Object.keys(SECTION_META)) collapsed[id] = value
+  for (const id of COLLAPSIBLE) collapsed[id] = value
 }
-const allCollapsed = computed(() => Object.keys(SECTION_META).every(id => collapsed[id]))
+const allCollapsed = computed(() => COLLAPSIBLE.every(id => collapsed[id]))
 
 const rowVisible = (id: string, key: string) => {
   if (!searchActive.value) return true
@@ -1124,6 +1208,84 @@ const sectionVisible = (id: string) => {
 const anyVisible = computed(() =>
   Object.keys(SECTION_META).some(id => sectionVisible(id))
 )
+
+// Favorites, hotkeys and shortcuts
+const favoriteSettings = computed(() => props.customizations.favoriteSettings)
+const keybindings = computed(() => props.customizations.keybindings)
+const recordingShortcut = ref<string | null>(null)
+
+const splitSettingId = (id: string): [string, string] => {
+  const dot = id.indexOf('.')
+  return [id.slice(0, dot), id.slice(dot + 1)]
+}
+
+const favoritesVisible = computed(() => {
+  if (!searchActive.value) return true
+  return favoriteSettings.value.some(id => rowVisible(...splitSettingId(id)))
+})
+
+const favoriteSlotId = (id: string) => 'calcpad-fav-slot-' + id.replace(/[^\w-]/g, '-')
+
+const updateCustomizations = (patch: Partial<UserCustomizations>) => {
+  emit('updateCustomizations', { ...props.customizations, ...patch })
+}
+
+// Rows carry their labels in markup only, so the label is read back from the rendered row.
+const domReady = ref(false)
+onMounted(() => { domReady.value = true })
+const settingLabel = (id: string): string => {
+  if (SETTING_TOGGLES[id]) return tt(SETTING_TOGGLES[id].label)
+  const row = domReady.value
+    ? rootEl.value?.querySelector(`[data-setting-id="${CSS.escape(id)}"] .setting-row-main`)
+    : null
+  const text = row?.querySelector('label, button')?.textContent ?? ''
+  const cleaned = text.replace(/ⓘ/g, '').replace(/\s+/g, ' ').trim().replace(/:$/, '')
+  return cleaned || splitSettingId(id)[1].replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase())
+}
+
+const labelFor = (bindingId: string): string => {
+  if (bindingId.startsWith(SETTING_KEYBINDING_PREFIX)) {
+    return t('Setting: {name}', { name: settingLabel(bindingId.slice(SETTING_KEYBINDING_PREFIX.length)) })
+  }
+  const command = keybindingCommand(bindingId)
+  return command ? tt(command.label) : bindingId
+}
+
+const shortcutEntries = computed(() => {
+  const commands = KEYBINDING_COMMANDS.map(c => ({
+    id: c.id,
+    label: tt(c.label),
+    hotkey: keybindings.value[c.id] ?? '',
+    modified: (keybindings.value[c.id] ?? '') !== defaultKeybinding(c.id),
+  }))
+  const settings = Object.entries(keybindings.value)
+    .filter(([id, hotkey]) => id.startsWith(SETTING_KEYBINDING_PREFIX) && hotkey)
+    .map(([id, hotkey]) => ({ id, label: labelFor(id), hotkey, modified: true }))
+  return [...commands, ...settings]
+})
+
+const saveShortcut = (id: string, hotkey: string) => {
+  const next = { ...keybindings.value }
+  if (!hotkey && id.startsWith(SETTING_KEYBINDING_PREFIX)) delete next[id]
+  else next[id] = hotkey
+  updateCustomizations({ keybindings: next })
+  recordingShortcut.value = null
+}
+
+provide(SETTING_ROW_CONTEXT, {
+  rowVisible,
+  isFavorite: id => favoriteSettings.value.includes(id),
+  toggleFavorite: id => {
+    const list = favoriteSettings.value
+    updateCustomizations({ favoriteSettings: list.includes(id) ? list.filter(x => x !== id) : [...list, id] })
+  },
+  favoriteSlotSelector: id => '#' + favoriteSlotId(id),
+  hotkeyFor: id => keybindings.value[SETTING_KEYBINDING_PREFIX + id] ?? '',
+  setHotkey: (id, hotkey) => saveShortcut(SETTING_KEYBINDING_PREFIX + id, hotkey),
+  keybindings: () => keybindings.value,
+  extraReserved: () => props.hostHotkeys,
+  labelFor,
+})
 
 // Methods
 // Per-field validation against the ranges Calcpad.Core enforces. Invalid fields
@@ -1203,6 +1365,14 @@ const updatePreviewPdf = () => {
 
 const updateShowFileMetadata = () => {
   emit('updateShowFileMetadata', showFileMetadata.value)
+}
+
+const updateShowUiOverrideHints = () => {
+  emit('updateShowUiOverrideHints', showUiOverrideHints.value)
+}
+
+const updateAutoSyncUiValues = () => {
+  emit('updateAutoSyncUiValues', autoSyncUiValues.value)
 }
 
 const updateDarkBackground = () => {
@@ -1390,6 +1560,20 @@ watch(
 )
 
 watch(
+  () => props.initialShowUiOverrideHints,
+  (newValue) => {
+    showUiOverrideHints.value = newValue
+  }
+)
+
+watch(
+  () => props.initialAutoSyncUiValues,
+  (newValue) => {
+    autoSyncUiValues.value = newValue
+  }
+)
+
+watch(
   () => props.initialEnableAutoRun,
   (newValue) => {
     enableAutoRun.value = newValue
@@ -1489,7 +1673,10 @@ watch(
     searchQuery.value = ''
     collapsed[request.section] = false
     await nextTick()
-    const input = rootEl.value?.querySelector<HTMLElement>(`#${request.id}`)
+    const input = request.settingId
+      ? rootEl.value?.querySelector<HTMLElement>(
+        `[data-setting-id="${CSS.escape(request.settingId)}"]:not([data-favorite-copy]) .setting-row-main :is(input, select, textarea, button)`)
+      : rootEl.value?.querySelector<HTMLElement>(`#${request.id}`)
     input?.scrollIntoView({ block: 'center' })
     input?.focus()
     emit('focusHandled')
@@ -1507,7 +1694,7 @@ watch(
 watch(
   () => props.pdfSettings,
   (newSettings) => {
-    if (newSettings) Object.assign(localPdfSettings, DEFAULT_PDF_SETTINGS, newSettings)
+    if (newSettings) Object.assign(localPdfSettings, canonicalPdfSettings({ ...DEFAULT_PDF_SETTINGS, ...newSettings }))
   },
   { deep: true }
 )
@@ -1541,6 +1728,20 @@ watch(
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* Unwraps the Formatting slot so its inputs span the row like other settings. */
+.settings-container :deep([data-setting-id="formatting.prettify"] :is(.formatting-tab, .formatting-container)) {
+  display: contents;
+}
+
+.settings-container :deep([data-setting-id="formatting.prettify"] .formatting-container > *) {
+  grid-column: 1 / -1;
+}
+
+.settings-container :deep([data-setting-id="formatting.prettify"] .formatting-container > :first-child) {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .section-header {
@@ -1672,5 +1873,52 @@ watch(
   padding: 16px 4px;
   color: var(--vscode-descriptionForeground);
   text-align: center;
+}
+
+.favorites-star {
+  color: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+.favorites-empty {
+  margin: 0 0 12px;
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
+.shortcut-row {
+  margin-bottom: 6px;
+}
+
+.shortcut-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shortcut-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.shortcut-key {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-family: monospace;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.shortcut-key.modified {
+  border-color: var(--vscode-focusBorder);
+}
+
+.shortcut-key.unassigned {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+  font-family: inherit;
 }
 </style>

@@ -261,6 +261,15 @@
         "icon": "$(add)"
       },
       {
+        "command": "vscode-calcpad.runSettingHotkey",
+        "title": "CalcpadCE: Run Setting Hotkey"
+      },
+      {
+        "command": "vscode-calcpad.saveAsCustomSnippet",
+        "title": "CalcpadCE: Save as Custom Snippet",
+        "category": "CalcpadCE"
+      },
+      {
         "command": "vscode-calcpad.editMetadataProperties",
         "title": "CalcpadCE: Add / Edit Metadata Properties",
         "category": "CalcpadCE"
@@ -289,6 +298,18 @@
         "command": "vscode-calcpad.saveUiValues",
         "title": "CalcpadCE: Save #UI Values to Document",
         "icon": "$(save)"
+      },
+      {
+        "command": "vscode-calcpad.uiUndo",
+        "title": "Undo",
+        "category": "CalcpadCE",
+        "enablement": "calcpad.uiCanUndo"
+      },
+      {
+        "command": "vscode-calcpad.uiRedo",
+        "title": "Redo",
+        "category": "CalcpadCE",
+        "enablement": "calcpad.uiCanRedo"
       },
       {
         "command": "vscode-calcpad.uiPausePrevious",
@@ -525,6 +546,16 @@
       ],
       "webview/context": [
         {
+          "command": "vscode-calcpad.uiUndo",
+          "when": "webviewId == htmlPreviewUi || webviewId == calcpad.compiledWorksheet",
+          "group": "0_history@1"
+        },
+        {
+          "command": "vscode-calcpad.uiRedo",
+          "when": "webviewId == htmlPreviewUi || webviewId == calcpad.compiledWorksheet",
+          "group": "0_history@2"
+        },
+        {
           "command": "vscode-calcpad.copySelection",
           "when": "webviewId == htmlPreview || webviewId == htmlPreviewUnwrapped || webviewId == htmlPreviewUi || webviewId == htmlPreviewUiReport || webviewId == calcpadCompiledReport",
           "group": "1_copy"
@@ -584,6 +615,18 @@
       ],
       "commandPalette": [
         {
+          "command": "vscode-calcpad.runSettingHotkey",
+          "when": "false"
+        },
+        {
+          "command": "vscode-calcpad.uiUndo",
+          "when": "activeWebviewPanelId == htmlPreviewUi || activeCustomEditorId == calcpad.compiledWorksheet"
+        },
+        {
+          "command": "vscode-calcpad.uiRedo",
+          "when": "activeWebviewPanelId == htmlPreviewUi || activeCustomEditorId == calcpad.compiledWorksheet"
+        },
+        {
           "command": "calcpad.refreshDocumentConnected",
           "when": "false"
         },
@@ -627,6 +670,11 @@
         },
         {
           "command": "vscode-calcpad.editMetadataProperties",
+          "when": "resourceLangId == calcpad || resourceLangId == plaintext",
+          "group": "calcpad@4"
+        },
+        {
+          "command": "vscode-calcpad.saveAsCustomSnippet",
           "when": "resourceLangId == calcpad || resourceLangId == plaintext",
           "group": "calcpad@4"
         },
@@ -917,7 +965,7 @@
     "package": "npm run sync-server:slim && npm run build:vue && rollup -c --sourcemap",
     "package:full": "npm run sync-server && npm run build:vue && rollup -c --sourcemap",
     "package:lite": "npm run sync-server:slim && npm run build:vue && rollup -c --sourcemap",
-    "package:vsix": "npm run package && node scripts/stage-notices.mjs && node scripts/package-vsix.mjs",
+    "package:vsix": "npm run package && node scripts/verify-bundle.mjs && node scripts/stage-notices.mjs && node scripts/package-vsix.mjs",
     "compile-tests": "tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "build:vue": "vite build",
@@ -943,6 +991,7 @@
   },
   "dependencies": {
     "calcpad-frontend": "file:../calcpad-frontend",
+    "jsonc-parser": "^3.3.1",
     "pdfjs-dist": "6.4.299",
     "terser": "^5.46.0",
     "vue": "^3.5.21",

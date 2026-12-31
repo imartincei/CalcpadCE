@@ -3,6 +3,12 @@
   {{ super() }}
   <script src="{{ 'javascripts/jquery-3.6.3.min.js' | url }}"></script>
 {% endblock %}
+{% block announce %}
+  {%- if config.extra.beta_docs %}
+    These docs describe the beta version of CalcpadCE.
+    <a href="https://imartincei.github.io/CalcpadCE/">View the docs for the stable version</a>
+  {% endif -%}
+{% endblock %}
 {% block scripts %}
   {{ super() }}
   <script>

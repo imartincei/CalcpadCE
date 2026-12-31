@@ -10,7 +10,7 @@ namespace Calcpad.Core
     {
         private int _nx, _ny, _size;
         private const int NColors = 12;
-        private static readonly Node[] Colors = new Node[NColors];
+        private readonly Node[] _colors = new Node[NColors];
 
         private struct Map
         {
@@ -213,14 +213,14 @@ namespace Calcpad.Core
                 if (i >= NColors)
                     i = NColors - 1;
                 if (Settings.ColorScale == PlotSettings.ColorScales.Gray)
-                    red = green = blue = (byte)Colors[i].X;
+                    red = green = blue = (byte)_colors[i].X;
                 else if (Settings.ColorScale == PlotSettings.ColorScales.None)
                     red = green = blue = (byte)k;
                 else
                 {
-                    red = (byte)(k * Colors[i].X);
-                    green = (byte)(k * Colors[i].Y);
-                    blue = (byte)(k * Colors[i].Z);
+                    red = (byte)(k * _colors[i].X);
+                    green = (byte)(k * _colors[i].Y);
+                    blue = (byte)(k * _colors[i].Z);
                 }
             }
         }
@@ -231,7 +231,7 @@ namespace Calcpad.Core
             {
                 var value = (double)i / (NColors - 1);
                 GetRgb(out var red, out var green, out var blue, value);
-                Colors[i] = new Node(red, green, blue);
+                _colors[i] = new Node(red, green, blue);
             }
         }
 

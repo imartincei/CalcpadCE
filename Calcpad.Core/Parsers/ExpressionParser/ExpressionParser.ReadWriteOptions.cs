@@ -67,7 +67,7 @@ namespace Calcpad.Core
             private static string ResolveFullPath(string rawPath, string sourceDir, PathRoots pathRoots)
             {
                 if (pathRoots != null && !pathRoots.TryExpand(rawPath, out rawPath, out var tokenError))
-                    throw new MathParserException(tokenError);
+                    throw new MathParserException(tokenError, "CPD-1106", CalcpadErrorKind.Syntax);
 
                 var path = Environment.ExpandEnvironmentVariables(rawPath);
                 var fullPath = sourceDir != null

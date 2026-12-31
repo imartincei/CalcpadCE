@@ -2,14 +2,13 @@ using Calcpad.Core;
 using Calcpad.Highlighter.Tokenizer;
 using Calcpad.Highlighter.Tokenizer.Models;
 using Calcpad.Server.Controllers;
-using System.Text.RegularExpressions;
 
 namespace Calcpad.Server.Services
 {
     /// <summary>Where a stepped <c>#UI</c> form stopped, returned in <c>X-Calcpad-Pause</c>.</summary>
     public sealed record PauseInfo(string? Next, string? Previous);
 
-    public partial class CalcpadService
+    public class CalcpadService
     {
         private readonly string _tempDirectory;
 
@@ -19,6 +18,161 @@ namespace Calcpad.Server.Services
         public CalcpadService()
         {
             _tempDirectory = Path.GetTempPath();
+        }
+
+        /// <summary>
+        /// Maps Core's columns, which are in the parsed code, to the source line. Text from a macro
+        /// body covers the call; included lines cover the whole line.
+        /// </summary>
+        internal static List<CalcpadError> MapColumns(List<CalcpadError> errors, MacroTrace trace)
+        {
+            Dictionary<int, MacroTraceOutputLine>? outputs = null;
+            for (var i = 0; i < errors.Count; i++)
+            {
+                var e = errors[i];
+                if (e.Source != CalcpadErrorSource.Expression || e.StartColumn < 0 && e.AdditionalRanges is null)
+                    continue;
+
+                if (outputs is null)
+                {
+                    outputs = [];
+                    foreach (var output in trace.OutputLines)
+                        if (output.OutputLine > 0)
+                            outputs[output.OutputLine] = output;
+                }
+                var (start, end, body) = Map(e.OutputLine, e.StartColumn, e.EndColumn);
+                List<CalcpadErrorRange>? more = null;
+                foreach (var r in e.AdditionalRanges ?? [])
+                {
+                    var (rStart, rEnd, _) = Map(r.OutputLine, r.StartColumn, r.EndColumn);
+                    if (rStart >= 0)
+                        (more ??= []).Add(r with { StartColumn = rStart, EndColumn = rEnd });
+                }
+
+                errors[i] = new CalcpadError
+                {
+                    SourceLine = e.SourceLine,
+                    OutputLine = e.OutputLine,
+                    Message = e.Message,
+                    Source = e.Source,
+                    Code = e.Code,
+                    Kind = e.Kind,
+                    Severity = e.Severity,
+                    StartColumn = start,
+                    EndColumn = end,
+                    AdditionalRanges = more,
+                    CallSite = e.CallSite,
+                    IsFunctionBody = e.IsFunctionBody,
+                    Functions = WithMacroBody(e.Functions, body)
+                };
+            }
+            return errors;
+
+            (int, int, int) Map(int outputLine, int start, int end)
+            {
+                if (start < 0 || !outputs!.TryGetValue(outputLine, out var output) || output.SourceIndex < 0)
+                    return (-1, -1, -1);
+
+                var source = trace.SourceLines[output.SourceIndex];
+                if (source.File is not null)
+                    return (-1, -1, -1);
+                if (output.SourceOffsets is not { } offsets)
+                    return output.Text == source.Text ? (start, end, -1) : (-1, -1, -1);
+
+                return MapMacroColumns(trace, output, source.Text, offsets, start, end);
+            }
+
+            // A body line in this document is marked like a custom function's body
+            IReadOnlyList<CalcpadFunctionFrame>? WithMacroBody(IReadOnlyList<CalcpadFunctionFrame>? functions, int body)
+            {
+                if (body < 0 || trace.SourceLines[body].File is not null)
+                    return functions;
+
+                var name = trace.Macros.LastOrDefault(m => m.SourceIndex <= body && body <= m.EndSourceIndex)?.Name;
+                if (name is null)
+                    return functions;
+
+                return [.. functions ?? [], new CalcpadFunctionFrame(name, trace.SourceLines[body].RootLine)];
+            }
+        }
+
+        // Arguments map to themselves; any body text widens to the macro call it came from.
+        // Body is the source index of the first body line the error covers, or -1.
+        private static (int, int, int) MapMacroColumns(MacroTrace trace, MacroTraceOutputLine output, string line,
+            IReadOnlyList<int> offsets, int start, int end)
+        {
+            end = Math.Min(Math.Max(end, start + 1), offsets.Count);
+            int lo = int.MaxValue, hi = -1, body = -1;
+            var hasBody = false;
+            for (var k = start; k < end; k++)
+            {
+                var c = Column(k);
+                if (c >= 0)
+                    (lo, hi) = (Math.Min(lo, c), Math.Max(hi, c + 1));
+                else
+                {
+                    hasBody = true;
+                    if (body < 0 && offsets[k] >= 0 && trace.TryLocate(offsets[k], out var index, out _))
+                        body = index;
+                }
+            }
+            if (!hasBody)
+                return hi < 0 ? (-1, -1, -1) : (lo, hi, -1);
+
+            int before = -1, after = -1;
+            for (var k = start - 1; k >= 0 && before < 0; k--)
+                before = Column(k);
+            for (var k = end; k < offsets.Count && after < 0; k++)
+                after = Column(k);
+
+            int callStart = -1, callEnd = -1;
+            foreach (var (s, e) in MacroCalls(line, output.ExpandedMacros))
+            {
+                if (hi >= 0)
+                {
+                    // The smallest call holding the argument text
+                    if (s <= lo && hi <= e && (callStart < 0 || e - s < callEnd - callStart))
+                        (callStart, callEnd) = (s, e);
+                }
+                else if ((before < 0 || e > before) && (after < 0 || s <= after))
+                    (callStart, callEnd) = callStart < 0 ? (s, e) : (Math.Min(callStart, s), Math.Max(callEnd, e));
+            }
+            return callStart >= 0 ? (callStart, callEnd, body) : hi >= 0 ? (lo, hi, body) : (-1, -1, body);
+
+            int Column(int k) =>
+                k < offsets.Count && offsets[k] >= 0 && trace.TryLocate(offsets[k], out var index, out var column) &&
+                index == output.SourceIndex ? column : -1;
+        }
+
+        private static IEnumerable<(int Start, int End)> MacroCalls(string line, IReadOnlyList<string>? names)
+        {
+            foreach (var name in names?.Distinct() ?? [])
+            {
+                for (var at = line.IndexOf(name, StringComparison.Ordinal); at >= 0; at = line.IndexOf(name, at + 1, StringComparison.Ordinal))
+                {
+                    if (at > 0 && (char.IsLetterOrDigit(line[at - 1]) || line[at - 1] == '_'))
+                        continue;
+
+                    var stop = at + name.Length;
+                    if (stop < line.Length && line[stop] == '(')
+                    {
+                        var depth = 0;
+                        for (var j = stop; j < line.Length; j++)
+                        {
+                            if (line[j] == '(')
+                                depth++;
+                            else if (line[j] == ')' && --depth == 0)
+                            {
+                                stop = j + 1;
+                                break;
+                            }
+                        }
+                        if (depth > 0)
+                            stop = line.Length;
+                    }
+                    yield return (at, stop);
+                }
+            }
         }
 
         /// <summary>
@@ -33,7 +187,7 @@ namespace Calcpad.Server.Services
             {
                 try
                 {
-                    return ProcessIncludedContent(File.ReadAllText(fileName));
+                    return MacroParser.FilterIncludedContent(File.ReadAllText(fileName));
                 }
                 catch (Exception ex)
                 {
@@ -43,7 +197,8 @@ namespace Calcpad.Server.Services
             };
         }
 
-        public (string Html, IReadOnlyList<string> OpenXmlExpressions, IReadOnlyList<CalcpadError> Errors, PauseInfo? Pause) Convert(
+        /// <returns>Trace is what Core executed, recorded only when the run was in debug mode.</returns>
+        public (string Html, IReadOnlyList<string> OpenXmlExpressions, IReadOnlyList<CalcpadError> Errors, RuntimeTrace? Trace, PauseInfo? Pause) Convert(
             string calcpadContent,
             Settings? settings = null,
             bool forceUnwrappedCode = false,
@@ -88,14 +243,19 @@ namespace Calcpad.Server.Services
                 var showErrorLines = !(hideErrorLines ?? enableUi);
 
                 // 2. Parse macros and includes (server reads referenced files from disk).
+                // Debug records where each expanded character came from, to map error columns back
+                var macroTrace = new MacroTrace();
                 var macroParser = new MacroParser
                 {
                     Include = CreateIncludeDelegate(),
-                    SourceFilePath = sourceFilePath
+                    SourceFilePath = sourceFilePath,
+                    Trace = macroTrace,
+                    Debug = true,
+                    DefaultMacroCalls = coreSettings.MacroCalls
                 };
 
                 string outputText;
-                var hasMacroErrors = macroParser.Parse(calcpadContent, out outputText, null, 0, true);
+                macroParser.Parse(MetadataFooter.Remove(calcpadContent), out outputText, null, 0, true);
 
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -103,27 +263,24 @@ namespace Calcpad.Server.Services
                 PauseInfo? pause = null;
                 IReadOnlyList<string> openXmlExpressions = Array.Empty<string>();
                 var errors = new List<CalcpadError>(macroParser.Errors);
+                RuntimeTrace? trace = null;
 
-                if (hasMacroErrors || forceUnwrappedCode)
+                if (forceUnwrappedCode)
                 {
-                    // Forced-unwrapped with no macro errors: silently run
-                    // ExpressionParser so the code view can highlight lines that
-                    // would error in the wrapped preview. Skip when macro errors
-                    // already exist since the expression pass would just fail.
-                    if (forceUnwrappedCode && !hasMacroErrors)
+                    // Silently run ExpressionParser so the code view can highlight lines that
+                    // would error in the wrapped preview.
+                    try
                     {
-                        try
-                        {
-                            // Hard-coded rather than threaded from `write`: this pass exists only to
-                            // collect error lines, so it must never repeat the document's writes.
-                            var silent = new ExpressionParser { Settings = coreSettings, SourceFilePath = sourceFilePath, PathRoots = macroParser.PathRoots, Debug = true, AllowDataWrite = false };
-                            silent.Parse(outputText, true, false);
-                            errors.AddRange(silent.Errors);
-                        }
-                        catch (Exception silentEx)
-                        {
-                            FileLogger.LogWarning("Silent expression parse for error collection failed", silentEx.Message);
-                        }
+                        // Hard-coded rather than threaded from `write`: this pass exists only to
+                        // collect error lines, so it must never repeat the document's writes.
+                        var silent = new ExpressionParser { Settings = coreSettings, SourceFilePath = sourceFilePath, PathRoots = macroParser.PathRoots, Debug = true, AllowDataWrite = false };
+                        silent.Parse(outputText, true, false);
+                        errors.AddRange(silent.Errors);
+                        trace = silent.Trace;
+                    }
+                    catch (Exception silentEx)
+                    {
+                        FileLogger.LogWarning("Silent expression parse for error collection failed", silentEx.Message);
                     }
                     htmlResult = ConvertCodeToHtml(outputText, errors);
                 }
@@ -155,6 +312,7 @@ namespace Calcpad.Server.Services
                         if (stepPauses)
                             pause = new PauseInfo(parser.NextPauseKey, parser.PreviousPauseKey);
                         errors.AddRange(parser.Errors);
+                        trace = parser.Trace;
                         if (captureOpenXml)
                             openXmlExpressions = parser.OpenXmlExpressions.ToList();
                     }
@@ -165,13 +323,13 @@ namespace Calcpad.Server.Services
                     }
                 }
 
-                htmlResult = StripHostMetadata(htmlResult);
+                errors = MapColumns(errors, macroTrace);
 
                 // 6. Apply HTML wrapper with theme support
                 var finalHtml = WrapHtmlResult(htmlResult, theme, enableUi);
                 FileLogger.LogVerbose("Conversion completed successfully", $"Output length: {finalHtml.Length}");
 
-                return (finalHtml, openXmlExpressions, errors, pause);
+                return (finalHtml, openXmlExpressions, errors, trace, pause);
             }
             catch (OperationCanceledException)
             {
@@ -289,7 +447,11 @@ tan_angle = tan(angle°)";
                 // original source line (mirrors WPF's CodeToHtml).
                 stringBuilder.Append($"<p class=\"line-text{errClass}\" id=\"line-{lineNumber}\"{errTitle}><a class=\"line-num\" href=\"#0\" data-text=\"{sourceLine}\" title=\"Source line {sourceLine}\">{paddedSpaces}{lineNumber}</a>&emsp;│&emsp;");
 
-                if (lineText.StartsWith(ErrorString))
+                if (MacroParser.TryParseErrorLine(lineText, out _, out var failedLine, out var macroMessage))
+                {
+                    stringBuilder.Append($"<span class=\"err\">{System.Web.HttpUtility.HtmlEncode(failedLine)}: {System.Web.HttpUtility.HtmlEncode(macroMessage)}</span>");
+                }
+                else if (lineText.StartsWith(ErrorString))
                 {
                     var errorText = lineText.Length > ErrorString.Length ? lineText.Substring(ErrorString.Length) : "";
                     // MacroParser already HTML encoded the error text, but we need to preserve HTML links
@@ -498,89 +660,6 @@ tan_angle = tan(angle°)";
             {
                 // Ignore cleanup errors
             }
-        }
-
-        /// <summary>
-        /// Processes included file content to respect #local and #global directives.
-        /// Following the pattern from Calcpad.Cli.CalcpadReader.Include
-        /// <para>
-        /// A saved 'uiOverrides' comment only has any effect on the file that carries it -
-        /// the host restores it by scanning the document you have open, before #include is
-        /// expanded. A 'fileInfo' comment goes too, so an included file's details
-        /// don't show up in the host file.
-        /// </para>
-        /// </summary>
-        private static string ProcessIncludedContent(string content)
-        {
-            if (string.IsNullOrEmpty(content))
-                return content;
-
-            var isLocal = false;
-            var isHostComment = false;
-            var lines = content.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-            var outputLines = new List<string>();
-
-            foreach (var line in lines)
-            {
-                if (isHostComment)
-                {
-                    if (line.Contains("-->", StringComparison.Ordinal))
-                        isHostComment = false;
-
-                    continue;
-                }
-                if (Validator.IsKeyword(line, "#local"))
-                {
-                    isLocal = true;
-                }
-                else if (Validator.IsKeyword(line, "#global"))
-                {
-                    isLocal = false;
-                }
-                else if (IsHostCommentStart(line))
-                {
-                    isHostComment = !line.Contains("-->", StringComparison.Ordinal);
-                }
-                else
-                {
-                    // Only include lines that are not marked as local
-                    if (!isLocal)
-                    {
-                        outputLines.Add(line);
-                    }
-                }
-            }
-
-            return string.Join(Environment.NewLine, outputLines);
-        }
-
-        /// <summary>
-        /// True for the first line of a metadata comment ('<!--{...}-->) whose JSON carries
-        /// a 'uiOverrides' or 'fileInfo' key, or the footer's '<!--CalcpadCE Metadata--> anchor. A cheap substring check rather than a JSON parse,
-        /// matching the rest of this method's line-based approach - good enough since the host
-        /// always writes the keys verbatim.
-        /// </summary>
-        /// <summary>Removes the metadata footer's comments from rendered output and from the unwrapped listing.</summary>
-        internal static string StripHostMetadata(string html)
-        {
-            html = RenderedMetadataRegex().Replace(html, "");
-            return ListedMetadataRegex().Replace(html, "");
-        }
-
-        [GeneratedRegex(@"<!--(?:CalcpadCE Metadata|\{(?:(?!-->).)*?""(?:uiOverrides|fileInfo)""(?:(?!-->).)*)-->[ \t]*(?:\r?\n)?", RegexOptions.Singleline)]
-        private static partial Regex RenderedMetadataRegex();
-
-        [GeneratedRegex(@"<p class=""line-text""[^>]*>(?:(?!</p>).)*?<span class=""htmlComment"">&lt;!--(?:CalcpadCE Metadata|\{(?:(?!--&gt;).)*?&quot;(?:uiOverrides|fileInfo)&quot;(?:(?!--&gt;).)*)--&gt;</span></p>(?:\r?\n)?", RegexOptions.Singleline)]
-        private static partial Regex ListedMetadataRegex();
-
-        private static bool IsHostCommentStart(string line)
-        {
-            var trimmed = line.TrimStart();
-            return (trimmed.StartsWith('\'') || trimmed.StartsWith('"'))
-                && trimmed.Contains("<!--", StringComparison.Ordinal)
-                && (trimmed.Contains("\"uiOverrides\"", StringComparison.Ordinal)
-                    || trimmed.Contains("\"fileInfo\"", StringComparison.Ordinal)
-                    || trimmed.Contains("<!--CalcpadCE Metadata-->", StringComparison.Ordinal));
         }
     }
 }

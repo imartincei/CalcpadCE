@@ -95,6 +95,9 @@ export class TabManager {
         private idPrefix: string = '',
     ) {}
 
+    /** When true, closing the last tab leaves the manager empty instead of seeding an untitled tab. */
+    allowEmpty: () => boolean = () => false;
+
     // ---- Subscription ----
 
     onTabsChanged(listener: TabsListener): () => void {
@@ -374,7 +377,7 @@ export class TabManager {
                     this.editor.restoreViewState(nextActive.viewState);
                 }
                 this.editor.focus();
-            } else {
+            } else if (!this.allowEmpty()) {
                 // No tabs left — give the editor an empty model so it stays usable.
                 this.newUntitled();
                 return; // newUntitled() emits already
@@ -382,7 +385,7 @@ export class TabManager {
         }
 
         this.emit();
-        if (wasActive) this.emitActiveModel();
+        if (wasActive && this._activeId) this.emitActiveModel();
     }
 
     /**
@@ -561,6 +564,54 @@ export class TabManager {
     private emitActiveModel(): void {
         const t = this.findActive();
         for (const l of this.activeModelListeners) l(t?.id ?? null, t?.model ?? null);
+    }
+}
+
+function withModelEol(model: monaco.editor.ITextModel, content: string): string {
+    return content.replace(/\r\n|\r|\n/g, model.getEOL());
+}
+
+/** True when `content` (as read from disk) is what the model already holds. */
+export function documentMatches(model: monaco.editor.ITextModel, content: string): boolean {
+    return model.getValue() === withModelEol(model, content);
+}
+
+/** File path of a tab's document; null for untitled ones and models no tab owns. */
+export function documentPath(model: monaco.editor.ITextModel): string | null {
+    return docs.get(model)?.filePath ?? null;
+}
+
+export function documentDirty(model: monaco.editor.ITextModel): boolean {
+    const doc = docs.get(model);
+    return !!doc && model.getAlternativeVersionId() !== doc.savedVersionId;
+}
+
+/**
+ * Makes `content` the document's saved state in every tab sharing `model`. Only the changed
+ * span is replaced, as one undoable edit, so the cursor stays put and undo brings back the old text.
+ */
+export function reloadDocument(model: monaco.editor.ITextModel, content: string): void {
+    replaceDocumentText(model, content);
+    const doc = docFor(model);
+    doc.savedVersionId = model.getAlternativeVersionId();
+    for (const l of doc.onChanged) l();
+}
+
+/** Like reloadDocument, but leaves the saved state alone. */
+export function replaceDocumentText(model: monaco.editor.ITextModel, content: string): void {
+    const current = model.getValue();
+    const next = withModelEol(model, content);
+    if (current !== next) {
+        const max = Math.min(current.length, next.length);
+        let start = 0;
+        while (start < max && current[start] === next[start]) start++;
+        let end = 0;
+        while (end < max - start && current[current.length - 1 - end] === next[next.length - 1 - end]) end++;
+        const range = monaco.Range.fromPositions(
+            model.getPositionAt(start), model.getPositionAt(current.length - end));
+        model.pushStackElement();
+        model.pushEditOperations([], [{ range, text: next.slice(start, next.length - end) }], () => null);
+        model.pushStackElement();
     }
 }
 

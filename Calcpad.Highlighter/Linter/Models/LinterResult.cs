@@ -7,6 +7,9 @@ namespace Calcpad.Highlighter.Linter.Models
     public class LinterResult
     {
         public List<LinterDiagnostic> Diagnostics { get; set; } = new();
+
+        /// <summary>Errors in included files that this file's run already shows, kept for the files they are in.</summary>
+        public List<LinterDiagnostic> IncludeOnlyDiagnostics { get; set; } = new();
         private int _errorCount;
         private int _warningCount;
 
@@ -74,6 +77,8 @@ namespace Calcpad.Highlighter.Linter.Models
             foreach (var diagnostic in Diagnostics)
             {
                 MapDiagnosticToOriginal(diagnostic);
+                if (diagnostic.IncludeOrigins is { Count: 1 } origins)
+                    origins[0].Message = diagnostic.Message[diagnostic.IncludeMessageStart..];
             }
         }
 
@@ -89,7 +94,8 @@ namespace Calcpad.Highlighter.Linter.Models
                     break;
 
                 case LineStage.Stage2:
-                    if (Stage2Context != null)
+                    if (Stage2Context != null &&
+                        !TryMapToIncludeLine(diagnostic, Stage2Context.IncludeMap, diagnostic.StageLine, true))
                     {
                         diagnostic.Line = SourceMapper.MapStage2ToOriginal(diagnostic.StageLine, Stage2Context, Stage1Context);
                     }
@@ -98,6 +104,11 @@ namespace Calcpad.Highlighter.Linter.Models
                 case LineStage.Stage3:
                     if (Stage2Context != null && Stage3Context != null)
                     {
+                        if (TryMapToIncludeLine(diagnostic, Stage3Context.IncludeMap,
+                                Stage3Context.Stage3ToStage2Map.GetValueOrDefault(diagnostic.StageLine, diagnostic.StageLine),
+                                Stage3Context.MacroExpansions?.ContainsKey(diagnostic.StageLine) != true))
+                            break;
+
                         // Use full mapping with line continuation support
                         var mapped = SourceMapper.MapPositionToOriginal(
                             diagnostic.StageLine,
@@ -128,6 +139,25 @@ namespace Calcpad.Highlighter.Linter.Models
                     }
                     break;
             }
+        }
+
+        // The #include line has none of the included text, so all of it is marked
+        private bool TryMapToIncludeLine(LinterDiagnostic diagnostic, Dictionary<int, ContentResolution.SourceInfo> includeMap, int stage2Line, bool hasColumns)
+        {
+            if (!includeMap.TryGetValue(diagnostic.StageLine, out var source) || source.Source != "include")
+                return false;
+
+            var stage1Line = Stage2Context.Stage2ToStage1Map.GetValueOrDefault(stage2Line, stage2Line);
+            if (stage1Line < 0 || stage1Line >= Stage1Context.Lines.Count)
+                return false;
+
+            SourceMapper.MarkIncluded(diagnostic, source, hasColumns ? diagnostic.Column : -1, diagnostic.EndColumn);
+            var text = Stage1Context.Lines[stage1Line];
+            diagnostic.Line = SourceMapper.MapStage1ToOriginal(stage1Line, Stage1Context);
+            diagnostic.Column = text.Length - text.TrimStart().Length;
+            diagnostic.EndColumn = text.TrimEnd().Length;
+            diagnostic.AdditionalRanges = null;
+            return true;
         }
     }
 }

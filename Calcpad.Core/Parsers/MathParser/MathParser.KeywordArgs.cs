@@ -28,6 +28,9 @@ namespace Calcpad.Core
         // "f(3; z = 4)" → supplied arguments "3; 4" with map [0, 2]; omitted ones are filled from defaults.
         private Queue<Token> ResolveCallArguments(Queue<Token> input)
         {
+            if (FunctionCalls is not null)
+                RecordFunctionCalls(input);
+
             var hasCall = false;
             foreach (var t in input)
                 hasCall |= t.Type == TokenTypes.CustomFunction && t.Index >= 0;
@@ -53,6 +56,10 @@ namespace Calcpad.Core
                     continue;
 
                 var starts = ArgumentStarts(tokens, i + 2, close);
+                for (var k = 0; k < starts.Count; ++k)
+                    if (starts[k] == close || tokens[starts[k]].Type == TokenTypes.Divisor)
+                        throw At(Exceptions.EmptyArgument(k + 1, t.Content), tokens[starts[k] - 1], tokens[starts[k]]);
+
                 var cf = _functions[t.Index];
                 var n = cf.ParameterCount;
                 var isKeyword = new bool[starts.Count];
@@ -60,8 +67,13 @@ namespace Calcpad.Core
                 for (var k = 0; k < starts.Count; ++k)
                     hasKeyword |= isKeyword[k] = IsKeywordArgument(tokens, starts[k]);
 
-                if (!hasKeyword && starts.Count >= n)
-                    continue;
+                if (!hasKeyword)
+                {
+                    if (starts.Count > n)
+                        throw At(Exceptions.InvalidNumberOfArguments(), t, tokens[close]);
+                    if (starts.Count == n)
+                        continue;
+                }
 
                 var map = new int[starts.Count];
                 var isSupplied = new bool[n];
@@ -72,18 +84,19 @@ namespace Calcpad.Core
                     if (isKeyword[k])
                     {
                         var name = tokens[starts[k]].Content;
+                        UnrecordReadName(name);
                         index = cf.IndexOfParameter(name);
                         if (index < 0)
-                            throw Exceptions.UnknownKeywordArgument(name);
+                            throw At(Exceptions.UnknownKeywordArgument(name), t, tokens[close]);
 
                         if (isSupplied[index])
-                            throw Exceptions.DuplicateArgument(name);
+                            throw At(Exceptions.DuplicateArgument(name), t, tokens[close]);
 
                         removed ??= new bool[len];
                         removed[starts[k]] = removed[starts[k] + 1] = true;
                     }
                     else if (k > positionalCount || positionalCount >= n)
-                        throw Exceptions.InvalidNumberOfArguments();
+                        throw At(Exceptions.InvalidNumberOfArguments(), t, tokens[close]);
                     else
                         index = positionalCount++;
 
@@ -92,7 +105,7 @@ namespace Calcpad.Core
                 }
                 for (var p = 0; p < n; ++p)
                     if (!isSupplied[p] && cf.Defaults?[p] is null)
-                        throw Exceptions.InvalidNumberOfArguments();
+                        throw At(Exceptions.InvalidNumberOfArguments(), t, tokens[close]);
 
                 isResolved = true;
                 tokens[i] = new FunctionToken(t.Content)
@@ -118,11 +131,43 @@ namespace Calcpad.Core
             return output;
         }
 
+        private void RecordFunctionCalls(Queue<Token> input)
+        {
+            Token[] tokens = null;
+            var i = 0;
+            foreach (var t in input)
+            {
+                if (t.Type == TokenTypes.CustomFunction)
+                {
+                    tokens ??= input.ToArray();
+                    var close = i + 1 < tokens.Length && tokens[i + 1].Type == TokenTypes.BracketLeft
+                        ? IndexOfClosingBracket(tokens, i + 1)
+                        : -1;
+                    var isHead = i == 0 && close >= 0 && close + 1 < tokens.Length && IsAssignment(tokens[close + 1].Content);
+                    if (!isHead)
+                        RecordFunctionCall(t.Content, t.Start, close >= 0 && tokens[close].Start >= 0 ? tokens[close].Start + 1 : -1);
+                }
+                ++i;
+            }
+        }
+
+        // Spans the call from its name to its closing bracket
+        private static MathParserException At(MathParserException ex, Token name, Token close)
+        {
+            if (name.Start >= 0 && close.Start > name.Start)
+            {
+                ex.Position = name.Start;
+                ex.EndPosition = close.Start + 1;
+            }
+            return ex;
+        }
+
         private static bool IsKeywordArgument(Token[] tokens, int start) =>
             start + 1 < tokens.Length &&
             (tokens[start] is VariableToken || tokens[start].Type == TokenTypes.Unit) &&
             tokens[start + 1].Type == TokenTypes.Operator &&
-            tokens[start + 1].Content == "=";
+            tokens[start + 1].Content == "=" &&
+            !(start + 2 < tokens.Length && tokens[start + 2].Content == "=");
 
         private static int IndexOfClosingBracket(Token[] tokens, int open)
         {
