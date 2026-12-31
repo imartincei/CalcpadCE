@@ -15,11 +15,14 @@ namespace Calcpad.Core
         string BaseId { get; }
         int Version { get; }
         bool Latest { get; }
+        string Type { get; }
+        /// <summary>A module whose content is not what was submitted or approved.</summary>
+        bool Altered { get; }
     }
 
     /// <summary>One entry of a bucket's change list.</summary>
     public sealed record S3Change(string Key, string Sha256, string Id, string BaseId, int Version, bool Latest,
-        string LockedBy = null, string LockedAt = null) : IS3Version;
+        string LockedBy = null, string LockedAt = null, string Type = null, string State = null, bool Altered = false) : IS3Version;
 
     /// <summary>What a mirrored copy needs: nothing, a verified download, or a direct request for a key not listed.</summary>
     public enum S3Step { UseCopy, Download, Request }
@@ -28,6 +31,8 @@ namespace Calcpad.Core
     public sealed partial class S3ChangeList
     {
         private const string VersionMarker = ".s3version";
+
+        public const string ModuleType = "module";
 
         private readonly Dictionary<string, S3Change> _latest = new(StringComparer.Ordinal);
 
@@ -66,7 +71,10 @@ namespace Calcpad.Core
 
         public S3Change FindById(Guid id, string prefix) => FindById(Objects, id, prefix);
 
-        /// <summary>An id match is that exact version; a baseId match is the latest version.</summary>
+        /// <summary>
+        /// An id match is that exact version; a baseId match is the latest version. A copy of a module that
+        /// kept its ids never stands in for it.
+        /// </summary>
         public static T FindById<T>(IEnumerable<T> objects, Guid id, string prefix) where T : class, IS3Version
         {
             prefix = NormalizePrefix(prefix);
@@ -75,9 +83,11 @@ namespace Calcpad.Core
                 .OrderBy(o => o.Key, StringComparer.Ordinal)
                 .ThenByDescending(o => o.Version)
                 .ToList();
-            return candidates.FirstOrDefault(o => Guid.TryParse(o.Id, out var g) && g == id)
+            return candidates.Where(o => Guid.TryParse(o.Id, out var g) && g == id).MaxBy(Rank)
                 ?? candidates.Where(o => o.Latest && Guid.TryParse(o.BaseId, out var g) && g == id)
-                    .MaxBy(o => o.Version);
+                    .MaxBy(o => (Rank(o), o.Version));
+
+            static int Rank(T o) => o.Type != ModuleType ? 0 : o.Altered ? 1 : 2;
         }
 
         public static string NormalizePrefix(string prefix)

@@ -3,7 +3,9 @@ namespace Calcpad.S3Server.Models
     public enum BucketKind
     {
         Library = 1,
-        Project = 2
+        Project = 2,
+        /// <summary>One user's own bucket.</summary>
+        User = 3
     }
 
     public class Bucket
@@ -11,6 +13,8 @@ namespace Calcpad.S3Server.Models
         public string Name { get; set; } = string.Empty;
         public BucketKind Kind { get; set; } = BucketKind.Library;
         public string CreatedBy { get; set; } = string.Empty;
+        /// <summary>Set on a personal bucket.</summary>
+        public string? OwnerId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 

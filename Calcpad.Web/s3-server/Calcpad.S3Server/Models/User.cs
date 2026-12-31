@@ -16,6 +16,8 @@ namespace Calcpad.S3Server.Models
         public string Email { get; set; } = string.Empty;
         public string PasswordHash { get; set; } = string.Empty;
         public UserRole Role { get; set; } = UserRole.Contributor;
+        /// <summary>May mark module versions as vetted.</summary>
+        public bool IsQa { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? LastLoginAt { get; set; }
         public bool IsActive { get; set; } = true;

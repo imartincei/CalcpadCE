@@ -10,6 +10,23 @@ namespace Calcpad.S3Server.Data
         public DbSet<Bucket> Buckets => Set<Bucket>();
         public DbSet<BucketGrant> BucketGrants => Set<BucketGrant>();
         public DbSet<ObjectLock> Locks => Set<ObjectLock>();
+        public DbSet<ModuleReview> ModuleReviews => Set<ModuleReview>();
+        public DbSet<ModuleVersion> ModuleVersions => Set<ModuleVersion>();
+
+        /// <summary>Adds what a database from an older version lacks, since EnsureCreated changes no existing database.</summary>
+        public void Upgrade()
+        {
+            Database.EnsureCreated();
+            Database.ExecuteSqlRaw(Services.DbLockStore.CreateTable);
+            Database.ExecuteSqlRaw(Services.DbModuleStore.CreateTables);
+            if (!HasColumn("Users", "IsQa"))
+                Database.ExecuteSqlRaw("""ALTER TABLE "Users" ADD COLUMN "IsQa" INTEGER NOT NULL DEFAULT 0""");
+            if (!HasColumn("Buckets", "OwnerId"))
+                Database.ExecuteSqlRaw("""ALTER TABLE "Buckets" ADD COLUMN "OwnerId" TEXT NULL""");
+        }
+
+        private bool HasColumn(string table, string column) =>
+            Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM pragma_table_info({table}) WHERE name = {column}").Single() > 0;
 
         // SQLite returns an unspecified kind, which serializes without the Z.
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
@@ -44,6 +61,18 @@ namespace Calcpad.S3Server.Data
             {
                 entity.ToTable("Locks");
                 entity.HasKey(l => new { l.BucketName, l.Key });
+            });
+
+            modelBuilder.Entity<ModuleReview>(entity =>
+            {
+                entity.ToTable("ModuleReviews");
+                entity.HasKey(m => new { m.BucketName, m.VersionId, m.Stage, m.UserId });
+            });
+
+            modelBuilder.Entity<ModuleVersion>(entity =>
+            {
+                entity.ToTable("ModuleVersions");
+                entity.HasKey(m => new { m.BucketName, m.StorageKey });
             });
         }
     }

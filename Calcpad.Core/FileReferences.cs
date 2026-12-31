@@ -16,6 +16,9 @@ namespace Calcpad.Core
         /// <summary>The cache path of the file in <paramref name="folderPath"/> whose id (exact) or baseId (latest) matches.</summary>
         string ResolveId(string folderPath, Guid id);
 
+        /// <summary>True for the cache path, or id reference, of a module that was changed directly in storage.</summary>
+        bool IsAltered(string localPath);
+
         /// <summary>The cache path a path in a working folder reads from; null for any other path.</summary>
         string MirrorPath(string fullPath);
 
@@ -78,6 +81,12 @@ namespace Calcpad.Core
                 : RemoteProvider?.IsProtected(fullPath) == true
                     ? string.Format(Messages.Cannot_write_to_checked_out_file_0, target)
                     : null;
+
+        /// <summary>Why the file at a resolved path must not be used, or null when it may.</summary>
+        public static string ReadError(string resolvedPath, string reference) =>
+            IsRemote(resolvedPath) && RemoteProvider.IsAltered(resolvedPath)
+                ? string.Format(Messages.Module_changed_in_storage_0, reference)
+                : null;
 
         /// <summary><see cref="Resolve"/> for <c>#read</c>, which sees the worksheet's own pending output.</summary>
         public static string ResolveData(string fullPath, string worksheetPath) =>

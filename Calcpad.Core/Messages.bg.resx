@@ -613,6 +613,9 @@
   <data name="Cannot_write_to_id_or_S3_path_0" xml:space="preserve">
     <value>Не може да се записва в {0}. Идентификаторите на файлове и файловете в S3 са само за четене.</value>
   </data>
+  <data name="Module_changed_in_storage_0" xml:space="preserve">
+    <value>{0} е проверен модул, който е променен директно в хранилището, и не може да се използва. Помолете администратор на S3 да го възстанови.</value>
+  </data>
   <data name="Cannot_write_to_checked_out_file_0" xml:space="preserve">
     <value>Не може да се записва в {0}. Файлът е извлечен за редактиране от S3.</value>
   </data>

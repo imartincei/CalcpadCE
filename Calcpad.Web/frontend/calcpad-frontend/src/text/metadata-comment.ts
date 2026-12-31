@@ -155,6 +155,7 @@ export const LINT_CODES: LintCode[] = [
     { code: 'CPD-1104', description: 'Include file not found' },
     { code: 'CPD-1105', description: 'Circular #include' },
     { code: 'CPD-1106', description: 'Invalid #ProjectPath or #LibraryPath' },
+    { code: 'CPD-1107', description: 'Vetted module changed in storage' },
     { code: 'CPD-2200', description: 'Macro or include error' },
     { code: 'CPD-2201', description: 'Duplicate macro definition' },
     { code: 'CPD-2202', description: "Macro name must end with '$'" },

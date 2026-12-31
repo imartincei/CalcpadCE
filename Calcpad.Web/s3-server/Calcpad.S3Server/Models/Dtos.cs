@@ -12,11 +12,13 @@ namespace Calcpad.S3Server.Models
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public UserRole? Role { get; set; }
+        public bool IsQa { get; set; }
     }
 
     public class UpdateUserRequest
     {
         public UserRole? Role { get; set; }
+        public bool? IsQa { get; set; }
         public bool? IsActive { get; set; }
         public string? Password { get; set; }
     }
@@ -34,6 +36,7 @@ namespace Calcpad.S3Server.Models
         public string Username { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public UserRole Role { get; set; }
+        public bool IsQa { get; set; }
         public string CreatedAt { get; set; } = string.Empty;
         public string? LastLoginAt { get; set; }
         public bool IsActive { get; set; }
@@ -44,6 +47,7 @@ namespace Calcpad.S3Server.Models
             Username = user.Username,
             Email = user.Email,
             Role = user.Role,
+            IsQa = user.IsQa,
             CreatedAt = user.CreatedAt.ToString("O"),
             LastLoginAt = user.LastLoginAt?.ToString("O"),
             IsActive = user.IsActive
@@ -81,7 +85,33 @@ namespace Calcpad.S3Server.Models
         string? Author,
         string? UpdatedBy,
         string? UpdatedAt,
-        string? UploadSha256 = null) : Calcpad.Core.IS3Version;
+        string? UploadSha256 = null,
+        string? Type = null,
+        string? State = null,
+        string? BasedOn = null,
+        string? ApprovedBy = null,
+        string? ApprovedAt = null,
+        bool Altered = false) : Calcpad.Core.IS3Version;
+
+    public class ReviewRequest
+    {
+        /// <summary>False to ask for changes, which needs a note.</summary>
+        public bool Approved { get; set; }
+        public string? Note { get; set; }
+    }
+
+    public record ReviewDto(string By, string At, bool Approved, string? Note);
+
+    /// <summary>Approved once somebody has approved it and nobody asks for changes.</summary>
+    public record StageDto(string Status, IReadOnlyList<ReviewDto> Reviews)
+    {
+        public const string Pending = "pending";
+        public const string Approved = "approved";
+        public const string ChangesRequested = "changes_requested";
+    }
+
+    /// <summary>A module version waiting for approval. Outdated when another version was approved since.</summary>
+    public record SubmissionDto(ObjectInfo Info, bool Outdated, StageDto Testing, StageDto Vetting);
 
     public record LockDto(string Key, string LockedBy, string LockedAt, bool Own)
     {

@@ -66,6 +66,7 @@ namespace Calcpad.Core
 
             private static string ResolveFullPath(string rawPath, string sourceDir, PathRoots pathRoots, bool isOutput, string worksheet)
             {
+                var reference = rawPath;
                 if (pathRoots != null && !pathRoots.TryExpand(rawPath, out rawPath, out var tokenError))
                     throw new MathParserException(tokenError, "CPD-1106", CalcpadErrorKind.Syntax);
 
@@ -74,7 +75,12 @@ namespace Calcpad.Core
                     ? System.IO.Path.GetFullPath(path, sourceDir)
                     : System.IO.Path.GetFullPath(path);
                 // Output targets are never looked up or fetched.
-                return isOutput ? fullPath : FileReferences.ResolveData(fullPath, worksheet);
+                if (isOutput)
+                    return fullPath;
+                fullPath = FileReferences.ResolveData(fullPath, worksheet);
+                return FileReferences.ReadError(fullPath, reference) is { } error
+                    ? throw new MathParserException(error, "CPD-1107", CalcpadErrorKind.Values)
+                    : fullPath;
             }
 
             /// <summary>A source (up to its options) whose last path segment is a GUID with no extension.</summary>

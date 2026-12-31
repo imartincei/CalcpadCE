@@ -19,12 +19,18 @@ namespace Calcpad.Server.Controllers
         // The S3 server's limit; JSON escaping can double an upload body
         private const long MaxObjectBytes = 100 * 1024 * 1024;
         private const long MaxUploadBodyBytes = 2 * MaxObjectBytes + 1024 * 1024;
+        private static readonly HashSet<string> ImageExtensions =
+            new([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"], StringComparer.OrdinalIgnoreCase);
 
         private sealed record RemoteObject(string Key, bool Latest, string? Id, string? BaseId, int Version,
             string? UpdatedBy, string? UpdatedAt, string? Sha256 = null, string? UploadSha256 = null);
 
         public sealed record SessionRequest(string Url, string Username, string Password);
-        public sealed record UploadRequest(string Bucket, string Key, string Content, string? SourceFilePath);
+        /// <param name="Replace">The id of the version to replace, which the server archives.</param>
+        /// <param name="Module">Submits the content as a module version for approval.</param>
+        public sealed record UploadRequest(string Bucket, string Key, string Content, string? SourceFilePath,
+            string? Replace = null, bool Module = false);
+        public sealed record ImageRequest(string SourceFilePath, string Path, byte[] Data, string? Replace = null);
 
         [HttpGet("session")]
         public IActionResult GetSession() => Ok(SessionInfo());
@@ -78,8 +84,8 @@ namespace Calcpad.Server.Controllers
         }
 
         /// <summary>
-        /// Uploads worksheet text as a new file and returns its info, so the editor can stamp
-        /// the new baseId/id/version. An existing file is checked in instead.
+        /// Uploads worksheet text and returns its info, so the editor can stamp the new baseId/id/version.
+        /// An existing file is refused, unless the request names the version it replaces.
         /// </summary>
         [HttpPost("upload")]
         [RequestSizeLimit(MaxUploadBodyBytes)]
@@ -100,10 +106,64 @@ namespace Calcpad.Server.Controllers
             if (body.LongLength > MaxObjectBytes)
                 return TooLarge();
 
+            return await Put(connection, request.Bucket, key, body, info => new { info }, request.Replace, request.Module);
+        }
+
+        /// <summary>
+        /// Uploads an image pasted into a checked-out worksheet as a new file. The path is relative to
+        /// the worksheet's folder, or to the bucket when it starts with "/".
+        /// </summary>
+        [HttpPost("image")]
+        [RequestSizeLimit(MaxUploadBodyBytes)]
+        public async Task<IActionResult> UploadImage([FromBody] ImageRequest request)
+        {
+            if (session.Current is not { } connection)
+                return NotSignedIn();
+            if (Copies.Find(connection, null, request.SourceFilePath) is not var (copy, bucket, worksheet)
+                || Copies.Locate(connection, bucket, worksheet)?.Path != copy.Path
+                || Copies.Read(copy.RecordPath) is not { Output: false })
+                return BadRequest(new { error = "The worksheet is not checked out here." });
+            if (ImageKey(worksheet, request.Path) is not { } key)
+                return BadRequest(new { error = "Enter a path in the bucket, ending in .png, .jpg, .jpeg, .gif, .webp, or .svg." });
+            if (request.Data.LongLength > MaxObjectBytes)
+                return TooLarge();
+
+            var src = Path.GetRelativePath("/" + Path.GetDirectoryName(worksheet), "/" + key).Replace('\\', '/');
+            return await Put(connection, bucket, key, request.Data,
+                _ => new { key, src = src.StartsWith("../", StringComparison.Ordinal) ? src : "./" + src }, request.Replace);
+        }
+
+        /// <summary>Null when the path leaves the bucket or can't be written as an image source.</summary>
+        private static string? ImageKey(string worksheet, string path)
+        {
+            path = path.Trim().Replace('\\', '/').Normalize();
+            var parts = path.StartsWith('/') ? [] : worksheet.Split('/')[..^1].ToList();
+            foreach (var part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part == "..")
+                {
+                    if (parts.Count == 0)
+                        return null;
+                    parts.RemoveAt(parts.Count - 1);
+                }
+                else if (part != ".")
+                    parts.Add(part);
+            }
+            var key = string.Join('/', parts);
+            // A quote would end the comment, and %name% is an environment variable
+            return key.AsSpan().ContainsAny("'\"%{}") || !ImageExtensions.Contains(Path.GetExtension(key)) ? null : key;
+        }
+
+        private async Task<IActionResult> Put(S3Session.Connection connection, string bucket, string key, byte[] body,
+            Func<RemoteObject, object> answer, string? replace, bool module = false)
+        {
             using var upload = connection.CreateRequest(HttpMethod.Put,
-                $"buckets/{Uri.EscapeDataString(request.Bucket)}/objects/{S3Session.EscapeKey(key)}");
+                $"buckets/{Uri.EscapeDataString(bucket)}/{(module ? "modules" : "objects")}/{S3Session.EscapeKey(key)}");
             upload.Content = new ByteArrayContent(body);
-            upload.Headers.TryAddWithoutValidation("If-None-Match", "*");
+            if (replace is not null)
+                upload.Headers.TryAddWithoutValidation("If-Match", $"\"{replace}\"");
+            if (!module)
+                upload.Headers.TryAddWithoutValidation(replace is null ? "If-None-Match" : "X-Calcpad-Replace", replace is null ? "*" : "true");
 
             try
             {
@@ -118,8 +178,8 @@ namespace Calcpad.Server.Controllers
                 if (info?.Id is null || info.BaseId is null)
                     return BadGateway("The S3 server returned no version info.");
 
-                provider.Invalidate(request.Bucket);
-                return Ok(new { info });
+                provider.Invalidate(bucket);
+                return Ok(answer(info));
             }
             catch (Exception ex) when (IsUnreachable(ex) || ex is JsonException)
             {

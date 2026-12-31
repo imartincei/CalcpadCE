@@ -71,7 +71,8 @@ namespace Calcpad.S3Server.Services
                 Username = request.Username,
                 Email = request.Email,
                 PasswordHash = HashPassword(request.Password),
-                Role = request.Role ?? UserRole.Contributor
+                Role = request.Role ?? UserRole.Contributor,
+                IsQa = request.IsQa
             };
             db.Users.Add(user);
             await db.SaveChangesAsync();
@@ -126,6 +127,7 @@ namespace Calcpad.S3Server.Services
 
                 user.Role = role;
                 user.IsActive = isActive;
+                user.IsQa = request.IsQa ?? user.IsQa;
                 if (!string.IsNullOrEmpty(request.Password))
                     user.PasswordHash = HashPassword(request.Password);
                 await db.SaveChangesAsync();

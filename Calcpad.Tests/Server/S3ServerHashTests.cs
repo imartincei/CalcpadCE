@@ -15,7 +15,7 @@ public class S3ServerHashTests
     private readonly FakeTime _time = new();
     private readonly ObjectService _service;
 
-    public S3ServerHashTests() => _service = new ObjectService(_store, new FakeLockStore(), time: _time);
+    public S3ServerHashTests() => _service = new ObjectService(_store, new FakeLockStore(), new FakeModuleStore(), time: _time);
 
     private static string Hash(string text) => S3ChangeList.Hash(Encoding.UTF8.GetBytes(text));
 

@@ -351,6 +351,7 @@ async function bootstrap(): Promise<void> {
         });
         return index == null ? null : options[index].value;
     });
+    activeBridge.setTextPrompt(opts => appInstance.showTextPrompt(opts));
 
     // Wait for DOM to render, then set up the editor group(s)
     await nextTick();
@@ -2915,6 +2916,7 @@ async function bootstrap(): Promise<void> {
                         if (!dirty() || model.getValue() !== mine) return false;
                     }
                     const { group, id } = tabsHolding(path)[0];
+                    if ((activeGroup !== group || group.tabs.activeId !== id) && !await confirmLeaveUiDoc()) return false;
                     if (activeGroup !== group) setActiveGroup(group);
                     if (group.tabs.activeId !== id) group.tabs.activate(id);
                     return saveActive();

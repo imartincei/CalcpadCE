@@ -408,3 +408,15 @@ test('adopting a footer keeps the text and its title', () => {
     const written = readFileInfo(merged.split('\n'));
     assert.deepEqual([written.id, written.version, written.title], ['new', '9', 'Edited']);
 });
+
+test('a saved copy of a version is opened, and cancelling saves nothing', async () => {
+    const doc = fake({ text: null, keepAs: ['/x/beam.cpd'], replies: { copy: [ok({ path: '/x/beam.cpd' })] } });
+    assert.equal((await doc.run('copy', { path: undefined, versionId: 'v3' })).data.message, 'Saved a copy of beam.cpd to /x/beam.cpd.');
+    assert.deepEqual(doc.asked, ['beam.cpd']);
+    assert.deepEqual(doc.requests[0].body, { bucket: 'b', key: 'beam.cpd', id: 'v3', path: '/x/beam.cpd' });
+    assert.deepEqual(doc.log, ['open /x/beam.cpd']);
+
+    const cancelled = fake({ text: null, keepAs: [null] });
+    await cancelled.run('copy');
+    assert.equal(cancelled.requests.length, 0);
+});

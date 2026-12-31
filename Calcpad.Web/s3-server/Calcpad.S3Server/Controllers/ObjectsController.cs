@@ -29,14 +29,20 @@ namespace Calcpad.S3Server.Controllers
     [ApiController]
     [Route("api/buckets/{bucket}")]
     [Authorize]
-    public class ObjectsController(S3ServerDbContext db, ObjectService objects, BucketAccess access) : ControllerBase
+    public partial class ObjectsController(S3ServerDbContext db, ObjectService objects, BucketAccess access) : ControllerBase
     {
         private const long MaxUploadBytes = 100 * 1024 * 1024;
+
+        // Set by Authorize
+        private bool _personal;
+
+        private string TypeOf(string? type) => _personal ? "user" : type ?? "project";
+        private ObjectInfo Typed(ObjectInfo info) => info with { Type = TypeOf(info.Type) };
 
         [HttpGet("objects")]
         public async Task<IActionResult> List(string bucket, [FromQuery] string? prefix, [FromQuery] bool versions = false) =>
             await Authorize(bucket, UserRole.Viewer)
-            ?? Ok(await objects.ListAsync(bucket, prefix, versions, HttpContext.RequestAborted));
+            ?? Ok((await objects.ListAsync(bucket, prefix, versions, HttpContext.RequestAborted)).Select(Typed));
 
         /// <summary>Every version with its hash, under an ETag that changes with any of them.</summary>
         [HttpGet("changes")]
@@ -45,7 +51,8 @@ namespace Calcpad.S3Server.Controllers
             if (await Authorize(bucket, UserRole.Viewer) is { } refused)
                 return refused;
 
-            var changes = await objects.ChangesAsync(bucket, HttpContext.RequestAborted);
+            var changes = (await objects.ChangesAsync(bucket, HttpContext.RequestAborted))
+                .Select(c => c with { Type = TypeOf(c.Type) }).ToList();
             var revision = S3ChangeList.Hash(JsonSerializer.SerializeToUtf8Bytes(changes, JsonSerializerOptions.Web))[..32];
             var etag = new EntityTagHeaderValue($"\"{revision}\"");
             Response.Headers.ETag = etag.ToString();
@@ -58,7 +65,7 @@ namespace Calcpad.S3Server.Controllers
         [HttpGet("meta/{**key}")]
         public async Task<IActionResult> Meta(string bucket, string key) =>
             await Authorize(bucket, UserRole.Viewer)
-            ?? await Guarded(async () => await objects.HeadAsync(bucket, key) is { } info ? Ok(info) : NotFound());
+            ?? await Guarded(async () => await objects.HeadAsync(bucket, key) is { } info ? Ok(Typed(info)) : NotFound());
 
         /// <summary>The latest version; <c>If-None-Match: {id}</c> returns 304 when it hasn't changed.</summary>
         [HttpGet("objects/{**key}")]
@@ -70,7 +77,7 @@ namespace Calcpad.S3Server.Controllers
                 if (info is null)
                     return NotFound();
                 if (Request.Headers.IfNoneMatch.ToString().Trim('"') is { Length: > 0 } seen
-                    && string.Equals(seen, info.Id, StringComparison.OrdinalIgnoreCase))
+                    && string.Equals(seen, info.Id, StringComparison.OrdinalIgnoreCase) && !info.Altered)
                 {
                     WriteHeaders(info);
                     return StatusCode(StatusCodes.Status304NotModified);
@@ -81,7 +88,8 @@ namespace Calcpad.S3Server.Controllers
         /// <summary>
         /// Stores a new version. <c>If-Match</c> names the id or SHA-256 of the version the upload is
         /// based on; without it the id in a worksheet's footer is used. <c>If-None-Match: *</c> only
-        /// creates, and <c>X-Calcpad-Keep-Lock: true</c> keeps the lock.
+        /// creates, <c>X-Calcpad-Keep-Lock: true</c> keeps the lock, and <c>X-Calcpad-Replace: true</c>
+        /// needs no check-out.
         /// </summary>
         [HttpPut("objects/{**key}")]
         [RequestSizeLimit(MaxUploadBytes)]
@@ -96,14 +104,16 @@ namespace Calcpad.S3Server.Controllers
                 var result = await objects.UploadAsync(bucket, key, ms.ToArray(),
                     expected.Length == 0 ? null : expected, CurrentCaller, HttpContext.RequestAborted,
                     createOnly: Request.Headers.IfNoneMatch.ToString() == "*",
-                    keepLock: Request.Headers["X-Calcpad-Keep-Lock"] == "true");
-                return Ok(result.Info);
+                    keepLock: Request.Headers["X-Calcpad-Keep-Lock"] == "true",
+                    replace: Request.Headers["X-Calcpad-Replace"] == "true");
+                return Ok(Typed(result.Info));
             });
 
         [HttpDelete("objects/{**key}")]
         public async Task<IActionResult> Delete(string bucket, string key) =>
             await Authorize(bucket, UserRole.Contributor)
-            ?? await Guarded(async () => await objects.DeleteAsync(bucket, key, CurrentCaller) ? NoContent() : NotFound());
+            ?? await Guarded(async () => await objects.DeleteAsync(bucket, key, CurrentCaller, HttpContext.RequestAborted,
+                await access.CanAsync(User, bucket, UserRole.Admin)) ? NoContent() : NotFound());
 
         [HttpGet("locks")]
         public async Task<IActionResult> Locks(string bucket) =>
@@ -117,7 +127,7 @@ namespace Calcpad.S3Server.Controllers
             await Authorize(bucket, UserRole.Contributor)
             ?? await Guarded(async () =>
                 await objects.LockAsync(bucket, key, CurrentCaller, HttpContext.RequestAborted) is { } result
-                    ? Ok(new { @lock = LockDto.From(result.Lock, CurrentCaller.Id), result.AlreadyHeld, info = result.Info })
+                    ? Ok(new { @lock = LockDto.From(result.Lock, CurrentCaller.Id), result.AlreadyHeld, info = Typed(result.Info) })
                     : NotFound(new { error = $"'{key}' not found" }));
 
         /// <summary>
@@ -141,19 +151,19 @@ namespace Calcpad.S3Server.Controllers
         [HttpGet("ids/{id:guid}")]
         public async Task<IActionResult> FindById(string bucket, Guid id, [FromQuery] string? prefix) =>
             await Authorize(bucket, UserRole.Viewer)
-            ?? (await objects.FindByIdAsync(bucket, id, prefix, HttpContext.RequestAborted) is { } info ? Ok(info) : NotFound());
+            ?? (await objects.FindByIdAsync(bucket, id, prefix, HttpContext.RequestAborted) is { } info ? Ok(Typed(info)) : NotFound());
 
         [HttpGet("ids/{id:guid}/content")]
         public async Task<IActionResult> ContentById(string bucket, Guid id, [FromQuery] string? prefix) =>
             await Authorize(bucket, UserRole.Viewer)
-            ?? (await objects.FindByIdAsync(bucket, id, prefix, HttpContext.RequestAborted) is { } info
+            ?? await Guarded(async () => await objects.FindByIdAsync(bucket, id, prefix, HttpContext.RequestAborted) is { } info
                 ? await Content(bucket, info)
                 : NotFound());
 
         [HttpGet("ids/{baseId:guid}/versions")]
         public async Task<IActionResult> Versions(string bucket, Guid baseId) =>
             await Authorize(bucket, UserRole.Viewer)
-            ?? Ok(await objects.ListVersionsAsync(bucket, baseId, HttpContext.RequestAborted));
+            ?? Ok((await objects.ListVersionsAsync(bucket, baseId, HttpContext.RequestAborted)).Select(Typed));
 
         private async Task<IActionResult> Content(string bucket, ObjectInfo info)
         {
@@ -178,8 +188,9 @@ namespace Calcpad.S3Server.Controllers
 
         private async Task<IActionResult?> Authorize(string bucket, UserRole required)
         {
-            if (await db.Buckets.FindAsync(bucket) is null)
+            if (await db.Buckets.FindAsync(bucket) is not { } entry)
                 return NotFound(new { error = $"Bucket '{bucket}' not found" });
+            _personal = entry.Kind == BucketKind.User;
             return await access.CanAsync(User, bucket, required) ? null : Forbid();
         }
 
@@ -191,7 +202,12 @@ namespace Calcpad.S3Server.Controllers
             }
             catch (UploadConflictException ex)
             {
-                return Conflict(new { error = ex.Message, code = ex.Code });
+                return Conflict(new
+                {
+                    error = ex.Message,
+                    code = ex.Code,
+                    current = ex.Current is { } c ? new { id = c.Id ?? c.Sha256, c.Version, c.UpdatedBy, c.UpdatedAt } : null
+                });
             }
             catch (LockedException ex)
             {

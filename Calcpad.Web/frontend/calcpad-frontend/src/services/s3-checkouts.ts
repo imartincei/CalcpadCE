@@ -58,7 +58,9 @@ export interface S3Target {
 
 export interface S3Action extends S3Target {
     action: 'checkout' | 'open' | 'sync' | 'checkin' | 'cancel' | 'release'
-        | 'upload' | 'uploadAll' | 'discardOutput';
+        | 'upload' | 'uploadAll' | 'discardOutput' | 'copy';
+    /** The version `copy` saves; absent for the latest. */
+    versionId?: string;
     /** The outputs `uploadAll` sends. */
     outputs?: S3Target[];
     /** Who `release` takes the lock from; absent for the user's own. */
@@ -175,6 +177,7 @@ class Actions {
             case 'cancel': return this.cancel();
             case 'discardOutput': return this.discardOutput();
             case 'release': return this.release();
+            case 'copy': return this.copy();
         }
     }
 
@@ -184,7 +187,7 @@ class Actions {
         return reply;
     }
 
-    private post(route: 'checkout' | 'checkin' | 'resolve' | 'discard', extra?: Record<string, unknown>) {
+    private post(route: 'checkout' | 'checkin' | 'resolve' | 'discard' | 'copy', extra?: Record<string, unknown>) {
         return this.send('POST', route, { ...this.target, ...extra });
     }
 
@@ -209,8 +212,6 @@ class Actions {
 
     private refusal(reply: Reply): S3ActionResult {
         const data = reply.data ?? {};
-        // Locking a deleted file is refused without a code
-        if (reply.status === 404 && !data.code && this.action.action === 'checkout') return this.deleted();
         const params = { user: data.lockedBy, time: s3Time(data.lockedAt), error: data.error, ext: this.extension() };
         switch (data.code) {
             case 'locked': return this.fail('{key} is checked out by {user} since {time}.', params);
@@ -244,11 +245,21 @@ class Actions {
         return /\.[^./]+$/.exec(this.key)?.[0] ?? '';
     }
 
-    private keepAs(): Promise<string | null> {
+    private keepAs(suffix = ` (${this.t('mine')})`): Promise<string | null> {
         const name = this.key.split('/').pop()!;
         const extension = this.extension();
         const stem = name.slice(0, name.length - extension.length);
-        return this.host.pickKeepAs(`${stem} (${this.t('mine')})${extension}`, extension.slice(1));
+        return this.host.pickKeepAs(`${stem}${suffix}${extension}`, extension.slice(1));
+    }
+
+    /** Saves a version as a local file that keeps its ids, and opens it if it is text. */
+    private async copy(): Promise<S3ActionResult> {
+        const path = await this.unguarded(() => this.keepAs(''));
+        if (!path) return result();
+        const reply = await this.post('copy', { id: this.action.versionId, path });
+        if (reply.status !== 200) return this.refusal(reply);
+        if (/\.(cpdz?|csv|txt)$/i.test(this.key)) await this.host.open(reply.data.path);
+        return this.say('Saved a copy of {key} to {path}.', { path: reply.data.path });
     }
 
     private find() {

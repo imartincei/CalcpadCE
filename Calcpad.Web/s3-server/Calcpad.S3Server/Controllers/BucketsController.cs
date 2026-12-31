@@ -12,11 +12,13 @@ namespace Calcpad.S3Server.Controllers
     [ApiController]
     [Route("api/buckets")]
     [Authorize]
-    public class BucketsController(S3ServerDbContext db, IObjectStore store, ObjectService objects, BucketAccess access) : ControllerBase
+    public class BucketsController(S3ServerDbContext db, IObjectStore store, ObjectService objects, BucketAccess access,
+        PersonalBuckets personal) : ControllerBase
     {
         [HttpGet]
         public async Task<IActionResult> List()
         {
+            await personal.EnsureAsync(User.FindFirst(AuthService.UserIdClaim)?.Value, HttpContext.RequestAborted);
             var result = new List<BucketDto>();
             foreach (var bucket in await db.Buckets.OrderBy(b => b.Name).ToListAsync())
             {
@@ -35,7 +37,7 @@ namespace Calcpad.S3Server.Controllers
                 return BadRequest(new { error = "Bucket names are 3-63 lowercase letters, digits, dots or hyphens." });
             if (ObjectService.IsReservedName(request.Name))
                 return BadRequest(new { error = $"'{request.Name}' is a reserved file name on Windows." });
-            if (!Enum.IsDefined(request.Kind))
+            if (request.Kind is not (BucketKind.Library or BucketKind.Project))
                 return BadRequest(new { error = "Invalid bucket kind" });
             if (await db.Buckets.FindAsync(request.Name) is not null)
                 return Conflict(new { error = "Bucket already exists" });
@@ -80,8 +82,9 @@ namespace Calcpad.S3Server.Controllers
             db.Buckets.Remove(entry);
             db.BucketGrants.RemoveRange(db.BucketGrants.Where(g => g.BucketName == bucket));
             db.Locks.RemoveRange(db.Locks.Where(l => l.BucketName == bucket));
+            db.ModuleReviews.RemoveRange(db.ModuleReviews.Where(m => m.BucketName == bucket));
             await db.SaveChangesAsync();
-            objects.ForgetIndex(bucket);
+            await objects.ForgetAsync(bucket);
             return NoContent();
         }
 

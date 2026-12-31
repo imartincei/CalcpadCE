@@ -2235,7 +2235,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
         // Initialize image inserter
         outputChannel.appendLine('Initializing image inserter...', 'verbose');
-        const imageInserter = new ImageInserter(outputChannel);
+        const imageInserter = new ImageInserter(outputChannel, () => sharedApiClient);
         const imagePasteDisposable = imageInserter.registerPasteProvider();
         const imageInsertCommandDisposable = imageInserter.registerInsertCommand();
 

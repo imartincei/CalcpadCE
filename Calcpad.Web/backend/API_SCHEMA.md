@@ -546,6 +546,7 @@ An error in a macro or custom function body found at a call is reported on the c
 | CPD-1104 | Include | Include file not found |
 | CPD-1105 | Include | Circular #include |
 | CPD-1106 | Include | Invalid #ProjectPath or #LibraryPath |
+| CPD-1107 | Include | Vetted module changed in storage |
 | **Stage 2: Macro definitions (CPD-22xx)** |||
 | CPD-2200 | Macro | Macro or include error |
 | CPD-2201 | Macro | Duplicate macro definition |
@@ -1282,11 +1283,14 @@ Those with a local id reference, a failed local include, or a failed S3 fetch ex
 | `GET /api/s3/session` | `{ connected, url, user }` |
 | `POST /api/s3/session` | Body `{ url, username, password }`. Signs in and returns the session. The S3 server's error is relayed on failure, and **502** means the URL is unreachable or not an S3 server |
 | `DELETE /api/s3/session` | Signs out |
-| `POST /api/s3/upload` | Body `{ bucket, key, content, sourceFilePath? }`. Uploads a **new** file and returns `{ info }`, its `VersionInfo` |
+| `POST /api/s3/upload` | Body `{ bucket, key, content, sourceFilePath?, replace?, module? }`. Uploads a new file and returns `{ info }`, its `VersionInfo`. `replace` is the id of the version to replace, which is archived. `module: true` submits a [module version](../s3-server/README.md#modules) for approval |
+| `POST /api/s3/image` | Body `{ sourceFilePath, path, data, replace? }`, with the image as base64. Uploads an image for the checked-out worksheet at `sourceFilePath` and returns `{ key, src }`. `path` is relative to the worksheet's folder, or to the bucket if it starts with `/`, and `src` refers to the image from the worksheet. **400** if the worksheet is not checked out here, or the path leaves the bucket or isn't an image |
+| `POST /api/s3/copy` | Body `{ bucket, key, id?, path }`. Saves the latest version, or the one with this id, as the new file `path`, and returns `{ path }`. The file keeps its ids. **400** `bad_path` for a path in the S3 folders or with another extension, and **409** `exists` if there is a file |
 | `POST /api/s3/checkout`, `GET /api/s3/checkouts`, `POST /api/s3/checkin`, `POST /api/s3/resolve`, `POST /api/s3/discard` | See [Check-out and working copies](#check-out-and-working-copies) |
 | `GET\|POST\|PUT\|DELETE /api/s3/remote/{path}` | Forwards to the S3 server's `/api/{path}` with the session token. Bodies are passed through as bytes, along with `If-Match`, `If-None-Match`, `ETag`, and `X-Calcpad-*`. `.` and `..` segments are rejected |
 
-`upload` of an existing key is **409** with `code: "exists"`, even while you hold its lock; change an existing file by checking it out.
+`upload` of an existing key is **409** with `code: "exists"`, even while you hold its lock.
+Its `current.id` is the value for `replace`.
 Only an exact repeat of content you hold no lock on, such as a retry after a lost reply, returns its info.
 Files are limited to 100 MB, on upload, check-in, and through `remote`.
 A **401** from any route ends the session.
@@ -1440,7 +1444,7 @@ Writing onto a checked-out worksheet, a file ID, or a `{s3:}` path while signed 
 - Output matching the server's current version is not listed.
 - `checkin` uploads it (`keep` is ignored). A new key is created; an existing one is locked, checked against the base, uploaded, and unlocked. An unknown base with an existing file is `outdated`. If it is rewritten during the upload, the newer content stays pending (`kept: true`).
 - `resolve`: `mine` makes the seen version the base (call `checkin` next), `theirs` drops the output, and `both` saves it at `keepAs` and drops it. None of them takes a lock, and `replaced` is always false.
-- `discard` needs `force: true` or `keepAs`, and works offline.
+- `discard` needs `force: true` or `keepAs`. It works offline, unless a failed upload may have left a lock on the server, which has to be released first.
 - `checkout` of a key with a pending output is refused with `pending_output`.
 
 Errors are `{ error, code?, lockedBy?, lockedAt?, server? }`.

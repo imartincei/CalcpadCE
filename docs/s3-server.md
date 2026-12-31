@@ -18,7 +18,8 @@ Changing or clearing the URL signs you out.
 ## Using files from a bucket
 
 Files are stored in buckets.
-Each bucket is marked as a **Library** or a **Project**, which is only a label.
+Each shared bucket is marked as a **Library** or a **Project**, which is only a label.
+You also have a [bucket of your own](#your-own-bucket).
 
 Start a path with `{s3:bucket-name}` to use a file from a bucket.
 It works in `#include`, `#read`, and `<img src="...">`, and as the folder of a [path root](working-with-files.md#path-roots-project-library-and-user):
@@ -75,9 +76,57 @@ The IDs of the open file are shown in the **Properties** tab.
 IDs also work for **\*.cpd** and **\*.cpdz** files in a local folder, without an S3 server.
 See [File metadata footer](metadata-comments.md#file-metadata-footer).
 
+## File types
+
+Each file has a type, which decides how it can be changed:
+
+| Type | What it is | How it changes |
+| ---- | ---------- | -------------- |
+| **Project** | A calculation, image, or data file in a shared bucket. Every file starts as this | Check it out, or upload another file under the same name. The old one is archived |
+| **Module** | A file that was approved for everyone to use, and the images and data files it uses | Only by a new version that is tested, vetted, and approved. Only an admin can delete it |
+| **User** | A file in your own bucket | Like a project file |
+
+An archived file is still in the version history, and its **ID** still finds it.
+
+### Modules
+
+A module can't be checked out, replaced, or changed in place.
+To change it, submit a new version, which keeps the **Base ID** and gets a new **ID**.
+Everyone keeps getting the current version until an admin approves the new one.
+See [Vetting Modules](module-vetting.md) for the steps, and for how to test a version.
+
+When a module is approved, the images and data files it uses become modules too, so they are protected the same way.
+To use another image in a module, upload it under a new name, and submit a version that uses it.
+
+After a new version is approved, worksheets that use the module by its path or **Base ID** get the new version.
+Use the **ID** for a calculation that must not change.
+
+### When a module was changed outside the server
+
+The server keeps the SHA-256 hash of each module version from when it was submitted and approved, in its own database.
+If the content in the Garage store no longer matches, because someone changed the file there directly, the hash is not updated.
+Instead, the file can't be used:
+
+- A worksheet that uses it in `#include`, `#read`, or `<img src="...">` shows an error that the module was changed directly in storage.
+- The **S3** tab shows the same next to the file.
+- A submitted version that was changed can't be approved.
+
+An admin can restore the original content in Garage, for example from a backup, and the error goes away.
+Otherwise, approve a new version, or delete the module and submit it again.
+
+This also applies to a file that is marked as a module in Garage, but that this server never approved.
+Back up the server's database together with the Garage data, because the hashes are only in the database.
+
+### Your own bucket
+
+You have a bucket of your own, named `user-` and your username, for drafts and private files.
+It is created the first time you open the **S3** tab.
+Only you and the admins can open it, unless an admin grants access to someone else.
+It can't have modules, so submit those to a shared bucket.
+
 ## Changing a file
 
-To change a file that is already on the server, check it out.
+To change a project file a file that is already on the server, check it out.
 Checking out locks the file, so that nobody else can change it, and gives you an editable copy on your computer.
 Other people can still read the file, and see that you have it checked out, and since when.
 A lock has no time limit, and lasts until you check the file in or cancel, or an admin releases it.
@@ -149,12 +198,34 @@ After you sign in, **Checked out on this computer** lists them again, and shows 
 
 Using **Save As** on a checked-out file makes a separate local file with new IDs, and the file stays checked out.
 
+### Pasting images into a checked-out worksheet
+
+When you paste an image into a worksheet you checked out, you are asked how to store it:
+
+- **Embed as Base64** — put the image in the worksheet itself.
+- **Upload to ./images/ folder** — upload it to an `images` folder beside the worksheet in the bucket.
+- **Upload to custom path** — enter where to upload it in the bucket, relative to the folder of the worksheet, such as `../shared/logo.png`. Start with `/` for the top of the bucket.
+
+An uploaded image is in the bucket right away, before you sync or check in the worksheet, and stays there if you cancel the check-out.
+If the name is taken, you can replace the image, which archives the old one, or enter another name.
+An older version of a worksheet then shows the new image too, because it refers to the image by name.
+An image that a [module](#modules) uses can't be replaced.
+
 ## Uploading a new file
 
 Open the file, and go to **Upload active file** in the **S3** tab.
 Select a **Bucket**, check the **Key**, which is the folder and name of the file in the bucket, and click **Upload**.
-This is for new files only.
-If the key already exists, check that file out to change it.
+If the key already exists, click **Replace** to upload your file under that name.
+The old file is archived, and your upload is the next version of it.
+You can't replace a file that is checked out, or a [module](#modules).
+
+To upload a module, select **Submit as a module version for approval**.
+See [Vetting Modules](module-vetting.md#submitting-a-version).
+
+You can also use this to copy a file you checked out, by uploading it under another key.
+The copy is a new file, with a new **Base ID** and **ID**, and starts at version 1.
+It is not linked to the original, so later changes to one don't affect the other.
+The original stays checked out, and your changes to it are not uploaded until you sync or check it in.
 
 The key must work as a file path on Windows, macOS, and Linux:
 
@@ -205,7 +276,7 @@ A `#LibraryPath` or `#ProjectPath` that pointed to a bucket is changed to a fold
 
 ## Deleting a file
 
-A file that someone else has checked out can't be deleted.
+A file that someone else has checked out can't be deleted, and only an admin can delete a [module](#modules).
 Deleting a file keeps its versions.
 They can still be referenced by **ID**, but no longer by name or **Base ID**.
 If you upload a file with the same key again, its version numbers continue from the deleted file.
@@ -214,11 +285,14 @@ If you upload a file with the same key again, its version numbers continue from 
 
 | Role | Can do |
 | ---- | ------ |
-| **Viewer** | Read files |
-| **Contributor** | Also check out, upload, and delete files |
-| **Admin** | Also release other people's locks, and manage buckets, users, and grants |
+| **Viewer** | Read files, and test module versions |
+| **Contributor** | Also check out, upload, and delete files, and submit module versions |
+| **Admin** | Also approve and delete modules, release other people's locks, and manage buckets, users, and grants |
 
-A user's role applies to all buckets, unless the user has a grant for a specific bucket.
+**QA rights** are separate from the role.
+A user who has them can vet module versions, except their own, in every bucket they can read.
+
+A user's role applies to all shared buckets, unless the user has a grant for a specific bucket.
 A grant replaces the role for that bucket, and a grant of `None` blocks access to it.
 Admins always have full access.
 The last active admin can't be removed, demoted, or deactivated.
@@ -265,8 +339,20 @@ curl http://localhost:9430/api/auth/register \
   -d '{"username": "jsmith", "email": "jsmith@example.com", "password": "<password>", "role": "Viewer"}'
 ```
 
+Add `"isQa": true` to give the user QA rights.
+To change it for an existing user, look up the `id` of the user, and send the new value:
+
+```bash
+curl http://localhost:9430/api/users -H "Authorization: Bearer <token>"
+
+curl -X PUT http://localhost:9430/api/users/<id> \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"isQa": true}'
+```
+
 All routes and configuration variables are listed in [Calcpad.Web/s3-server/README.md](https://github.com/imartincei/CalcpadCE/blob/main/Calcpad.Web/s3-server/README.md).
 
 ## See also
 
-- [Working with Files](working-with-files.md) · [Metadata Comments](metadata-comments.md) · [The CalcpadCE Panel](calcpadce-panel.md)
+- [Vetting Modules](module-vetting.md) · [Working with Files](working-with-files.md) · [Metadata Comments](metadata-comments.md) · [The CalcpadCE Panel](calcpadce-panel.md)

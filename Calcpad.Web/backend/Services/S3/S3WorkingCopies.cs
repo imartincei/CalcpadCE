@@ -21,6 +21,8 @@ namespace Calcpad.Server.Services.S3
         /// <summary>The worksheet that wrote the file, which alone reads it back.</summary>
         public string? WrittenBy { get; init; }
         public DateTimeOffset? WrittenAt { get; init; }
+        /// <summary>An upload of this output took a lock that is not confirmed released.</summary>
+        public bool TookLock { get; init; }
     }
 
     public sealed record WorkingCopy(string Path, string RecordPath);

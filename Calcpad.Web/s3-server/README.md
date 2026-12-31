@@ -79,7 +79,51 @@ Changing a user's role or grant to below Contributor releases their locks in the
 
 Deleting a file that someone else has locked is refused (423), and deleting one you have locked drops the lock.
 Deleting or deactivating a user, or deleting a bucket, drops their locks.
-A user who loses write access keeps their locks until an admin releases them.
+
+## File types
+
+`type` in `ObjectInfo` and in the change list is one of:
+
+- `project`: any file in a shared bucket, until it is approved as a module.
+- `module`: a file registered in the `ModuleVersions` table, or one whose S3 metadata claims to be.
+- `user`: any file in a personal bucket.
+
+**Replacing.** `PUT …/objects/{key}` with `X-Calcpad-Replace: true` and `If-Match` needs no lock, and archives the old version.
+It is 423 while anyone has the file checked out, including the caller.
+A 409 with `code: "exists"` has `current: { id, version, updatedBy, updatedAt }`, whose `id` goes in `If-Match`.
+
+**Personal buckets.** `GET /api/buckets` creates the caller's bucket, `user-{username}`, if there is none.
+Its owner is a Contributor in it, and other users have no access without a grant.
+It keeps its files when the user is deleted.
+
+### Modules
+
+A lock, an upload, or a delete by anyone but an Admin is 409 with `code: "module"` for a module.
+
+1. `PUT …/modules/{key}` stores a version under `.versions/`, with `state: "submitted"`. Only its own id finds it.
+   The content has to be based on the latest version, or on an earlier submission that was (409 `outdated`).
+   Its images and data files need a `{s3:bucket}` path in the same bucket, because the engine looks for relative ones beside the including worksheet.
+   Its includes have to be approved modules in the same bucket, and can be relative (400).
+2. `PUT …/submissions/{id}/testing` and `…/vetting`, with `{ approved, note? }`, set the caller's result, and `DELETE` removes it.
+   `approved: false` asks for changes, and needs a note.
+   `vetting` needs `isQa`, can't be the submitter, and is 409 `not_tested` until testing is approved.
+   Each stage has a `status`: `pending` without results, `changes_requested` if any result asks for changes, and `approved` otherwise.
+   When testing stops being approved, vetting approvals are removed.
+3. `POST …/submissions/{id}/approve` needs both stages approved (409 `not_vetted`).
+   It archives the current version, writes the submitted bytes to the key, and registers the images and data files as modules.
+   It is 409 `files_changed` if one of those changed after the submission.
+4. `POST …/submissions/{id}/reject` keeps the version in the history, but its id no longer resolves.
+
+### Changes made straight in Garage
+
+`ModuleVersions` holds the SHA-256, id, baseId, and version of every submitted, approved, and archived module file.
+These are always reported from the database, and the S3 metadata is ignored for them.
+When the ETag of a module differs from the registered one, its content is hashed.
+If the hash differs too, the entry has `altered: true`, still with the registered `sha256`, and its content is 409 with `code: "module_changed"`.
+Writing the original bytes back clears it.
+
+An object with `type: module` in its metadata but no row is `altered` too.
+Restoring Garage without the matching `s3server.db` therefore blocks every module.
 
 ## Change list and hashes
 
@@ -93,7 +137,8 @@ The local Calcpad server and the explorer are two such clients.
   "revision": "9c1f…",
   "objects": [
     { "key": "steel/beam.cpd", "sha256": "4be0…", "id": "…", "baseId": "…", "version": 3, "latest": true,
-      "lockedBy": "alice", "lockedAt": "2026-01-05T10:00:00.0000000Z" }
+      "lockedBy": "alice", "lockedAt": "2026-01-05T10:00:00.0000000Z",
+      "type": "project", "state": null, "altered": false }
   ]
 }
 ```
@@ -102,6 +147,8 @@ The local Calcpad server and the explorer are two such clients.
   Send it back in `If-None-Match` to get **304** with no body while nothing has changed.
 - `sha256` is the lowercase hex SHA-256 of the content.
 - `lockedBy` and `lockedAt` are on the latest version of a checked-out file, and null otherwise.
+- `state` is `submitted` for a module version waiting for approval. Rejected versions are not listed.
+- `altered` is true for a module whose content must not be used. Its `sha256` is the approved one.
 - An id names that exact version, and a baseId names the latest version, searched under a folder.
   `Calcpad.Core.S3ChangeList` implements this rule.
 - A **403** or **404** means the bucket is no longer readable.
@@ -145,6 +192,7 @@ A bucket can only be deleted when it is empty, and archived versions count.
 ## Access levels
 
 Users have a global role: `Viewer` (read), `Contributor` (upload and delete), or `Admin` (buckets, users, and grants).
+`isQa` on a user allows vetting module versions, and is set with `POST /api/auth/register` or `PUT /api/users/{id}`.
 A per-bucket grant overrides the global role, and a `None` grant denies access.
 Global admins are always admins.
 
@@ -172,6 +220,13 @@ All routes except login require `Authorization: Bearer <token>`.
 | `DELETE /api/buckets/{b}/locks/{key}?own=` | the lock's owner, or Admin |
 | `GET /api/buckets/{b}/ids/{guid}[/content]?prefix=` | Viewer |
 | `GET /api/buckets/{b}/ids/{baseId}/versions` | Viewer |
+| `PUT /api/buckets/{b}/modules/{key}` (supports `If-Match`) | Contributor |
+| `GET /api/buckets/{b}/submissions` | Viewer |
+| `GET /api/buckets/{b}/ids/{id}/reviews` | Viewer |
+| `PUT\|DELETE /api/buckets/{b}/submissions/{id}/testing` | Viewer |
+| `PUT\|DELETE /api/buckets/{b}/submissions/{id}/vetting` | Viewer with `isQa` |
+| `POST /api/buckets/{b}/submissions/{id}/approve` | Admin |
+| `POST /api/buckets/{b}/submissions/{id}/reject` | Admin, or the submitter |
 
 ## Configuration
 

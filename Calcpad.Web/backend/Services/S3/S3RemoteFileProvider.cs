@@ -127,35 +127,75 @@ namespace Calcpad.Server.Services.S3
                 ?? throw new IOException($"'{fullPath}' is not an S3 output path.");
             var copies = WorkingCopies;
             var writer = Writer(worksheetPath);
-            var record = copies.Read(copy.RecordPath);
-            if (record is not null && record.Key != key)
-                throw new IOException($"'{record.Key}' is checked out or pending, and differs from '{key}' only in case.");
-
-            // A checked-out data file is written like a local one
-            if (record is { Output: false })
+            for (; ; )
             {
-                var seed = append && File.Exists(copy.Path) ? File.ReadAllBytes(copy.Path) : null;
-                var staged = S3WorkingCopies.Stage(copy.Path, seed, write);
-                try
+                // A checked-out data file is written like a local one, even while it is being sent
+                if (ReadRecord(copy, key) is { Output: false })
                 {
-                    File.Move(staged, copy.Path, overwrite: true);
+                    if (WriteToCheckout(copy, writer, append, write))
+                        return copy.Path;
+                    continue;
                 }
-                finally
-                {
-                    File.Delete(staged);
-                }
-                // Skipped while busy, so no other change to the record is lost
-                using var gate = copies.Lock(copy, TimeSpan.Zero);
-                if (gate is not null && copies.Read(copy.RecordPath) is { Output: false } current && current.WrittenBy != writer)
-                    copies.Save(copy.RecordPath, current with { WrittenBy = writer });
-                return copy.Path;
+
+                using var held = copies.Lock(copy, OutputWait)
+                    ?? throw new IOException($"'{key}' is in use by another window or app.");
+                S3WorkingCopies.Recover(copy);
+                var record = ReadRecord(copy, key);
+                // Checked out while waiting
+                if (record is { Output: false })
+                    continue;
+                return WritePending(copy, bucket, key, record, writer, append, write) ? copy.Path : fullPath;
+            }
+        }
+
+        private WorkingRecord? ReadRecord(WorkingCopy copy, string key)
+        {
+            var record = WorkingCopies.Read(copy.RecordPath);
+            return record is null || record.Key == key
+                ? record
+                : throw new IOException($"'{record.Key}' is checked out or pending, and differs from '{key}' only in case.");
+        }
+
+        /// <summary>False when the check-out ended meanwhile, so the output has to be written as a pending one.</summary>
+        private bool WriteToCheckout(WorkingCopy copy, string writer, bool append, Action<string> write)
+        {
+            var copies = WorkingCopies;
+            var seed = append && File.Exists(copy.Path) ? File.ReadAllBytes(copy.Path) : null;
+            var staged = S3WorkingCopies.Stage(copy.Path, seed, write);
+            string written;
+            try
+            {
+                written = S3ChangeList.Hash(File.ReadAllBytes(staged));
+                File.Move(staged, copy.Path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(staged);
             }
 
-            using var held = copies.Lock(copy, OutputWait)
-                ?? throw new IOException($"'{key}' is in use by another window or app.");
-            S3WorkingCopies.Recover(copy);
-            record = copies.Read(copy.RecordPath);
+            if (copies.Read(copy.RecordPath) is null)
+            {
+                using var ended = copies.Lock(copy, OutputWait)
+                    ?? throw new IOException($"'{copy.Path}' is in use by another window or app.");
+                if (copies.Read(copy.RecordPath) is null)
+                {
+                    S3WorkingCopies.RemoveIfSent(copy, written);
+                    return false;
+                }
+            }
 
+            // Skipped while busy, so no other change to the record is lost
+            using var gate = copies.Lock(copy, TimeSpan.Zero);
+            if (gate is not null && copies.Read(copy.RecordPath) is { Output: false } current && current.WrittenBy != writer)
+                copies.Save(copy.RecordPath, current with { WrittenBy = writer });
+            return true;
+        }
+
+        /// <summary>False when the output matches the server, so nothing is pending. Call with the copy's lock held.</summary>
+        private bool WritePending(WorkingCopy copy, string bucket, string key, WorkingRecord? record, string writer,
+            bool append, Action<string> write)
+        {
+            var copies = WorkingCopies;
             if (record is null)
                 EnsureListed(bucket);
             var (listed, fresh) = Listed(bucket, key);
@@ -180,13 +220,13 @@ namespace Calcpad.Server.Services.S3
             try
             {
                 // Kept while an upload is unconfirmed, and while the list is too old to trust
-                if (fresh && record?.Sent.Count is null or 0 && listed?.Sha256 is { } latest
+                if (fresh && record is null or { Sent.Count: 0, TookLock: false } && listed?.Sha256 is { } latest
                     && IsSame(bucket, key, File.ReadAllBytes(temp), latest))
                 {
                     File.Delete(temp);
                     File.Delete(copy.Path);
                     copies.Remove(copy);
-                    return fullPath;
+                    return false;
                 }
 
                 File.Move(temp, copy.Path, overwrite: true);
@@ -202,9 +242,10 @@ namespace Calcpad.Server.Services.S3
             {
                 Output = true,
                 WrittenBy = writer,
-                WrittenAt = _time.GetUtcNow()
+                WrittenAt = _time.GetUtcNow(),
+                TookLock = record?.TookLock == true
             });
-            return copy.Path;
+            return true;
         }
 
         private static string Writer(string? worksheetPath) =>
@@ -316,6 +357,18 @@ namespace Calcpad.Server.Services.S3
                     return Available(path);
                 }
             }
+        }
+
+        public bool IsAltered(string localPath)
+        {
+            if (CurrentCache() is not { } cache
+                || !TrySplit(cache, localPath, out var path, out var bucket, out var key) || key.Length == 0)
+                return false;
+            var prefix = key[..(key.LastIndexOf('/') + 1)];
+            var list = List(cache, bucket).Item2;
+            return (FileReferences.IsIdReference(path, out var id) || S3ChangeList.IsVersionCopy(Path.GetFileName(path), out id)
+                ? list?.FindById(id, prefix)
+                : list?.Find(key))?.Altered == true;
         }
 
         public string? ResolveId(string folderPath, Guid id)
@@ -438,6 +491,11 @@ namespace Calcpad.Server.Services.S3
             for (var retried = false; ; retried = true)
             {
                 var listed = find(list);
+                if (listed?.Altered == true)
+                {
+                    Revoke(path);
+                    return false;
+                }
                 var copy = File.Exists(path) ? cache.Copies.GetValueOrDefault(path) : null;
                 var step = S3ChangeList.Plan(listed, copy);
                 if (step == S3Step.UseCopy)
@@ -462,7 +520,11 @@ namespace Calcpad.Server.Services.S3
                 if (step == S3Step.Request)
                     cache.Direct[path] = (_time.GetTimestamp(), invalidated, failed);
                 if (answer.Reply == Reply.Denied)
+                {
                     Revoke(path);
+                    // The next list says why
+                    Invalidate(bucket);
+                }
                 if (answer.Reply != Reply.Ok || !answer.FromS3)
                     return Available(path);
 

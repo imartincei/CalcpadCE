@@ -312,7 +312,9 @@ public sealed class FileReferenceTests : IDisposable
     {
         public Dictionary<string, string> Objects { get; } = [];
         public Dictionary<(string Folder, Guid Id), string> Ids { get; } = [];
+        public HashSet<string> Altered { get; } = [];
         public string CacheRoot => cacheRoot;
+        public bool IsAltered(string localPath) => Altered.Contains(localPath);
         public string MirrorPath(string fullPath) => null;
         public bool IsProtected(string fullPath) => false;
         public bool IsOutput(string fullPath) => false;

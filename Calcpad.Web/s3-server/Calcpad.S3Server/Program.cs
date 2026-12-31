@@ -36,10 +36,12 @@ namespace Calcpad.S3Server
             builder.Services.AddSingleton(jwt);
             builder.Services.AddSingleton<IObjectStore>(new S3ObjectStore(s3));
             builder.Services.AddSingleton<ILockStore, DbLockStore>();
+            builder.Services.AddSingleton<IModuleStore, DbModuleStore>();
             builder.Services.AddSingleton<ObjectService>();
             builder.Services.AddDbContext<S3ServerDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
             builder.Services.AddScoped<AuthService>();
             builder.Services.AddScoped<BucketAccess>();
+            builder.Services.AddScoped<PersonalBuckets>();
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(Program).Assembly)
                 .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -77,9 +79,7 @@ namespace Calcpad.S3Server
 
             using (var scope = app.Services.CreateScope())
             {
-                var database = scope.ServiceProvider.GetRequiredService<S3ServerDbContext>().Database;
-                database.EnsureCreated();
-                database.ExecuteSqlRaw(DbLockStore.CreateTable);
+                scope.ServiceProvider.GetRequiredService<S3ServerDbContext>().Upgrade();
                 await scope.ServiceProvider.GetRequiredService<AuthService>()
                     .SeedAdminAsync(config["Admin:Username"], config["Admin:Password"], app.Logger);
             }

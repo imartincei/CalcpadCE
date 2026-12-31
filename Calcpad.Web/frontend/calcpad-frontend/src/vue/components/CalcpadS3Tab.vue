@@ -83,15 +83,18 @@
             <div class="object-name" :title="o.key">{{ o.key }}</div>
             <div class="muted">
               v{{ o.version }} · {{ shortId(o.baseId) }} · {{ shortId(o.id) }}
+              <span v-if="o.type === 'module'" class="badge" :title="t('Changes need a new version that is tested, vetted, and approved')">{{ t('module') }}</span>
             </div>
+            <p v-if="o.altered" class="error">{{ t('Changed directly in storage. Worksheets that use this module get an error until an admin restores or deletes it.') }}</p>
             <div v-if="o.lockedBy" class="lock">{{ lockText(o.lockedBy, o.lockedAt) }}</div>
             <div class="actions">
               <template v-if="canReference(o)">
                 <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(includeText(o))">#include</button>
                 <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(readText(o))">#read</button>
               </template>
-              <button v-if="localCopy(o.key)" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Open your working copy')" @click="act('checkout', { bucket: selectedBucket, key: o.key })">{{ t('Open') }}</button>
-              <button v-else-if="canCheckOut(o)" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Lock this file, and open an editable copy of it')" @click="act('checkout', { bucket: selectedBucket, key: o.key })">{{ t('Check out') }}</button>
+              <button v-if="localCopy(o.key)" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Open your working copy')" @click="act('open', localCopy(o.key)!)">{{ t('Open') }}</button>
+              <button v-if="canCheckOut(o)" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Lock this file, and open an editable copy of it')" @click="act('checkout', { bucket: selectedBucket, key: o.key })">{{ t('Check out') }}</button>
+              <button v-if="!o.altered" class="secondary" :disabled="isPending(selectedBucket, o.key)" :title="t('Save a copy of this version outside the S3 folders. It keeps its ID, so you can submit it as the next module version.')" @click="act('copy', { bucket: selectedBucket, key: o.key })">{{ t('Save a copy') }}</button>
               <button v-if="canRelease(o)" class="secondary" :disabled="isPending(selectedBucket, o.key)" @click="release(o)">{{ t('Release lock') }}</button>
             </div>
           </li>
@@ -99,6 +102,39 @@
         </ul>
         <p v-if="filesError" class="error">{{ filesError }}</p>
       </section>
+
+      <section v-if="submissions.length">
+        <h4 class="sub-title">{{ t('Waiting for approval') }}</h4>
+        <p class="note">{{ t('Module versions in this bucket. Only their own ID finds them until an admin approves them.') }}</p>
+        <ul class="list">
+          <li v-for="s in submissions" :key="s.info.id!" class="object">
+            <div class="object-name" :title="s.info.key">{{ s.info.key }}</div>
+            <div class="muted">v{{ s.info.version }} · {{ shortId(s.info.id) }} · {{ s.info.updatedBy }} · {{ s3Time(s.info.updatedAt) }}</div>
+            <p v-if="s.info.altered" class="error">{{ t('Changed directly in storage, so it can\'t be approved.') }}</p>
+            <div v-else-if="s.outdated" class="lock">{{ t('Another version was approved since. Submit it again, based on that one.') }}</div>
+            <div v-for="stage in stages" :key="stage" class="muted">
+              {{ stage === 'testing' ? t('Testing') : t('Vetting') }}: <span :class="{ lock: s[stage].status === 'changes_requested' }">{{ t(statusText[s[stage].status]) }}</span>
+              <div v-for="r in s[stage].reviews" :key="r.by" class="review">{{ r.approved ? '✓' : '✗' }} {{ r.by }}, {{ s3Time(r.at) }}<template v-if="r.note">: {{ r.note }}</template></div>
+            </div>
+            <div class="field">
+              <label :for="`s3Note-${s.info.id}`">{{ t('Note') }}</label>
+              <textarea :id="`s3Note-${s.info.id}`" v-model="notes[s.info.id!]" rows="2" maxlength="4000" :placeholder="t('How you checked it, or what has to change')" />
+            </div>
+            <div class="actions">
+              <button class="secondary" :disabled="inputMode" :title="insertHint" @click="insert(includeVersion(s.info))">#include</button>
+              <button class="secondary" :disabled="isPending(selectedBucket, s.info.key)" @click="act('copy', { bucket: selectedBucket, key: s.info.key }, { versionId: s.info.id! })">{{ t('Save a copy') }}</button>
+              <template v-for="stage in openStages(s)" :key="stage">
+                <button class="secondary" :disabled="busy" @click="review(s, stage, true)">{{ stage === 'testing' ? t('Approve testing') : t('Approve vetting') }}</button>
+                <button class="secondary" :disabled="busy || !notes[s.info.id!]?.trim()" :title="t('Say in the note what has to change')" @click="review(s, stage, false)">{{ stage === 'testing' ? t('Request changes (testing)') : t('Request changes (vetting)') }}</button>
+                <button v-if="s[stage].reviews.some(r => isMine(r.by))" class="secondary" :disabled="busy" @click="submission(s, 'DELETE', stage)">{{ stage === 'testing' ? t('Remove my testing result') : t('Remove my vetting result') }}</button>
+              </template>
+              <button v-if="accessTo(selectedBucket) === 'Admin'" :disabled="busy || s.outdated || s.info.altered || stages.some(stage => s[stage].status !== 'approved')" :title="t('Make this the version that everyone gets')" @click="submission(s, 'POST', 'approve')">{{ t('Approve for everyone') }}</button>
+              <button v-if="canReject(s)" class="secondary" :disabled="busy" @click="submission(s, 'POST', 'reject')">{{ t('Reject') }}</button>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <p v-if="submissionError" class="error">{{ submissionError }}</p>
 
       <section>
         <h4 class="sub-title">{{ t('Checked out on this computer') }}</h4>
@@ -150,7 +186,7 @@
 
       <section>
         <h4 class="sub-title">{{ t('Upload active file') }}</h4>
-        <p class="note">{{ t('For new files only. Check out an existing file to change it.') }}</p>
+        <p class="note">{{ t('Check out an existing file to change it. If the name is taken, you can replace the file here, and the old one is archived.') }}</p>
         <p v-if="stampError" class="error">{{ stampError }}</p>
         <p v-if="!hasDocument" class="note">{{ t('No document is open.') }}</p>
         <template v-else>
@@ -165,12 +201,16 @@
             <label for="s3UploadKey">{{ t('Key') }}</label>
             <input id="s3UploadKey" v-model="uploadKey" type="text" @input="keyEdited = true" />
           </div>
+          <label v-if="!isPersonal(uploadBucket)" class="check" :title="t('Others get it once it is tested, vetted, and approved. After that, it only changes by new versions.')">
+            <input v-model="asModule" type="checkbox" /> {{ t('Submit as a module version for approval') }}
+          </label>
           <div class="actions">
-            <button :disabled="busy || !uploadBucket || !uploadKey.trim()" @click="upload">{{ t('Upload') }}</button>
+            <button :disabled="busy || !uploadBucket || !uploadKey.trim()" @click="upload()">{{ t('Upload') }}</button>
+            <button v-if="inTheWay" class="secondary" :disabled="busy" @click="upload(inTheWay.id)">{{ asModule ? t('Submit as the version after v{version}', { version: inTheWay.version }) : t('Replace v{version}, and archive it', { version: inTheWay.version }) }}</button>
           </div>
           <p v-if="uploadError" class="error">{{ uploadError }}</p>
           <p v-if="uploadedInfo" class="note">
-            {{ t('Uploaded') }}: v{{ uploadedInfo.version }} ({{ shortId(uploadedInfo.id) }})
+            {{ asModule ? t('Submitted for approval') : t('Uploaded') }}: v{{ uploadedInfo.version }} ({{ shortId(uploadedInfo.id) }})
           </p>
         </template>
       </section>
@@ -191,7 +231,7 @@ const accountError = ref('')
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
-import type { S3Bucket, S3BucketKind, S3Change, S3Checkout, S3ObjectInfo, S3Result, S3UploadReply } from '../../types/s3'
+import type { S3Bucket, S3BucketKind, S3Change, S3Checkout, S3Current, S3ObjectInfo, S3Result, S3Submission, S3UploadReply } from '../../types/s3'
 import { CPDZ_KEY_REQUIRED, normalizeS3Url } from '../../services/s3'
 import { createS3ChangeList } from '../../services/s3-changes'
 import { s3Time, type S3Action, type S3Target } from '../../services/s3-checkouts'
@@ -284,6 +324,14 @@ const keyEdited = ref(false)
 const uploadError = ref('')
 const stampError = ref('')
 const uploadedInfo = ref<S3ObjectInfo | null>(null)
+const asModule = ref(false)
+/** The version whose name the last upload wanted. */
+const inTheWay = ref<S3Current | null>(null)
+const stages = ['testing', 'vetting'] as const
+const statusText = { pending: 'Pending review', approved: 'Approved', changes_requested: 'Changes requested' }
+const submissions = ref<S3Submission[]>([])
+const submissionError = ref('')
+const notes = reactive<Record<string, string>>({})
 const checkouts = ref<S3Checkout[]>([])
 const checkoutsError = ref('')
 const actionMessage = ref('')
@@ -292,6 +340,7 @@ const pendingActions = reactive(new Set<string>())
 
 const isAdmin = computed(() => session.value.user?.role === 'Admin')
 const writableBuckets = computed(() => buckets.value.filter(b => b.access !== 'Viewer'))
+const isPersonal = (bucket: string) => buckets.value.find(b => b.name === bucket)?.kind === 'User'
 const insertHint = computed(() => props.inputMode ? t('Unavailable in input mode') : '')
 
 const shortId = (id: string | null) => (id ?? '').slice(0, 8)
@@ -325,8 +374,12 @@ function resetUpload() {
   uploadContext++
   uploadError.value = ''
   uploadedInfo.value = null
+  inTheWay.value = null
 }
-watch([() => props.docKey, uploadBucket, uploadKey], resetUpload, { flush: 'sync' })
+watch(uploadBucket, bucket => {
+  if (isPersonal(bucket)) asModule.value = false
+})
+watch([() => props.docKey, uploadBucket, uploadKey, asModule], resetUpload, { flush: 'sync' })
 
 function applySession(data: S3Session | null) {
   session.value = data ?? { connected: false, url: null, user: null }
@@ -338,6 +391,8 @@ function clearAccountData() {
   shown = null
   buckets.value = []
   objects.value = []
+  submissions.value = []
+  submissionError.value = ''
   selectedBucket.value = ''
   uploadBucket.value = ''
   bucketError.value = ''
@@ -456,6 +511,11 @@ function follow(bucket: string, folder: string) {
       const result = await changes.refresh()
       if (!result || current !== listing) return
       const { status } = result.reply
+      const waiting = status === 200 || status === 304
+        ? await send({ type: 's3Request', method: 'GET', path: `remote/buckets/${encodeURIComponent(bucket)}/submissions` }, quiet) : null
+      if (current !== listing) return
+      submissions.value = waiting?.status === 200
+        ? (waiting.data as S3Submission[]).filter(s => s.info.key.startsWith(start)) : []
       if (status !== 200 && status !== 304) {
         // Access was removed or the bucket deleted.
         const gone = status === 403 || status === 404
@@ -477,6 +537,8 @@ function follow(bucket: string, folder: string) {
 async function loadObjects() {
   filesError.value = ''
   objects.value = []
+  submissions.value = []
+  submissionError.value = ''
   shown = selectedBucket.value ? follow(selectedBucket.value, prefix.value) : null
   await shown?.refresh(false)
 }
@@ -509,13 +571,14 @@ const writtenText = (c: S3Checkout) => c.writtenBy
   : t('Written by an unsaved worksheet at {time}', { time: s3Time(c.writtenAt) })
 
 const localCopy = (key: string) =>
-  workingCopies.value.some(c => c.bucket === selectedBucket.value && c.key === key && !c.missing)
+  workingCopies.value.find(c => c.bucket === selectedBucket.value && c.key === key && !c.missing)
 
 const isMine = (user: string) => user === session.value.user?.username
 const accessTo = (bucket: string) => buckets.value.find(b => b.name === bucket)?.access
 
 const canCheckOut = (o: S3Change) =>
-  accessTo(selectedBucket.value) !== 'Viewer' && (!o.lockedBy || isMine(o.lockedBy))
+  o.type !== 'module' && accessTo(selectedBucket.value) !== 'Viewer' && (!o.lockedBy || isMine(o.lockedBy))
+  && (!localCopy(o.key) || localCopy(o.key)!.lockHeld === false)
 
 // Admins release anyone's lock; a user, their own that has no copy here.
 const canRelease = (o: S3Change) => !!o.lockedBy
@@ -560,6 +623,26 @@ async function act(action: S3Action['action'], target: S3Target, extra: Partial<
   await Promise.all([loadCheckouts(true), shown?.refresh(true)])
 }
 
+const canReject = (s: S3Submission) => accessTo(selectedBucket.value) === 'Admin'
+  || accessTo(selectedBucket.value) === 'Contributor' && isMine(s.info.updatedBy ?? '')
+
+/** The stages this user can give a result for now. */
+const openStages = (s: S3Submission) => stages.filter(stage => stage === 'testing'
+  || session.value.user?.isQa && !isMine(s.info.updatedBy ?? '') && s.testing.status === 'approved')
+
+async function submission(s: S3Submission, method: string, action: string, body?: unknown) {
+  submissionError.value = ''
+  const reply = await call(method, `remote/buckets/${encodeURIComponent(selectedBucket.value)}/submissions/${s.info.id}/${action}`, body)
+  if (!reply) return
+  const failed = reply.status < 200 || reply.status >= 300
+  await shown?.refresh(true)
+  if (failed) submissionError.value = `${s.info.key}: ${errorOf(reply)}`
+  else delete notes[s.info.id!]
+}
+
+const review = (s: S3Submission, stage: 'testing' | 'vetting', approved: boolean) =>
+  submission(s, 'PUT', stage, { approved, note: notes[s.info.id!] ?? null })
+
 const release = (o: S3Change) => act('release', { bucket: selectedBucket.value, key: o.key },
   { lockedBy: isMine(o.lockedBy!) ? undefined : o.lockedBy! })
 
@@ -577,6 +660,7 @@ function reference(o: S3Change): string {
   return root + folderOf(o.key) + refId(o)
 }
 
+const includeVersion = (info: S3ObjectInfo) => `#include {s3:${selectedBucket.value}}/${folderOf(info.key)}${info.id}`
 const includeText = (o: S3Change) => `#include ${reference(o)}`
 const readText = (o: S3Change) => `#read M from ${reference(o)}`
 
@@ -587,17 +671,18 @@ function uploadRefusal(reply: S3Result, key: string): string {
   if (data?.code !== 'exists' && reply.status !== 423) return errorOf(reply)
   return data?.lockedBy && !isMine(data.lockedBy)
     ? t('{key} already exists, and is checked out by {user} since {time}.', { key, user: data.lockedBy, time: s3Time(data.lockedAt) })
-    : t('{key} already exists. Check it out to change it, or check it in if you already have.', { key })
+    : t('{key} already exists. Replace it, or check it out to change it.', { key })
 }
 
-async function upload() {
+async function upload(replace?: string) {
   uploadError.value = ''
   uploadedInfo.value = null
+  inTheWay.value = null
   stampError.value = ''
   const context = uploadContext
   const bucket = uploadBucket.value
   const key = uploadKey.value.trim()
-  const reply = await send({ type: 's3Upload', bucket, key })
+  const reply = await send({ type: 's3Upload', bucket, key, replace, module: asModule.value || undefined })
   if (!reply) return
   const data = reply.status === 200 ? reply.data as S3UploadReply : null
   // Shown even after switching away, since the file is now behind the server.
@@ -606,7 +691,10 @@ async function upload() {
   }
   if (context === uploadContext) {
     if (data) uploadedInfo.value = data.info
-    else uploadError.value = uploadRefusal(reply, key)
+    else {
+      uploadError.value = uploadRefusal(reply, key)
+      inTheWay.value = (reply.data as { current?: S3Current | null } | null)?.current ?? null
+    }
   }
   if (data && bucket === selectedBucket.value) await loadObjects()
 }
@@ -678,6 +766,26 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 8px;
   margin: 8px 0;
+}
+
+.review {
+  margin-left: 12px;
+  overflow-wrap: anywhere;
+}
+
+.field textarea {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  padding: 4px 6px;
+  font-family: var(--vscode-font-family);
+  resize: vertical;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .list {

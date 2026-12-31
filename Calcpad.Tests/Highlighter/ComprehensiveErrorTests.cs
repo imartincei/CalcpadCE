@@ -19,6 +19,7 @@ namespace Calcpad.Tests.Highlighter
         // Only a run reports these, or the check pass has no line that reaches them
         private static readonly HashSet<string> UncoveredCodes =
         [
+            "CPD-1107", // Needs an S3 server, see S3ModuleTests
             "CPD-2200", // Fallback for an uncoded MacroParser exception
             "CPD-5101", "CPD-5103", "CPD-5104", "CPD-5105", "CPD-5106", "CPD-5107",
             "CPD-5111", "CPD-5117", "CPD-5118",

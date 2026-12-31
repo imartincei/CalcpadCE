@@ -14,6 +14,7 @@ namespace Calcpad.Highlighter.Linter.Constants
             ["CPD-1104"] = "Include file not found",
             ["CPD-1105"] = "Circular #include",
             ["CPD-1106"] = "Invalid #ProjectPath or #LibraryPath",
+            ["CPD-1107"] = "Vetted module changed in storage",
 
             // Stage 2: Macro definitions (CPD-22xx)
             ["CPD-2200"] = "Macro or include error",

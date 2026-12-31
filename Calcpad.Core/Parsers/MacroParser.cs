@@ -554,6 +554,12 @@ namespace Calcpad.Core
                     ? Path.GetFullPath(expanded, sourceDir)
                     : Path.GetFullPath(expanded);
                 resolvedPath = FileReferences.Resolve(resolvedPath);
+                if (FileReferences.ReadError(resolvedPath, rawFileName) is { } readError)
+                {
+                    TraceFailedInclude(tokenExpanded);
+                    AppendError(lineContent, readError, "CPD-1107", CalcpadErrorKind.Values);
+                    return;
+                }
                 var fileExists = File.Exists(resolvedPath);
 
                 if (!_includeStack.Add(resolvedPath))

@@ -1,11 +1,15 @@
 export type S3Role = 'Viewer' | 'Contributor' | 'Admin';
-export type S3BucketKind = 'Library' | 'Project';
+export type S3BucketKind = 'Library' | 'Project' | 'User';
+/** What a file is for: modules change only by approved versions, and user files are in a personal bucket. */
+export type S3FileType = 'module' | 'project' | 'user';
 
 export interface S3User {
     id: string;
     username: string;
     email?: string;
     role: S3Role;
+    /** May vet module versions. */
+    isQa?: boolean;
 }
 
 export interface S3Session {
@@ -32,6 +36,43 @@ export interface S3Change {
     latest: boolean;
     lockedBy?: string | null;
     lockedAt?: string | null;
+    type?: S3FileType | null;
+    /** `submitted` for a module version waiting for approval. */
+    state?: 'submitted' | null;
+    /** A module that was changed directly in storage. */
+    altered?: boolean;
+}
+
+/** One user's result for the testing or vetting of a module version. */
+export interface S3Review {
+    by: string;
+    at: string;
+    /** False when the user asks for changes. */
+    approved: boolean;
+    note: string | null;
+}
+
+export interface S3Stage {
+    status: 'pending' | 'approved' | 'changes_requested';
+    reviews: S3Review[];
+}
+
+/** An entry of `GET submissions`: a module version waiting for approval. */
+export interface S3Submission {
+    info: S3ObjectInfo;
+    /** Another version was approved after this one was submitted. */
+    outdated: boolean;
+    testing: S3Stage;
+    /** Opens once testing is approved. */
+    vetting: S3Stage;
+}
+
+/** The version in the way of an upload, which a second request can replace. */
+export interface S3Current {
+    id: string;
+    version: number;
+    updatedBy: string | null;
+    updatedAt: string | null;
 }
 
 /** An entry of `GET checkouts`: a working copy, or an output not uploaded yet. */
@@ -80,6 +121,7 @@ export interface S3ObjectInfo {
     author: string | null;
     updatedBy: string | null;
     updatedAt: string | null;
+    altered?: boolean;
 }
 
 /** A relayed local-server response; `data` is the parsed JSON body, or null when it had none. */
@@ -93,6 +135,10 @@ export interface S3UploadRequest {
     key: string;
     content: string;
     sourceFilePath?: string;
+    /** The id of the version to replace. */
+    replace?: string;
+    /** Submits a module version for approval. */
+    module?: boolean;
 }
 
 export interface S3UploadResponse {

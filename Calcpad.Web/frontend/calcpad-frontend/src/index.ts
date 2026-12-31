@@ -45,7 +45,7 @@ export type {
     S3Result, S3UploadRequest, S3UploadResponse, S3UploadReply, S3ObjectInfo, S3Change,
     S3Checkout, S3ServerVersion,
 } from './types/s3';
-export { normalizeS3Url, uploadToS3 } from './services/s3';
+export { isS3WorkingCopy, normalizeS3Url, uploadS3Image, uploadToS3 } from './services/s3';
 export type { S3UploadTarget } from './services/s3';
 export { runS3Action, s3Translator, s3Time, s3KeyPath } from './services/s3-checkouts';
 export type {

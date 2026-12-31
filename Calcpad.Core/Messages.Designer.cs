@@ -1884,6 +1884,12 @@ namespace Calcpad.Core {
             }
         }
 
+        public static string Module_changed_in_storage_0 {
+            get {
+                return ResourceManager.GetString("Module_changed_in_storage_0", resourceCulture);
+            }
+        }
+
         public static string Cannot_write_to_checked_out_file_0 {
             get {
                 return ResourceManager.GetString("Cannot_write_to_checked_out_file_0", resourceCulture);

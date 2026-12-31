@@ -23,7 +23,7 @@ public sealed class S3CheckoutTests : IAsyncLifetime
     private readonly S3Session _session = new();
     private S3RemoteFileProvider _provider;
     private S3LockApp _s3;
-    private HttpClient _bob;
+    private HttpClient _alice, _bob;
     private string _aliceId;
 
     private string Work => Path.Combine(_root, "work");
@@ -31,7 +31,7 @@ public sealed class S3CheckoutTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _s3 = await StartAsync();
-        (_, _aliceId) = await _s3.AddUserAsync("alice");
+        (_alice, _aliceId) = await _s3.AddUserAsync("alice");
         (_bob, _) = await _s3.AddUserAsync("bob");
         NewProvider();
         await SignIn();
@@ -313,6 +313,33 @@ public sealed class S3CheckoutTests : IAsyncLifetime
         Assert.False(File.Exists(path));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALostReply_ThenARevert_IsUploaded(bool keep)
+    {
+        await Seed("a.cpd", "a = 1\n");
+        var path = await Checkout();
+        var original = File.ReadAllBytes(path);
+        Edit(path, "a = 1", "a = 2");
+        _s3.LoseReply = Puts;
+        await Refused(Checkin(), 502, "unreachable");
+        _s3.LoseReply = null;
+        File.WriteAllBytes(path, original);
+        Assert.True(Flag(await Listed(), "changed"));
+
+        var done = await Ok(Controller().Checkin(new("lib", "a.cpd", keep)));
+
+        Assert.True(Flag(done, "uploaded"));
+        Assert.Equal(3, Version());
+        Assert.Contains("a = 1", StoredText());
+        Assert.Equal(keep, File.Exists(path));
+    }
+
+    [Fact]
+    public async Task CheckOut_OfADeletedFile_SaysSo() =>
+        await Refused(Controller().Checkout(new("lib", "gone.cpd")), 409, "deleted");
+
     [Fact]
     public async Task AnEditWhileSending_Survives()
     {
@@ -553,6 +580,69 @@ public sealed class S3CheckoutTests : IAsyncLifetime
         Assert.Contains("part.cpd", names);
         Assert.Contains("loads.csv", names);
         Assert.Contains("logo.png", names);
+    }
+
+    [Theory]
+    [InlineData("images/p.png", "job/images/p.png", "./images/p.png")]
+    [InlineData("../shared/p q.svg", "shared/p q.svg", "../shared/p q.svg")]
+    [InlineData("/top/p.jpg", "top/p.jpg", "../top/p.jpg")]
+    public async Task APastedImage_IsUploadedAndShown(string path, string key, string src)
+    {
+        await Seed("job/main.cpd", "x = 1\n");
+        var copy = await Checkout("job/main.cpd");
+
+        var reply = await Ok(Controller().UploadImage(new(copy, path, "png"u8.ToArray())));
+
+        Assert.Equal((key, src), (Text(reply, "key"), Text(reply, "src")));
+        Assert.Equal("png"u8.ToArray(), Stored(key));
+        var content = $"'<img src=\"{src}\">\n";
+        var shown = $"src=\"{_provider.CacheRoot!.Replace('\\', '/')}/lib/{key}\"";
+        Assert.Contains(shown, new CalcpadService().Convert(content, sourceFilePath: copy).Html);
+        Assert.Contains(shown, PortableWorksheet.Build(content, copy).Content);
+        Assert.Equal(1, Version("job/main.cpd"));
+    }
+
+    [Fact]
+    public async Task APastedImage_InTheTopFolder()
+    {
+        await Seed("a.cpd", "x = 1\n");
+        var reply = await Ok(Controller().UploadImage(new(await Checkout(), "images/p.png", "png"u8.ToArray())));
+        Assert.Equal("./images/p.png", Text(reply, "src"));
+    }
+
+    [Fact]
+    public async Task APastedImage_NeverReplacesAFile()
+    {
+        await Seed("a.cpd", "x = 1\n");
+        await Seed("images/p.png", "old"u8.ToArray());
+        var copy = await Checkout();
+
+        await Refused(Controller().UploadImage(new(copy, "images/p.png", "new"u8.ToArray())), 409, "exists");
+
+        Assert.Equal("old"u8.ToArray(), Stored("images/p.png"));
+    }
+
+    [Theory]
+    [InlineData("../p.png")]
+    [InlineData("p.cpd")]
+    [InlineData("it's.png")]
+    [InlineData("")]
+    public async Task APastedImage_NeedsAnImagePathInTheBucket(string path)
+    {
+        await Seed("a.cpd", "x = 1\n");
+        Assert.Equal(400, (await Call(Controller().UploadImage(new(await Checkout(), path, "png"u8.ToArray())))).Status);
+    }
+
+    [Fact]
+    public async Task APastedImage_NeedsACheckedOutWorksheet()
+    {
+        await Seed("a.cpd", "x = 1\n");
+        var copy = await Checkout();
+        var request = new S3Controller.ImageRequest(copy, "p.png", "png"u8.ToArray());
+
+        Assert.Equal(400, (await Call(Controller().UploadImage(request with { SourceFilePath = Path.Combine(_root, "a.cpd") }))).Status);
+        await SignIn("bob");
+        Assert.Equal(400, (await Call(Controller().UploadImage(request))).Status);
     }
 
     [Fact]
@@ -799,6 +889,85 @@ public sealed class S3CheckoutTests : IAsyncLifetime
         await SignIn();
         await ExpectAsync(HttpStatusCode.OK, _bob.PutAsync($"api/buckets/lib/locks/{Key}", null));
         Assert.Single(await Pending());
+    }
+
+    [Theory]
+    [InlineData("upload")]
+    [InlineData("rewrite")]
+    [InlineData("discard")]
+    public async Task ALockLeftByAFailedOutputUpload_IsReleasedLater(string then)
+    {
+        await Seed(Key, "1\n"u8.ToArray());
+        Assert.Empty(Run($"#read N from {Data}\n" + Write(Data)).Errors);
+        _s3.Fail = r => Puts(r) || r.Method == "DELETE" ? 503 : null;
+        await Refused(Checkin(Key), 502, "unreachable");
+        _s3.Fail = null;
+        await SignIn();
+        await ExpectAsync(HttpStatusCode.Locked, _bob.PutAsync($"api/buckets/lib/locks/{Key}", null));
+
+        if (then == "rewrite")
+            Assert.Empty(Run(Write(Data, "7; 8")).Errors);
+        await Ok(then == "discard" ? Discard(force: true, key: Key) : Checkin(Key));
+
+        Assert.Empty(await Pending());
+        await ExpectAsync(HttpStatusCode.OK, _bob.PutAsync($"api/buckets/lib/locks/{Key}", null));
+    }
+
+    [Fact]
+    public async Task AnOutputUpload_KeepsALockFromElsewhere()
+    {
+        await Seed(Key, "1\n"u8.ToArray());
+        Assert.Empty(Run($"#read N from {Data}\n" + Write(Data)).Errors);
+        await ExpectAsync(HttpStatusCode.OK, _alice.PutAsync($"api/buckets/lib/locks/{Key}", null));
+
+        await Ok(Checkin(Key));
+
+        Assert.Equal(2, Version(Key));
+        await ExpectAsync(HttpStatusCode.Locked, _bob.PutAsync($"api/buckets/lib/locks/{Key}", null));
+    }
+
+    [Fact]
+    public async Task AWriteDuringCheckOut_ChangesTheCheckedOutCopy()
+    {
+        await Seed(Key, "1\n"u8.ToArray());
+        Task<string> write = null;
+        _s3.Fail = r =>
+        {
+            if (r.Method == "GET" && r.Path.StartsWithSegments("/api/buckets/lib/objects"))
+                write ??= Task.Run(() => Run(Write(Data)).Errors);
+            if (write is not null)
+                Thread.Sleep(200);
+            return null;
+        };
+
+        var path = await Checkout(Key);
+
+        _s3.Fail = null;
+        Assert.Equal("", await write);
+        Assert.Equal("checkout", Text(await Listed(), "kind"));
+        Assert.Equal(Written, File.ReadAllText(path));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWriteAsACheckOutEnds_BecomesPending(bool append)
+    {
+        await Seed(Key, "1\n"u8.ToArray());
+        await Checkout(Key);
+        var mirror = Path.Combine(_provider.CacheRoot, "lib", Key);
+        var ended = false;
+
+        _provider.WriteOutput(mirror, Sheet, append, temp =>
+        {
+            File.AppendAllText(temp, "2\n");
+            if (!ended)
+                Discard(force: true, key: Key).GetAwaiter().GetResult();
+            ended = true;
+        });
+
+        var path = Text(Assert.Single(await Pending()), "path");
+        Assert.Equal(append ? "1\n2\n" : "2\n", File.ReadAllText(path));
     }
 
     [Fact]

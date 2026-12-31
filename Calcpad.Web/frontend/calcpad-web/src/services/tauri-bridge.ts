@@ -31,6 +31,7 @@ import {
 } from 'calcpad-frontend/types/settings';
 import type { CalcpadSettings, CalcpadExtras } from 'calcpad-frontend/types/settings';
 import type { ExportVariant } from 'calcpad-frontend/types/api';
+import { isS3WorkingCopy } from 'calcpad-frontend/services/s3';
 import {
     IMAGE_EXTENSIONS,
     bytesToBase64,
@@ -241,6 +242,11 @@ export class TauriMessageBridge extends BaseMessageBridge {
 
     protected canSaveImageToDisk(): boolean {
         return true;
+    }
+
+    protected s3WorkingCopyPath(): string | null {
+        const path = this.activeTabFilePath();
+        return isS3WorkingCopy(path) ? path : null;
     }
 
     protected canSaveImageRelativeToDocument(): boolean {
@@ -536,8 +542,9 @@ export class TauriMessageBridge extends BaseMessageBridge {
         return dir ? pathResolve(dir, name) : name;
     }
 
-    private getSaveDialogDefaultPath(): string | undefined {
+    private async getSaveDialogDefaultPath(): Promise<string | undefined> {
         const activePath = this.activeTabFilePath();
+        if (isS3WorkingCopy(activePath)) return pathResolve(await this.dirOutsideS3(), pathBasename(activePath!));
         if (activePath) return activePath;
         const title = this.activeTabTitle() || UNTITLED_TITLE;
         const name = /\.[^./\\]+$/.test(title) ? title : `${title}.cpd`;
@@ -585,13 +592,17 @@ export class TauriMessageBridge extends BaseMessageBridge {
         return answer === 'yes' ? first.id : answer === 'no' ? second.id : null;
     }
 
+    /** The last dialog folder, unless it is the working folder for check-outs. */
+    private async dirOutsideS3(): Promise<string> {
+        const last = this.getDialogDefaultPath();
+        return last && !isS3WorkingCopy(`${last}/`) ? last : documentDir();
+    }
+
     /** Where to keep a copy outside the S3 folders, so it never starts in one. */
     async s3PickKeepAs(suggestedName: string, extension: string): Promise<string | null> {
-        const last = this.getDialogDefaultPath();
-        const dir = last && !/[\\/]s3-checkouts([\\/]|$)/.test(last) ? last : await documentDir();
         const selected = await dialogSave({
             title: 'Save File',
-            defaultPath: pathResolve(dir, suggestedName),
+            defaultPath: pathResolve(await this.dirOutsideS3(), suggestedName),
             filters: [{ name: extension, extensions: [extension] }],
         });
         if (!selected) return null;
@@ -746,7 +757,7 @@ export class TauriMessageBridge extends BaseMessageBridge {
     async saveFileAs(content: string | ((filePath: string) => string)): Promise<string | null> {
         const filePath = await dialogSave({
             title: 'Save File',
-            defaultPath: this.getSaveDialogDefaultPath(),
+            defaultPath: await this.getSaveDialogDefaultPath(),
             filters: [
                 { name: 'CalcpadCE Files', extensions: ['cpd'] },
                 { name: 'CalcpadCE Compiled', extensions: ['cpdz'] },

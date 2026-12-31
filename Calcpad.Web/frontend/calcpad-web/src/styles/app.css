@@ -852,6 +852,17 @@ button.tab-new:hover {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
+.modal-text-input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+    padding: 5px 7px;
+    background: var(--vscode-input-background, #3c3c3c);
+    color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, transparent);
+    border-radius: 2px;
+}
+
 .preview-find-input {
     width: 180px;
     padding: 3px 6px;

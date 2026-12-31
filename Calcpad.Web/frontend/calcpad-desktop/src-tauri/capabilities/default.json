@@ -66,6 +66,8 @@
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
         { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*/**" },
         { "path": "/etc/*-release" }
       ]
     },
@@ -76,7 +78,9 @@
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
-        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*/**" }
       ]
     },
     {
@@ -86,7 +90,9 @@
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
-        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*/**" }
       ]
     },
     {
@@ -96,7 +102,9 @@
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
-        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*/**" }
       ]
     },
     {
@@ -124,7 +132,9 @@
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
-        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*/**" }
       ]
     },
     {
@@ -135,7 +145,9 @@
         { "path": "$APPCONFIG/**" },
         { "path": "$APPLOG/**" },
         { "path": "$HOME/**" },
-        { "path": "$DATA/CalcpadCE/s3-checkouts/**" }
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*" },
+        { "path": "$DATA/CalcpadCE/s3-checkouts/**/.*/**" }
       ]
     },
     {

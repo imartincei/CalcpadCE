@@ -619,6 +619,9 @@
   <data name="Cannot_write_to_id_or_S3_path_0" xml:space="preserve">
     <value>无法写入 {0}。文件 ID 和 S3 文件是只读的。</value>
   </data>
+  <data name="Module_changed_in_storage_0" xml:space="preserve">
+    <value>{0} 是已审核的模块，但其内容在存储中被直接更改，因此无法使用。请联系 S3 管理员恢复该文件。</value>
+  </data>
   <data name="Cannot_write_to_checked_out_file_0" xml:space="preserve">
     <value>无法写入 {0}。该文件已从 S3 签出。</value>
   </data>

@@ -42,6 +42,7 @@ The tables below group them by the kind of problem.
 | CPD-1104 | Error | Include file not found |
 | CPD-1105 | Error | Circular `#include` |
 | CPD-1106 | Error | Invalid `#ProjectPath` or `#LibraryPath` |
+| CPD-1107 | Error | Vetted module changed in storage |
 
 ### Macro definitions
 

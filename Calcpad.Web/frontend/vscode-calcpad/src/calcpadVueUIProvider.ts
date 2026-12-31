@@ -847,7 +847,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
     }
 
     /** Uploads the active document or compiled worksheet, then stamps its footer with the new version. */
-    private async _handleS3Upload(data: { id: unknown; bucket?: string; key?: string }): Promise<void> {
+    private async _handleS3Upload(data: { id: unknown; bucket?: string; key?: string; replace?: string; module?: boolean }): Promise<void> {
         const client = this.getApiClient?.();
         const compiled = this.getCompiledSource?.();
         const document = compiled ? undefined : this._calcpadSourceEditor()?.document;
@@ -861,7 +861,7 @@ export class CalcpadVueUIProvider implements vscode.WebviewViewProvider {
         const key = String(data.key ?? '');
         const reply = await uploadToS3(
             request => client.s3Request('POST', 'upload', request),
-            { bucket: String(data.bucket ?? ''), key, content, sourceFilePath },
+            { bucket: String(data.bucket ?? ''), key, content, sourceFilePath, replace: data.replace, module: data.module },
             {
                 userName: this._settingsManager.getExtra('userName', ''),
                 programVersion: this.programVersion,

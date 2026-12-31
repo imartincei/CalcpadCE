@@ -138,7 +138,7 @@ namespace Calcpad.Server.Services
                 var references = WorksheetReferences.Scan(line);
                 var needsRewrite = references.Exists(r => r.IsOutput
                     || r.Kind == WorksheetReferences.ReferenceKind.Image
-                        && (PathRoots.IsRootToken(r.Raw) || IsIdImage(r.Raw)));
+                        && (PathRoots.IsRootToken(r.Raw) || IsIdImage(r.Raw) || IsBucketImage(r.Raw)));
                 sb.Append(needsRewrite ? WorksheetReferences.Rewrite(line, references, Target) : line)
                   .Append('\n');
             }
@@ -148,12 +148,17 @@ namespace Calcpad.Server.Services
                 (!WorksheetReferences.IsExternalSource(src) || Path.IsPathRooted(src))
                 && FileReferences.IsIdReference(src, out _);
 
+            // A working copy's relative images are in the bucket
+            bool IsBucketImage(string src) =>
+                rootDirectory.Length > 0 && !WorksheetReferences.IsExternalSource(src)
+                && FileReferences.Redirect(rootDirectory) != rootDirectory;
+
             string? Target(WorksheetReferences.Reference r)
             {
                 if (r.IsOutput)
                     return outputs.Rewrite(r, "the worksheet", lineNumber);
                 var isToken = PathRoots.IsRootToken(r.Raw);
-                if (r.Kind != WorksheetReferences.ReferenceKind.Image || !isToken && !IsIdImage(r.Raw))
+                if (r.Kind != WorksheetReferences.ReferenceKind.Image || !isToken && !IsIdImage(r.Raw) && !IsBucketImage(r.Raw))
                     return null;
 
                 if (!pathRoots.TryExpand(r.Raw, out var expandedSrc, out var tokenError))

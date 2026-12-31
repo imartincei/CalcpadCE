@@ -68,6 +68,7 @@ nav:
     - High Performance Functions: high-performance-vectors-and-matrices.md
     - Running the Server: web-deployment.md
     - S3 Server: s3-server.md
+    - Vetting Modules: module-vetting.md
     - Migration Guide: migration-guide.md
   - Quick Reference:
     - quick-reference.md

@@ -25,7 +25,7 @@ namespace Calcpad.Core
             string html,
             PathRoots roots,
             string documentDirectory,
-            Action<string> reportError)
+            Action<string, string> reportError)
         {
             var matches = Source.Matches(html);
             if (matches.Count == 0)
@@ -61,7 +61,7 @@ namespace Calcpad.Core
             string src,
             PathRoots roots,
             string documentDirectory,
-            Action<string> reportError)
+            Action<string, string> reportError)
         {
             if (IsExternal(src) && !(Path.IsPathRooted(src) && FileReferences.IsIdReference(src, out _)))
                 return null;
@@ -70,7 +70,7 @@ namespace Calcpad.Core
             var hasToken = PathRoots.IsRootToken(src.AsSpan());
             if (!roots.TryExpand(src, out var expanded, out var error))
             {
-                reportError(error);
+                reportError(error, "CPD-1106");
                 return null;
             }
             try
@@ -87,6 +87,11 @@ namespace Calcpad.Core
                     ? Path.GetFullPath(expanded)
                     : Path.GetFullPath(expanded, documentDirectory);
                 var resolved = FileReferences.Resolve(full);
+                if (FileReferences.ReadError(resolved, src) is { } readError)
+                {
+                    reportError(readError, "CPD-1107");
+                    return null;
+                }
                 // An id that matches nothing stays as written.
                 if (isId && !hasToken && resolved == full)
                     return expanded == src ? null : expanded;

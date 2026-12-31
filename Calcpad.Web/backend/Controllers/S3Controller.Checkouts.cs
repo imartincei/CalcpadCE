@@ -18,6 +18,7 @@ namespace Calcpad.Server.Controllers
         public sealed record CheckinRequest(string Bucket, string Key, bool Keep = false);
         public sealed record ResolveRequest(string Bucket, string Key, string Choice, string ServerHash,
             string? KeepAs = null);
+        public sealed record CopyRequest(string Bucket, string Key, Guid? Id, string Path);
         public sealed record DiscardRequest(string Bucket, string Key, string? KeepAs = null, bool Force = false);
 
         private sealed record CheckoutEntry(string? Kind, string? Bucket, string? Key, string? Path,
@@ -41,7 +42,7 @@ namespace Calcpad.Server.Controllers
         {
             private IDisposable? _held;
 
-            public async Task<bool> Acquire() => (_held = await copies.LockAsync(copy)) is not null;
+            public async Task<bool> Acquire() => (_held ??= await copies.LockAsync(copy)) is not null;
 
             public void Dispose()
             {
@@ -81,7 +82,7 @@ namespace Calcpad.Server.Controllers
                         return CheckedOut(target, record, existing: true, outdated: held.Info.Sha256 != record.Sha256);
                     }
 
-                    var server = await Fetch(target) ?? throw Refuse(404, "deleted", $"'{target.Key}' no longer exists on the server.");
+                    var server = await Fetch(target) ?? throw Gone(target);
                     if (System.IO.File.Exists(target.Copy.Path))
                         System.IO.File.Move(target.Copy.Path, S3WorkingCopies.FreeName(target.Copy.Path));
                     S3WorkingCopies.Write(target.Copy.Path, server.Bytes, overwrite: false);
@@ -162,7 +163,7 @@ namespace Calcpad.Server.Controllers
                             }
                         var bytes = ReadIfPresent(copy.Path);
                         missing = bytes is null;
-                        changed = bytes is not null && (record.Output || S3ChangeList.Hash(bytes) != record.Clean);
+                        changed = bytes is not null && (record.Output || IsChanged(record, S3ChangeList.Hash(bytes)));
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
@@ -190,7 +191,7 @@ namespace Calcpad.Server.Controllers
         /// <summary>Removes an output the server now matches. Call with the copy's lock held.</summary>
         private async Task<bool> DropIfUploaded(S3Session.Connection connection, WorkingCopy copy, S3Change server)
         {
-            if (Copies.Read(copy.RecordPath) is not { Output: true, Sent.Count: 0 } record || ReadIfPresent(copy.Path) is not { } file)
+            if (Copies.Read(copy.RecordPath) is not { Output: true, Sent.Count: 0, TookLock: false } record || ReadIfPresent(copy.Path) is not { } file)
                 return false;
             var hash = S3ChangeList.Hash(file);
             if (hash != server.Sha256)
@@ -237,8 +238,11 @@ namespace Calcpad.Server.Controllers
                 var hash = S3ChangeList.Hash(body);
                 var server = await Meta(target);
 
-                // A retry after a lost reply, or nothing to send
-                if (server is not null && IsContent(server, hash) || hash == record.Clean)
+                // An earlier attempt was stored, though its reply was lost
+                var stored = server is not null && record.Sent.Any(s => IsContent(server, s));
+
+                // A retry of that attempt, or nothing to send
+                if (server is not null && IsContent(server, hash) || hash == record.Clean && !stored)
                 {
                     if (!keep)
                     {
@@ -257,8 +261,8 @@ namespace Calcpad.Server.Controllers
                         ?? Ok(new { info = server, uploaded = false, kept = true, lockHeld = true, replaced = false, changed = false });
                 }
 
-                // An earlier attempt was stored and released the lock, then the copy was edited
-                if (server is not null && record.Sent.Any(s => IsContent(server, s)))
+                // It released the lock, then the copy was edited or reverted
+                if (stored)
                 {
                     var held = await TakeLock(target);
                     // Someone else may have uploaded since
@@ -303,7 +307,11 @@ namespace Calcpad.Server.Controllers
             {
                 removed = S3WorkingCopies.RemoveIfSent(target.Copy, sent);
                 if (removed)
+                {
                     Copies.Remove(target.Copy);
+                    // A #write may have landed just before the record was removed
+                    removed = !System.IO.File.Exists(target.Copy.Path);
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -422,7 +430,11 @@ namespace Calcpad.Server.Controllers
             if (server is not null && (IsContent(server, hash)
                 || Path.GetExtension(target.Key).StartsWith(".xls", StringComparison.OrdinalIgnoreCase)
                 && await Fetch(target) is { } same && S3WorkingCopies.SameOutput(target.Key, body, same.Bytes)))
+            {
+                if (record.TookLock)
+                    await Unlock(target);
                 return await Uploaded(target, server, hash, uploaded: false);
+            }
 
             if (server is null && record.Sha256 is not null)
                 throw Deleted(target, await LockOf(target));
@@ -439,7 +451,8 @@ namespace Calcpad.Server.Controllers
                 }
             }
 
-            var held = server is null ? null : await TakeLock(target);
+            var (held, ours) = server is null ? (null, false) : await TakeOutputLock(target, record);
+            record = Copies.Read(target.Copy.RecordPath) ?? record;
             var sent = false;
             RemoteObject info;
             try
@@ -456,7 +469,7 @@ namespace Calcpad.Server.Controllers
                 {
                     upload.Headers.TryAddWithoutValidation("If-Match", $"\"{record.Sha256}\"");
                     // A check-out elsewhere keeps its lock
-                    if (held.AlreadyHeld)
+                    if (!ours)
                         upload.Headers.TryAddWithoutValidation(KeepLockHeader, "true");
                 }
 
@@ -476,13 +489,42 @@ namespace Calcpad.Server.Controllers
             }
             finally
             {
-                if (!sent && held is { AlreadyHeld: false })
-                    await TryUnlock(target);
+                if (!sent && ours && await TryUnlock(target) && await target.Gate.Acquire())
+                    SetTookLock(target, false);
             }
 
             if (!await target.Gate.Acquire())
                 return Ok(new { info, uploaded = true, kept = true, lockHeld = false, replaced = false, changed = true });
             return await Uploaded(target, info, hash, uploaded: true);
+        }
+
+        /// <summary>
+        /// Takes the lock for one upload. It is noted first, so a retry after a crash or a lost
+        /// connection knows the lock is not a check-out elsewhere.
+        /// </summary>
+        private async Task<(LockReply Held, bool Ours)> TakeOutputLock(Target target, WorkingRecord record)
+        {
+            SetTookLock(target, true);
+            LockReply held;
+            try
+            {
+                held = await TakeLock(target);
+            }
+            catch (Stop stop) when (!record.TookLock && stop.Result is not ObjectResult { StatusCode: 502 })
+            {
+                SetTookLock(target, false);
+                throw;
+            }
+            var ours = !held.AlreadyHeld || record.TookLock;
+            if (!ours)
+                SetTookLock(target, false);
+            return (held, ours);
+        }
+
+        private void SetTookLock(Target target, bool value)
+        {
+            if (Copies.Read(target.Copy.RecordPath) is { Output: true } record && record.TookLock != value)
+                Copies.Save(target.Copy.RecordPath, record with { TookLock = value });
         }
 
         private async Task<IActionResult> Uploaded(Target target, RemoteObject server, string sent, bool uploaded)
@@ -494,7 +536,7 @@ namespace Calcpad.Server.Controllers
                     Copies.Remove(target.Copy);
                 else
                 {
-                    Copies.Save(target.Copy.RecordPath, Rebase(current, server, string.Empty) with { Sent = [] });
+                    Copies.Save(target.Copy.RecordPath, Rebase(current, server, string.Empty) with { Sent = [], TookLock = false });
                     kept = true;
                 }
             }
@@ -517,6 +559,8 @@ namespace Calcpad.Server.Controllers
                     throw Outdated(target, server.Version, holder);
 
                 var file = ReadIfPresent(target.Copy.Path);
+                if (record is { Output: true, TookLock: true } && request.Choice != "mine")
+                    await Unlock(target);
                 if (record.Output)
                     return ResolveOutput(target, record, request, server, file);
                 string? saved = null;
@@ -606,6 +650,44 @@ namespace Calcpad.Server.Controllers
             return Ok(new { path = target.Copy.Path, savedAs = saved, replaced = false, lockHeld = false });
         }
 
+        /// <summary>
+        /// Saves the latest version, or the one with this id, to a new local file. A worksheet keeps its ids,
+        /// which show what a new module version is based on.
+        /// </summary>
+        [HttpPost("copy")]
+        public async Task<IActionResult> Copy([FromBody] CopyRequest request)
+        {
+            if (session.Current is not { } connection)
+                return NotSignedIn();
+            var key = (request.Key ?? string.Empty).Replace('\\', '/').Trim('/').Normalize();
+            if (!PathRoots.IsValidBucketName(request.Bucket) || key.Length == 0 || !S3Session.HasNoDotSegments(key))
+                return BadRequest(new { error = "Invalid bucket or key." });
+
+            try
+            {
+                var path = NewFilePath(request.Path, key);
+                using var response = await Send(connection, HttpMethod.Get, $"buckets/{Uri.EscapeDataString(request.Bucket)}/"
+                    + (request.Id is { } id ? $"ids/{id}/content" : $"objects/{S3Session.EscapeKey(key)}"));
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                    return Refuse(409, "deleted", $"'{key}' no longer exists on the server.").Result;
+                if (!response.IsSuccessStatusCode)
+                    return await RelayError(response);
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                if (!response.Headers.TryGetValues("X-Calcpad-Sha256", out var hash) || !S3ChangeList.Matches(hash.First(), bytes))
+                    return Refuse(502, "unreachable", "The download was damaged.").Result;
+                S3WorkingCopies.Write(path, bytes, overwrite: false);
+                return Ok(new { path });
+            }
+            catch (Stop stop)
+            {
+                return stop.Result;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return StatusCode(500, new { error = ex.Message, code = "io" });
+            }
+        }
+
         [HttpPost("discard")]
         public Task<IActionResult> Discard([FromBody] DiscardRequest request) =>
             WithCopy(request.Bucket, request.Key, async target =>
@@ -613,14 +695,14 @@ namespace Calcpad.Server.Controllers
                 var record = RequireRecord(target);
                 var file = ReadIfPresent(target.Copy.Path);
                 var fileHash = file is null ? null : S3ChangeList.Hash(file);
-                var changed = file is not null && (record.Output || fileHash != record.Clean);
+                var changed = file is not null && (record.Output || IsChanged(record, fileHash!));
                 if (changed && request.KeepAs is null && !request.Force)
                     throw Refuse(409, "changed", "The working copy has changes. Save them elsewhere or force the discard.");
 
                 var saved = request.KeepAs is null ? null : SaveAs(target, request.KeepAs, file);
                 try
                 {
-                    if (!record.Output)
+                    if (!record.Output || record.TookLock)
                         await Unlock(target);
                 }
                 catch (Stop)
@@ -693,6 +775,9 @@ namespace Calcpad.Server.Controllers
         private Stop Outdated(Target target, ServerVersion server, LockState? holder) =>
             Refuse(409, "outdated", $"'{target.Key}' has a newer version on the server. {Kept}", holder, server);
 
+        private Stop Gone(Target target) =>
+            Refuse(409, "deleted", $"'{target.Key}' no longer exists on the server.");
+
         private Stop Deleted(Target target, LockState? holder) =>
             Refuse(409, "deleted", $"'{target.Key}' no longer exists on the server. {Kept}", holder);
 
@@ -737,24 +822,17 @@ namespace Calcpad.Server.Controllers
         private static bool IsContent(RemoteObject server, string hash) =>
             hash == server.Sha256 || hash == server.UploadSha256;
 
+        /// <summary>After an unconfirmed send, even the original content may differ from the server.</summary>
+        private static bool IsChanged(WorkingRecord record, string hash) =>
+            hash != record.Clean || record.Sent.Count > 0;
+
         private static WorkingRecord Rebase(WorkingRecord record, RemoteObject server, string clean) =>
             record with { Sha256 = server.Sha256!, VersionId = server.Id, Version = server.Version, Clean = clean };
 
         /// <summary>Saves the user's version as a new local file, which worksheets get new ids for.</summary>
         private string SaveAs(Target target, string? keepAs, byte[]? file)
         {
-            if (keepAs is null || !Path.IsPathFullyQualified(keepAs))
-                throw Refuse(400, "bad_path", "keepAs must be a full path.");
-            var path = Path.GetFullPath(keepAs);
-            if (Copies.Contains(path)
-                || path.StartsWith(provider.CacheBase + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw Refuse(400, "bad_path", "Choose a folder outside the S3 folders.");
-            var extension = Path.GetExtension(target.Key);
-            if (!Path.GetExtension(path).Equals(extension, StringComparison.OrdinalIgnoreCase))
-                throw Refuse(400, "bad_path", $"The file name must end in '{extension}'.");
-            if (System.IO.File.Exists(path) || Directory.Exists(path))
-                throw Refuse(409, "exists", $"'{path}' already exists.");
-
+            var path = NewFilePath(keepAs, target.Key);
             var bytes = file ?? throw Refuse(409, "missing", "The working copy file is missing.");
             if (FileMetadata.IsWorksheet(target.Key))
             {
@@ -770,6 +848,23 @@ namespace Calcpad.Server.Controllers
             S3WorkingCopies.Write(path, bytes, overwrite: false);
             if (!SameContent(bytes, ReadIfPresent(path)))
                 throw new IOException($"'{path}' could not be verified.");
+            return path;
+        }
+
+        /// <summary>A path outside the S3 folders where nothing exists yet, with the extension of <paramref name="key"/>.</summary>
+        private string NewFilePath(string? keepAs, string key)
+        {
+            if (keepAs is null || !Path.IsPathFullyQualified(keepAs))
+                throw Refuse(400, "bad_path", "The file needs a full path.");
+            var path = Path.GetFullPath(keepAs);
+            if (Copies.Contains(path)
+                || path.StartsWith(provider.CacheBase + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw Refuse(400, "bad_path", "Choose a folder outside the S3 folders.");
+            var extension = Path.GetExtension(key);
+            if (!Path.GetExtension(path).Equals(extension, StringComparison.OrdinalIgnoreCase))
+                throw Refuse(400, "bad_path", $"The file name must end in '{extension}'.");
+            if (System.IO.File.Exists(path) || Directory.Exists(path))
+                throw Refuse(409, "exists", $"'{path}' already exists.");
             return path;
         }
 
@@ -816,6 +911,8 @@ namespace Calcpad.Server.Controllers
                 var held = await response.Content.ReadFromJsonAsync<LockState>(JsonOptions);
                 throw Refuse(423, "locked", $"'{target.Key}' is checked out by {held!.LockedBy}.", held with { Own = false });
             }
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                throw Gone(target);
             if (response.StatusCode == HttpStatusCode.Forbidden)
                 throw NoAccess(target);
             if (!response.IsSuccessStatusCode)
@@ -833,14 +930,16 @@ namespace Calcpad.Server.Controllers
                 throw new Stop(await RelayError(response));
         }
 
-        private async Task TryUnlock(Target target)
+        private async Task<bool> TryUnlock(Target target)
         {
             try
             {
                 await Unlock(target);
+                return true;
             }
             catch (Stop)
             {
+                return false;
             }
         }
 

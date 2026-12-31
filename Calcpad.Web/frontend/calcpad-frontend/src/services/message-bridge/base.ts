@@ -18,7 +18,7 @@ import type { ImageStorageMode, PickedImage } from '../image-utils';
 import { extractPlotsFromHtml, type ExtractedPlot } from '../plot-extract';
 import { extractUiControls, readUiOverrides, selectionLineRange } from '../ui-overrides';
 import { readFileInfo, planFileInfoEdit, sanitizeFileInfoPatch, stampFileInfoText, pdfDocumentTitle } from '../file-info';
-import { uploadToS3 } from '../s3';
+import { uploadS3Image, uploadToS3 } from '../s3';
 import { runS3Action, s3Translator, type S3CheckoutHost } from '../s3-checkouts';
 import { planMetadataFooter, toRangeEdits, type LineEdit } from '../metadata-footer';
 import { planUiOverridesToSource } from '../ui-source-sync';
@@ -59,6 +59,9 @@ export type QuickPickFn = <T>(opts: {
     placeholder?: string;
     options: QuickPickOption<T>[];
 }) => Promise<T | null>;
+
+/** Asks for a line of text; null if dismissed. */
+export type TextPromptFn = (opts: { title: string; placeholder?: string; value: string }) => Promise<string | null>;
 
 /**
  * The convert-request fields a given export variant renders with. `unwrapped` goes to a
@@ -138,6 +141,7 @@ export abstract class BaseMessageBridge {
     protected _onInsertText: ((text: string) => void) | null = null;
     protected _onGoToLine: ((line: number) => boolean) | null = null;
     protected quickPick: QuickPickFn | null = null;
+    private textPrompt: TextPromptFn | null = null;
     private _uiOverridesProvider: (() => Record<string, string> | undefined) | null = null;
     private _uiControlsProvider: (() => UiControl[] | null) | null = null;
     private _uiControlsSink: ((controls: UiControl[]) => void) | null = null;
@@ -224,6 +228,10 @@ export abstract class BaseMessageBridge {
     /** Host injects a modal list picker used by the image-storage prompt. */
     setQuickPick(fn: QuickPickFn): void {
         this.quickPick = fn;
+    }
+
+    setTextPrompt(fn: TextPromptFn): void {
+        this.textPrompt = fn;
     }
 
     /**
@@ -567,6 +575,8 @@ export abstract class BaseMessageBridge {
     protected canSaveImageToDisk(): boolean { return false; }
     /** True when the active document can host relative image files (has a path on disk). */
     protected canSaveImageRelativeToDocument(): boolean { return false; }
+    /** The active document's path when it is checked out from S3, whose images go to the bucket. */
+    protected s3WorkingCopyPath(): string | null { return null; }
     /** Copy the image into an `images/` folder beside the document; return its relative src. */
     protected async saveImageToImagesFolder(_img: PickedImage): Promise<string | null> { return null; }
     /** Prompt for a save location; return the src (relative to the document) to reference it by. */
@@ -840,6 +850,11 @@ export abstract class BaseMessageBridge {
     private async storeAndInsertImage(image: PickedImage): Promise<void> {
         const mode = await this.resolveImageStorageMode(image);
         if (!mode) return;
+        const s3Path = this.s3WorkingCopyPath();
+        if (s3Path && mode !== 'base64') {
+            await this.uploadAndInsertImage(image, s3Path, mode);
+            return;
+        }
 
         let src: string | null = null;
         switch (mode) {
@@ -859,6 +874,30 @@ export abstract class BaseMessageBridge {
         }
     }
 
+    /** Uploads the image beside a checked-out worksheet. */
+    private async uploadAndInsertImage(image: PickedImage, s3Path: string, mode: 'imagesFolder' | 'customPath'): Promise<void> {
+        const src = await uploadS3Image({
+            send: request => this.apiClient.s3Request('POST', 'image', request),
+            askPath: async (path, error) => this.textPrompt?.({
+                title: 'Upload Image',
+                placeholder: error ?? 'Path in the bucket, relative to this worksheet. Start with / for the top of the bucket.',
+                value: path,
+            }),
+            askReplace: async message => this.quickPick?.<'replace' | 'rename'>({
+                title: 'Upload Image',
+                placeholder: message,
+                options: [
+                    { label: 'Replace', detail: 'Upload it under the same name', value: 'replace' },
+                    { label: 'Use another name…', detail: 'Keep the image that is there', value: 'rename' },
+                ],
+            }),
+        }, s3Path, { ...image, filename: image.filename.replace(/(\.[^.]*)?$/, `-${Date.now()}$1`) }, mode === 'customPath');
+        if (src === null) return;
+        const line = buildImageCommentLine(src);
+        if (this.s3WorkingCopyPath() === s3Path) this._onInsertText?.(line);
+        else await this.showAlert('Upload Image', `The image was uploaded, but another tab is open now. Add this line to the worksheet:\n${line}`, 'warning');
+    }
+
     /**
      * Decide how the image should be stored: desktop offers the base64 / images-folder /
      * custom-path choice, the images-folder option only for a saved document, while pure web
@@ -869,13 +908,18 @@ export abstract class BaseMessageBridge {
         if (!this.canSaveImageToDisk() || !this.quickPick) return 'base64';
 
         const canSaveRelative = this.canSaveImageRelativeToDocument();
+        const toS3 = this.s3WorkingCopyPath() !== null;
         const options: QuickPickOption<ImageStorageMode>[] = [
             { label: 'Embed as Base64', detail: 'Inline the image data directly in the document', value: 'base64' },
         ];
         if (canSaveRelative) {
-            options.push({ label: 'Save to ./images/ folder', detail: 'Copy the image into an images subfolder beside this document', value: 'imagesFolder' });
+            options.push(toS3
+                ? { label: 'Upload to ./images/ folder', detail: 'Upload the image to an images folder beside this worksheet in the bucket', value: 'imagesFolder' }
+                : { label: 'Save to ./images/ folder', detail: 'Copy the image into an images subfolder beside this document', value: 'imagesFolder' });
         }
-        options.push({ label: 'Save to custom path…', detail: 'Choose where to save the image file', value: 'customPath' });
+        options.push(toS3
+            ? { label: 'Upload to custom path…', detail: 'Enter where to upload the image in the bucket', value: 'customPath' }
+            : { label: 'Save to custom path…', detail: 'Choose where to save the image file', value: 'customPath' });
 
         const mode = await this.quickPick<ImageStorageMode>({
             title: 'Insert Image',
@@ -887,7 +931,8 @@ export abstract class BaseMessageBridge {
         if (mode === 'base64' && image.data.length > BASE64_WARN_BYTES) {
             const sizeKB = Math.round(image.data.length / 1024);
             const fallback: ImageStorageMode = canSaveRelative ? 'imagesFolder' : 'customPath';
-            const saveLabel = canSaveRelative ? 'Save to ./images/ folder instead' : 'Save to a file instead';
+            const saveLabel = toS3 ? 'Upload to ./images/ folder instead'
+                : canSaveRelative ? 'Save to ./images/ folder instead' : 'Save to a file instead';
             const choice = await this.quickPick<'embed' | 'save'>({
                 title: 'Large image',
                 placeholder: `This image is ${sizeKB} KB — embedding it inflates the document and slows processing.`,
@@ -1353,7 +1398,7 @@ export abstract class BaseMessageBridge {
         const key = String(message.key ?? '');
         const reply = await uploadToS3(
             request => this.apiClient.s3Request('POST', 'upload', request),
-            { bucket: String(message.bucket ?? ''), key, content, sourceFilePath },
+            { bucket: String(message.bucket ?? ''), key, content, sourceFilePath, replace: message.replace, module: message.module },
             {
                 userName: this.getExtraSetting('userName') ?? '',
                 programVersion: this.programVersion,

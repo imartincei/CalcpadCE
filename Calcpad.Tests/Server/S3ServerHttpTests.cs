@@ -98,7 +98,7 @@ public sealed class S3ServerHttpTests : IAsyncLifetime
 
         await ExpectAsync(HttpStatusCode.NoContent, SetGrantAsync(viewerId, UserRole.None));
         await ExpectAsync(HttpStatusCode.Forbidden, viewer.GetAsync("api/buckets/lib/objects/a.cpd"));
-        Assert.Equal("[]", await ExpectAsync(HttpStatusCode.OK, viewer.GetAsync("api/buckets")));
+        Assert.DoesNotContain("\"lib\"", await ExpectAsync(HttpStatusCode.OK, viewer.GetAsync("api/buckets")));
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class S3ServerHttpTests : IAsyncLifetime
         var body = await first.Content.ReadFromJsonAsync<JsonElement>();
         var entry = Assert.Single(body.GetProperty("objects").EnumerateArray());
         Assert.Equal($"\"{body.GetProperty("revision").GetString()}\"", etag.Tag);
-        Assert.Equal(["baseId", "id", "key", "latest", "lockedAt", "lockedBy", "sha256", "version"],
+        Assert.Equal(["altered", "baseId", "id", "key", "latest", "lockedAt", "lockedBy", "sha256", "state", "type", "version"],
             entry.EnumerateObject().Select(p => p.Name).Order());
 
         async Task<HttpStatusCode> Again()

@@ -557,7 +557,7 @@
 
     <FileConflictDialog
       v-if="fileConflictState"
-      :key="fileConflictState.filePath"
+      :key="fileConflictState.seq"
       :title="fileConflictState.title"
       :file-path="fileConflictState.filePath"
       :mine="fileConflictState.mine"
@@ -586,6 +586,25 @@
           <button class="modal-btn secondary" @click="resolveQuickPick(null)">Cancel</button>
         </div>
       </div>
+    </div>
+
+    <div v-if="textPromptState" class="modal-backdrop" @click.self="resolveTextPrompt(null)">
+      <form class="modal-card" role="dialog" aria-modal="true" @submit.prevent="resolveTextPrompt(textPromptState.value)" @keydown.esc.stop.prevent="resolveTextPrompt(null)">
+        <div class="modal-title">{{ textPromptState.title }}</div>
+        <div v-if="textPromptState.placeholder" class="modal-message">{{ textPromptState.placeholder }}</div>
+        <input
+          ref="textPromptInput"
+          v-model="textPromptState.value"
+          class="modal-text-input"
+          type="text"
+          spellcheck="false"
+          :aria-label="textPromptState.title"
+        />
+        <div class="modal-actions">
+          <button type="submit" class="modal-btn">OK</button>
+          <button type="button" class="modal-btn secondary" @click="resolveTextPrompt(null)">Cancel</button>
+        </div>
+      </form>
     </div>
   </div>
   <!-- Status bar -->
@@ -2501,6 +2520,8 @@ function resolveOpenLink(ok: boolean): void {
 
 // ---- External-change conflict prompt ----
 interface FileConflictState {
+  /** Tells two questions about one file apart. */
+  seq: number
   title: string
   filePath: string
   mine: string | null
@@ -2512,11 +2533,13 @@ interface FileConflictState {
 
 const fileConflictState = ref<FileConflictState | null>(null)
 
+let fileConflictSeq = 0
+
 /** Resolves null when dismissed without a choice. */
-function showFileConflict(opts: Omit<FileConflictState, 'resolve'>): Promise<FileConflictChoice | null> {
+function showFileConflict(opts: Omit<FileConflictState, 'resolve' | 'seq'>): Promise<FileConflictChoice | null> {
   fileConflictState.value?.resolve(null)
   return new Promise(resolve => {
-    fileConflictState.value = { ...opts, resolve }
+    fileConflictState.value = { ...opts, seq: ++fileConflictSeq, resolve }
   })
 }
 
@@ -2565,6 +2588,32 @@ function resolveQuickPick(index: number | null): void {
   if (!state) return
   quickPickState.value = null
   state.resolve(index)
+}
+
+// ---- In-app text prompt ----
+interface TextPromptState {
+  title: string
+  placeholder?: string
+  value: string
+  resolve: (value: string | null) => void
+}
+
+const textPromptState = ref<TextPromptState | null>(null)
+const textPromptInput = ref<HTMLInputElement>()
+
+/** Asks for a line of text; resolves with null if dismissed. */
+function showTextPrompt(opts: Omit<TextPromptState, 'resolve'>): Promise<string | null> {
+  textPromptState.value?.resolve(null)
+  return new Promise(resolve => {
+    textPromptState.value = { ...opts, resolve }
+    void nextTick(() => textPromptInput.value?.select())
+  })
+}
+
+function resolveTextPrompt(value: string | null): void {
+  const state = textPromptState.value
+  textPromptState.value = null
+  state?.resolve(value)
 }
 
 defineExpose({
@@ -2619,6 +2668,7 @@ defineExpose({
   showConfirm,
   showOpenLink,
   showQuickPick,
+  showTextPrompt,
   showFileConflict,
   // tabs
   setTabs,

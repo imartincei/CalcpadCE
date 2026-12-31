@@ -2,14 +2,16 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using Calcpad.Core;
 using Calcpad.S3Server.Models;
 
 namespace Calcpad.S3Server.Services
 {
-    public sealed class UploadConflictException(string message, string? code = null) : Exception(message)
+    public sealed class UploadConflictException(string message, string? code = null, ObjectInfo? current = null) : Exception(message)
     {
         public string? Code => code;
+        public ObjectInfo? Current => current;
     }
 
     public sealed class LockedException(string message, ObjectLock? held) : Exception(message)
@@ -28,7 +30,7 @@ namespace Calcpad.S3Server.Services
     /// <c>.versions/{key}/{id}{ext}</c>, since Garage has no bucket versioning. A worksheet's
     /// fileInfo footer and its S3 metadata carry the same baseId/id/version.
     /// </summary>
-    public class ObjectService(IObjectStore store, ILockStore locks, ILogger<ObjectService>? logger = null, TimeProvider? time = null)
+    public partial class ObjectService(IObjectStore store, ILockStore locks, IModuleStore modules, ILogger<ObjectService>? logger = null, TimeProvider? time = null)
     {
         public const string VersionsPrefix = ".versions/";
 
@@ -127,7 +129,7 @@ namespace Calcpad.S3Server.Services
             var held = (await locks.ListAsync(bucket)).ToDictionary(l => l.Key, StringComparer.Ordinal);
             return index.Objects
                 .Select(o => (StorageKey: o.Key, o.Value.Info))
-                .Where(o => o.Info.Sha256 is not null)
+                .Where(o => o.Info.Sha256 is not null && o.Info.State != RejectedState)
                 .OrderBy(o => o.Info.Key, StringComparer.Ordinal)
                 .ThenByDescending(o => o.Info.Version)
                 .ThenBy(o => o.StorageKey, StringComparer.Ordinal)
@@ -135,7 +137,8 @@ namespace Calcpad.S3Server.Services
                 {
                     var by = o.Info.Latest ? held.GetValueOrDefault(o.Info.Key) : null;
                     return new S3Change(o.Info.Key, o.Info.Sha256!, o.Info.Id!, o.Info.BaseId!, o.Info.Version, o.Info.Latest,
-                        by?.Username, by?.LockedAt.ToString("O", CultureInfo.InvariantCulture));
+                        by?.Username, by?.LockedAt.ToString("O", CultureInfo.InvariantCulture),
+                        o.Info.Type, o.Info.State, o.Info.Altered);
                 })
                 .ToList();
         }
@@ -157,7 +160,8 @@ namespace Calcpad.S3Server.Services
                 if (held is not null && held.UserId != caller.Id)
                     throw CheckedOutBy(key, held);
 
-                var info = ToInfo(head);
+                var info = await InfoAsync(bucket, head, ct);
+                ThrowIfModule(info);
                 if (info.Sha256 is null)
                     info = info with { Sha256 = await HashContentAsync(bucket, info.StorageKey, ct) };
                 var alreadyHeld = held is not null;
@@ -209,7 +213,7 @@ namespace Calcpad.S3Server.Services
         }
 
         public async Task<ObjectInfo?> FindByIdAsync(string bucket, Guid id, string? prefix, CancellationToken ct = default) =>
-            S3ChangeList.FindById(await ListAsync(bucket, null, includeVersions: true, ct), id, prefix);
+            S3ChangeList.FindById((await ListAsync(bucket, null, includeVersions: true, ct)).Where(o => o.State != RejectedState), id, prefix);
 
         public async Task<IReadOnlyList<ObjectInfo>> ListVersionsAsync(string bucket, Guid baseId, CancellationToken ct = default) =>
             (await ListAsync(bucket, null, includeVersions: true, ct))
@@ -217,19 +221,40 @@ namespace Calcpad.S3Server.Services
                 .OrderByDescending(o => o.Version)
                 .ToList();
 
-        public Task<ObjectStream?> OpenContentAsync(string bucket, ObjectInfo info, CancellationToken ct = default) =>
-            store.OpenReadAsync(bucket, info.StorageKey, ct);
+        /// <summary>Refuses a module whose content is not what was submitted or approved.</summary>
+        public async Task<ObjectStream?> OpenContentAsync(string bucket, ObjectInfo info, CancellationToken ct = default)
+        {
+            if (await store.OpenReadAsync(bucket, info.StorageKey, ct) is not { } read)
+                return null;
+            var altered = info.Altered;
+            try
+            {
+                if (await RegisteredAsync(bucket, info.StorageKey) is { } module)
+                    altered = await IsAlteredAsync(module, read.ETag, ct);
+            }
+            catch
+            {
+                read.Dispose();
+                throw;
+            }
+            if (!altered)
+                return read;
+            read.Dispose();
+            if (!info.Altered && _indexes.TryGetValue(bucket, out var index))
+                Interlocked.Increment(ref index.Staleness);
+            throw ChangedInStorage(info.Key);
+        }
 
         public async Task<ObjectInfo?> HeadAsync(string bucket, string key, CancellationToken ct = default)
         {
             key = NormalizeKey(key);
             var head = await store.HeadAsync(bucket, key, ct);
-            var info = head is null ? null : ToInfo(head);
+            var info = head is null ? null : await InfoAsync(bucket, head, ct);
             // A direct change was noticed, so the next listing must not wait for the refresh.
             if (_indexes.TryGetValue(bucket, out var index))
             {
                 var known = index.Objects.GetValueOrDefault(key)?.Info;
-                if ((known is null) != (info is null) || known?.Sha256 != info?.Sha256 || known?.Id != info?.Id)
+                if ((known is null) != (info is null) || known?.Sha256 != info?.Sha256 || known?.Id != info?.Id || known?.Altered != info?.Altered)
                     Interlocked.Increment(ref index.Staleness);
             }
             return info;
@@ -241,10 +266,12 @@ namespace Calcpad.S3Server.Services
         /// from; when null the id in the file's own footer is used. Content that is already the latest
         /// version is not stored again, so a retry after a lost reply succeeds. With
         /// <paramref name="createOnly"/>, an existing key is otherwise refused. <paramref name="keepLock"/>
-        /// leaves the lock in place.
+        /// leaves the lock in place. <paramref name="replace"/> needs no check-out, but only works on a
+        /// file nobody has checked out.
         /// </summary>
         public async Task<UploadResult> UploadAsync(string bucket, string key, byte[] body, string? expected,
-            Caller caller, CancellationToken ct = default, bool createOnly = false, bool keepLock = false)
+            Caller caller, CancellationToken ct = default, bool createOnly = false, bool keepLock = false,
+            bool replace = false)
         {
             key = NormalizeKey(key);
             var keyLock = KeyLock(bucket, key);
@@ -254,21 +281,26 @@ namespace Calcpad.S3Server.Services
                 var updatedBy = caller.Name;
                 var uploadHash = S3ChangeList.Hash(body);
                 var head = await store.HeadAsync(bucket, key, ct);
-                var current = head is null ? null : ToInfo(head);
+                var current = head is null ? null : await InfoAsync(bucket, head, ct);
+                if (current is null && await RegisteredAsync(bucket, key) is not null)
+                    throw RemovedFromStorage(key);
                 var held = await locks.FindAsync(bucket, key);
                 var same = current is not null && (uploadHash == current.Sha256 || uploadHash == current.UploadSha256);
+                if (createOnly && !same)
+                    ThrowIfModule(current);
                 if (createOnly && current is not null && !(same && held?.UserId != caller.Id))
-                    throw new UploadConflictException($"'{key}' already exists.", "exists");
+                    throw new UploadConflictException($"'{key}' already exists.", "exists", current);
                 if (same)
                 {
                     if (held?.UserId == caller.Id && !keepLock)
                         await locks.RemoveAsync(bucket, key);
                     return new UploadResult(current!, body);
                 }
+                ThrowIfModule(current);
                 // A lock on a key removed straight from storage holds nothing
-                if (current is not null && held is null)
+                if (current is not null && held is null && !replace)
                     throw new LockedException($"'{key}' is not checked out by you. Check it out before uploading.", null);
-                if (current is not null && held!.UserId != caller.Id)
+                if (current is not null && held is not null && (replace || held.UserId != caller.Id))
                     throw CheckedOutBy(key, held);
                 if (current is null && expected is not null)
                     throw new UploadConflictException($"'{key}' no longer exists on the server.");
@@ -282,7 +314,7 @@ namespace Calcpad.S3Server.Services
 
                 if (current is not null && !await IsBasedOnAsync(bucket, current, expected, ct))
                     throw new UploadConflictException(
-                        $"'{key}' is at version {current.Version} (id {current.Id ?? "none"}); upload was based on {expected ?? "none"}.");
+                        $"'{key}' is at version {current.Version} (id {current.Id ?? "none"}); upload was based on {expected ?? "none"}.", replace ? "exists" : null, replace ? current : null);
 
                 var lastVersion = current?.Version ?? 0;
                 if (current is null)
@@ -308,27 +340,8 @@ namespace Calcpad.S3Server.Services
                     body = FileMetadata.EncodeText(text, key, body);
                 }
 
-                var metadata = new Dictionary<string, string>
-                {
-                    [MetaBaseId] = baseId,
-                    [MetaId] = id,
-                    [MetaVersion] = version.ToString(CultureInfo.InvariantCulture),
-                    [MetaSha256] = S3ChangeList.Hash(body),
-                    [MetaUploadSha256] = uploadHash,
-                    [MetaUpdatedBy] = Uri.EscapeDataString(updatedBy),
-                    [MetaUpdatedAt] = updatedAt
-                };
-                if (FileMetadata.GetString(footer, "title") is { Length: > 0 } title)
-                    metadata[MetaTitle] = Uri.EscapeDataString(title);
-                if (FileMetadata.GetString(footer, "author") is { Length: > 0 } author)
-                    metadata[MetaAuthor] = Uri.EscapeDataString(author);
-
-                // The ETag of a single-part upload
-                var etag = Convert.ToHexStringLower(MD5.HashData(body));
-                metadata[MetaSha256ETag] = etag;
-
-                await store.PutAsync(bucket, key, body, ContentType(key), metadata, ct);
-                var info = ToInfo(new StoredObject(key, body.LongLength, metadata, etag));
+                var info = await StoreAsync(bucket, key, body,
+                    Metadata(body, footer, baseId, id, version, uploadHash, updatedBy, updatedAt), ct);
                 if (archived is not null)
                     Set(bucket, archived.StorageKey, archived);
                 Set(bucket, key, info);
@@ -342,6 +355,35 @@ namespace Calcpad.S3Server.Services
             }
         }
 
+        private static Dictionary<string, string> Metadata(byte[] body, JsonObject? footer, string baseId, string id, int version,
+            string uploadHash, string updatedBy, string updatedAt)
+        {
+            var metadata = new Dictionary<string, string>
+            {
+                [MetaBaseId] = baseId,
+                [MetaId] = id,
+                [MetaVersion] = version.ToString(CultureInfo.InvariantCulture),
+                [MetaSha256] = S3ChangeList.Hash(body),
+                [MetaUploadSha256] = uploadHash,
+                // The ETag of a single-part upload
+                [MetaSha256ETag] = Convert.ToHexStringLower(MD5.HashData(body)),
+                [MetaUpdatedBy] = Uri.EscapeDataString(updatedBy),
+                [MetaUpdatedAt] = updatedAt
+            };
+            if (FileMetadata.GetString(footer, "title") is { Length: > 0 } title)
+                metadata[MetaTitle] = Uri.EscapeDataString(title);
+            if (FileMetadata.GetString(footer, "author") is { Length: > 0 } author)
+                metadata[MetaAuthor] = Uri.EscapeDataString(author);
+            return metadata;
+        }
+
+        private async Task<ObjectInfo> StoreAsync(string bucket, string storageKey, byte[] body,
+            Dictionary<string, string> metadata, CancellationToken ct)
+        {
+            await store.PutAsync(bucket, storageKey, body, ContentType(storageKey), metadata, ct);
+            return await InfoAsync(bucket, new StoredObject(storageKey, body.LongLength, metadata, metadata[MetaSha256ETag]), ct);
+        }
+
         private async Task<bool> IsBasedOnAsync(string bucket, ObjectInfo current, string? expected, CancellationToken ct) =>
             expected is not null
             && (string.Equals(expected, current.Id, StringComparison.OrdinalIgnoreCase)
@@ -349,7 +391,8 @@ namespace Calcpad.S3Server.Services
                     StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Archives then removes the latest version; archived versions stay addressable by id.</summary>
-        public async Task<bool> DeleteAsync(string bucket, string key, Caller caller, CancellationToken ct = default)
+        public async Task<bool> DeleteAsync(string bucket, string key, Caller caller, CancellationToken ct = default,
+            bool admin = false)
         {
             key = NormalizeKey(key);
             var keyLock = KeyLock(bucket, key);
@@ -357,12 +400,23 @@ namespace Calcpad.S3Server.Services
             try
             {
                 if (await store.HeadAsync(bucket, key, ct) is not { } head)
-                    return false;
+                {
+                    if (await RegisteredAsync(bucket, key) is null)
+                        return false;
+                    if (!admin)
+                        throw OnlyAdmins(key);
+                    await modules.RemoveAsync(bucket, key);
+                    return true;
+                }
                 if (await locks.FindAsync(bucket, key) is { } held && held.UserId != caller.Id)
                     throw CheckedOutBy(key, held);
+                var info = await InfoAsync(bucket, head, ct);
+                if (!admin && info.Type == ModuleType)
+                    throw OnlyAdmins(key);
 
-                var archived = await ArchiveAsync(bucket, ToInfo(head), ct);
+                var archived = await ArchiveAsync(bucket, info, ct);
                 await store.DeleteAsync(bucket, key, ct);
+                await modules.RemoveAsync(bucket, key);
                 Set(bucket, archived.StorageKey, archived);
                 Set(bucket, key, null);
                 await locks.RemoveAsync(bucket, key);
@@ -379,6 +433,8 @@ namespace Calcpad.S3Server.Services
             // Objects put straight into Garage have no id.
             var archiveKey = ArchiveKey(current.Key, current.Id ?? Guid.NewGuid().ToString());
             await store.CopyAsync(bucket, current.Key, archiveKey, ct);
+            if (await RegisteredAsync(bucket, current.Key) is { } module)
+                await modules.SaveAsync(module with { StorageKey = archiveKey });
             return current with { Latest = false, StorageKey = archiveKey };
         }
 
@@ -402,7 +458,11 @@ namespace Calcpad.S3Server.Services
             ["lastUpdatedAt"] = updatedAt
         };
 
-        public void ForgetIndex(string bucket) => _indexes.TryRemove(bucket, out _);
+        public async Task ForgetAsync(string bucket)
+        {
+            _indexes.TryRemove(bucket, out _);
+            await modules.RemoveBucketAsync(bucket);
+        }
 
         private SemaphoreSlim KeyLock(string bucket, string key) =>
             _keyLocks.GetOrAdd($"{bucket}/{key}", _ => new SemaphoreSlim(1, 1));
@@ -483,7 +543,7 @@ namespace Calcpad.S3Server.Services
             await Parallel.ForEachAsync(changed, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct }, async (o, token) =>
             {
                 var head = await store.HeadAsync(bucket, o.Key, token);
-                Apply(index, since, o.Key, head is null ? null : new(ToInfo(head), o.Value));
+                Apply(index, since, o.Key, head is null ? null : new(await InfoAsync(bucket, head, token), o.Value));
             });
             foreach (var key in index.Objects.Keys)
                 if (!listed.ContainsKey(key))
@@ -554,7 +614,7 @@ namespace Calcpad.S3Server.Services
                 };
                 if (await store.AddMetadataAsync(bucket, storageKey, add, etag)
                     && await store.HeadAsync(bucket, storageKey) is { } head)
-                    Set(bucket, storageKey, ToInfo(head));
+                    Set(bucket, storageKey, await InfoAsync(bucket, head, default));
             }
             finally
             {
@@ -585,7 +645,8 @@ namespace Calcpad.S3Server.Services
                 Decoded(MetaAuthor),
                 Decoded(MetaUpdatedBy),
                 Meta(MetaUpdatedAt),
-                Meta(MetaSha256ETag) == Unquoted(head.ETag) ? Meta(MetaUploadSha256) : null);
+                Meta(MetaSha256ETag) == Unquoted(head.ETag) ? Meta(MetaUploadSha256) : null,
+                Meta(MetaType));
         }
 
         private static string Unquoted(string etag) => etag.Trim('"');
@@ -598,6 +659,8 @@ namespace Calcpad.S3Server.Services
             ".xlsm" => "application/vnd.ms-excel.sheet.macroEnabled.12",
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
+            ".gif" => "image/gif",
+            ".webp" => "image/webp",
             ".svg" => "image/svg+xml",
             _ => "application/octet-stream"
         };

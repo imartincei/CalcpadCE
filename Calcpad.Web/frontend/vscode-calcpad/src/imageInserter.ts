@@ -1,10 +1,12 @@
 import * as vscode from 'vscode';
-import type { ILogger } from 'calcpad-frontend';
+import type { CalcpadApiClient, ILogger } from 'calcpad-frontend';
 import * as path from 'path';
 import {
     IMAGE_EXTENSIONS,
     IMAGE_MIME_TYPES,
     buildImageCommentLine,
+    isS3WorkingCopy,
+    uploadS3Image,
 } from 'calcpad-frontend';
 
 type ImageStorageMode = 'base64' | 'imagesFolder' | 'customPath';
@@ -20,7 +22,7 @@ const IMAGE_FILE_FILTERS: Record<string, string[]> = {
 export class ImageInserter {
     private outputChannel: ILogger;
 
-    constructor(outputChannel: ILogger) {
+    constructor(outputChannel: ILogger, private getApiClient: () => CalcpadApiClient | undefined) {
         this.outputChannel = outputChannel;
     }
 
@@ -111,7 +113,8 @@ export class ImageInserter {
         suggestedFilename: string
     ): Promise<void> {
         const isUntitled = editor.document.isUntitled;
-        let storageMode = await this.promptStorageMode(isUntitled);
+        const toS3 = isS3WorkingCopy(editor.document.uri.fsPath);
+        let storageMode = await this.promptStorageMode(isUntitled, toS3);
 
         if (!storageMode) {
             return; // User cancelled
@@ -120,11 +123,12 @@ export class ImageInserter {
         // Warn if base64 embedding exceeds 250 KB
         if (storageMode === 'base64' && imageData.length > 250 * 1024) {
             const sizeKB = Math.round(imageData.length / 1024);
+            const saveLabel = toS3 ? 'Upload to ./images/' : 'Save to File';
             const choice = await vscode.window.showWarningMessage(
-                `Image is ${sizeKB} KB. Large base64 images increase file size and slow processing. Save to file instead?`,
-                'Save to File', 'Embed Anyway'
+                `Image is ${sizeKB} KB. Large base64 images increase file size and slow processing. ${toS3 ? 'Upload it' : 'Save to file'} instead?`,
+                saveLabel, 'Embed Anyway'
             );
-            if (choice === 'Save to File') {
+            if (choice === saveLabel) {
                 storageMode = isUntitled ? 'customPath' : 'imagesFolder';
             } else if (!choice) {
                 return; // User dismissed
@@ -140,11 +144,11 @@ export class ImageInserter {
                 break;
 
             case 'imagesFolder':
-                srcValue = await this.saveToImagesFolder(imageData, suggestedFilename, editor.document.uri);
+                srcValue = toS3 ? await this.uploadToBucket(imageData, suggestedFilename, editor.document.uri, false) : await this.saveToImagesFolder(imageData, suggestedFilename, editor.document.uri);
                 break;
 
             case 'customPath':
-                srcValue = await this.saveToCustomPath(imageData, suggestedFilename, editor.document.uri);
+                srcValue = toS3 ? await this.uploadToBucket(imageData, suggestedFilename, editor.document.uri, true) : await this.saveToCustomPath(imageData, suggestedFilename, editor.document.uri);
                 break;
         }
 
@@ -153,10 +157,36 @@ export class ImageInserter {
         }
     }
 
+    /** Uploads the image beside a checked-out worksheet. */
+    private async uploadToBucket(
+        data: Uint8Array,
+        filename: string,
+        documentUri: vscode.Uri,
+        askFirst: boolean
+    ): Promise<string | undefined> {
+        const src = await uploadS3Image({
+            send: async request => await this.getApiClient()?.s3Request('POST', 'image', request)
+                ?? { status: 0, data: { error: 'No CalcpadCE server is available.' } },
+            askPath: async (value, error) => vscode.window.showInputBox({
+                title: 'Upload Image',
+                prompt: error ?? 'Path in the bucket, relative to this worksheet. Start with / for the top of the bucket.',
+                value,
+                ignoreFocusOut: true,
+            }),
+            askReplace: async message => {
+                const choice = await vscode.window.showWarningMessage(message, { modal: true }, 'Replace', 'Use another name…');
+                return choice === 'Replace' ? 'replace' : choice ? 'rename' : null;
+            },
+        }, documentUri.fsPath, { data, filename }, askFirst);
+        if (src === null) return undefined;
+        this.outputChannel.appendLine(`[IMAGE INSERT] Uploaded as ${src}`);
+        return src;
+    }
+
     /**
      * Show quick pick for storage mode selection
      */
-    private async promptStorageMode(isUntitled: boolean): Promise<ImageStorageMode | undefined> {
+    private async promptStorageMode(isUntitled: boolean, toS3: boolean): Promise<ImageStorageMode | undefined> {
         interface StorageOption extends vscode.QuickPickItem {
             mode: ImageStorageMode;
         }
@@ -169,7 +199,20 @@ export class ImageInserter {
             }
         ];
 
-        if (!isUntitled) {
+        if (toS3) {
+            options.push(
+                {
+                    label: 'Upload to ./images/ folder',
+                    detail: 'Upload the image to an images folder beside this worksheet in the bucket',
+                    mode: 'imagesFolder'
+                },
+                {
+                    label: 'Upload to custom path...',
+                    detail: 'Enter where to upload the image in the bucket',
+                    mode: 'customPath'
+                }
+            );
+        } else if (!isUntitled) {
             options.push(
                 {
                     label: 'Save to ./images/ folder',

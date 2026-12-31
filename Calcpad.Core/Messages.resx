@@ -709,6 +709,9 @@
   <data name="Cannot_write_to_id_or_S3_path_0" xml:space="preserve">
     <value>Cannot write to {0}. File IDs and S3 files are read-only.</value>
   </data>
+  <data name="Module_changed_in_storage_0" xml:space="preserve">
+    <value>{0} is a vetted module that was changed directly in storage, so it can't be used. Ask an S3 administrator to restore it.</value>
+  </data>
   <data name="Cannot_write_to_checked_out_file_0" xml:space="preserve">
     <value>Cannot write to {0}. It is checked out from S3.</value>
   </data>

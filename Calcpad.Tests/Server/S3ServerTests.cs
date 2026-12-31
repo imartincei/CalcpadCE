@@ -14,7 +14,7 @@ public class S3ServerTests
 
     private static byte[] Text(string s) => Encoding.UTF8.GetBytes(s);
 
-    private static ObjectService Service(FakeS3Store store) => new(store, new FakeLockStore());
+    private static ObjectService Service(FakeS3Store store) => new(store, new FakeLockStore(), new FakeModuleStore());
 
     private static async Task<UploadResult> ReplaceAsync(ObjectService service, string key, byte[] body, Caller caller)
     {
@@ -219,6 +219,6 @@ public class S3ServerTests
     public void BucketAccess_GrantOverridesGlobalRoleExceptForAdmins(UserRole global, UserRole? grant, UserRole expected)
     {
         var bucketGrant = grant is { } role ? new BucketGrant { Role = role } : null;
-        Assert.Equal(expected, BucketAccess.Resolve(global, bucketGrant));
+        Assert.Equal(expected, BucketAccess.Resolve(new User { Role = global }, new Bucket(), bucketGrant));
     }
 }
