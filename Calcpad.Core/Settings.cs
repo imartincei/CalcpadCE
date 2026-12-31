@@ -106,6 +106,15 @@ namespace Calcpad.Core
         // When false, #post blocks are skipped in the input form
         public bool CalculatePost { get; set; } = true;
         public MacroCallMode MacroCalls { get; set; }
+
+        /// <summary>A separate copy, since a worksheet can change the settings it runs with.</summary>
+        public Settings Clone()
+        {
+            var clone = (Settings)MemberwiseClone();
+            clone.Math = Math.Clone();
+            clone.Plot = Plot.Clone();
+            return clone;
+        }
     }
 
     [Serializable()]
@@ -164,6 +173,8 @@ namespace Calcpad.Core
             Precision = 1e-14;
             Tol = 1e-6;
         }
+
+        public MathSettings Clone() => (MathSettings)MemberwiseClone();
     }
 
     [Serializable()]
@@ -228,5 +239,7 @@ namespace Calcpad.Core
             Shadows = true;
             LightDirection = LightDirections.NorthWest;
         }
+
+        public PlotSettings Clone() => (PlotSettings)MemberwiseClone();
     }
 }

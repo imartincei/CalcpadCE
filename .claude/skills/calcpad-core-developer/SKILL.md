@@ -30,9 +30,8 @@ Read `reference/architecture-and-testing.md` for the directory structure, key cl
 Calcpad.Cli (Command Line, in Calcpad.Web/frontend/calcpad-cli)
 └── Calcpad.Server
 
-PyCalcpad (API wrapper)
-├── Calcpad.Core  ← YOU ARE HERE
-└── Calcpad.OpenXml
+PyCalcpad (API wrapper, in Calcpad.Web/frontend/pycalcpad)
+└── Calcpad.Server
 
 Calcpad.Server (Web API)
 ├── Calcpad.Core  ← YOU ARE HERE

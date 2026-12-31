@@ -11,10 +11,11 @@ calc = Calculator(settings)
 # Initialize terminal colors
 import os
 
-os.system("color")
+if os.name == "nt":
+    os.system("color")
 from termcolor import colored
 
-# Caclulate expressions with CalcpadCE
+# Calculate expressions with CalcpadCE
 print("Simple Python calculator using PyCalcpad's Run method.")
 print("Enter math expressions to evaluate. Press Enter to quit.")
 while True:
@@ -27,5 +28,3 @@ while True:
         print(colored(f"    {calc.Run(expr)}", "green"))
     except Exception as e:
         print(colored(f"    {str(e).splitlines()[0]}", "red"))
-
-os.system("pause")

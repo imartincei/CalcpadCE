@@ -375,7 +375,7 @@ public class PathRootsTests
     [Fact]
     public void ImageSource_WithoutAMacroParser_IsStillExpandedFromTheParsersOwnDeclaration()
     {
-        // Calcpad.Api's Parser.Parse(code) runs ExpressionParser alone, so it has to keep
+        // PyCalcpad's Parser.Parse(code) runs ExpressionParser alone, so it has to keep
         // declaring the directives itself.
         using var temp = new TempDir();
         temp.Write("lib/.keep", "");

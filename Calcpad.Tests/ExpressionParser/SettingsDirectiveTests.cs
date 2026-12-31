@@ -151,5 +151,15 @@ namespace Calcpad.Tests
             parser.Parse("#settings {\"nonsense\": 4}\nx = 1", true, false);
             Assert.DoesNotContain("Invalid JSON in #settings", parser.HtmlResult);
         }
+
+        [Fact]
+        public void Clone_IsNotChangedByTheWorksheet()
+        {
+            var settings = new Settings();
+            new ExpressionParser { Settings = settings.Clone() }
+                .Parse("#round 5\n#settings {\"colorScale\": \"gray\"}\na = 1/3", true, false);
+            Assert.Equal(2, settings.Math.Decimals);
+            Assert.Equal(PlotSettings.ColorScales.Rainbow, settings.Plot.ColorScale);
+        }
     }
 }
