@@ -1,0 +1,3520 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How vectors work and how they are shown in a report: creating and indexing them, operators, units, and functions. The Vectors page describes each function in detail.">
+      
+      
+      
+      
+        <link rel="prev" href="reinforced-concrete-seismic-detailing.html">
+      
+      
+        <link rel="next" href="features-matrices.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Vectors (3) - CalcpadCE Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../stylesheets/calcpad-output.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <script src="../javascripts/jquery-3.6.3.min.js"></script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vectors" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="CalcpadCE Documentation" class="md-header__button md-logo" aria-label="CalcpadCE Documentation" data-md-component="logo">
+      
+  <img src="../media/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            CalcpadCE Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Vectors (3)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../index.html" class="md-tabs__link">
+          
+  
+  
+  Documentation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../quick-reference.html" class="md-tabs__link">
+          
+  
+  
+  Quick Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="getting-started.html" class="md-tabs__link">
+          
+  
+  
+  Engineering Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="simply-supported-beams.html" class="md-tabs__link">
+          
+  
+  
+  Structural Engineering Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="features-vectors.html" class="md-tabs__link">
+          
+  
+  
+  Features
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="CalcpadCE Documentation" class="md-nav__button md-logo" aria-label="CalcpadCE Documentation" data-md-component="logo">
+      
+  <img src="../media/logo.svg" alt="logo">
+
+    </a>
+    CalcpadCE Documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Documentation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About CalcpadCE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fields-of-application.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fields of Application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../licensing-and-terms-of-use.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Licensing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-works.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How It Works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../desktop-app.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desktop App
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vscode-extension.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VS Code Extension
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calcpadce-editor.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The CalcpadCE Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calcpadce-panel.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The CalcpadCE Panel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linter.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linter and Diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theoretical-background.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theoretical Background
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../writing-math.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing Math
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reporting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reporting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../programming.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Programming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui-mode.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UI Mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../results.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exports.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../working-with-files.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadata-comments.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metadata Comments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../expressions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expressions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../constants.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Constants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../variables.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operators.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../brackets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brackets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plotting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../numerical-methods.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numerical Methods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../iterative-procedures.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iterative Procedures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vectors.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matrices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../high-performance-vectors-and-matrices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High Performance Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-deployment.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running the Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration-guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Quick Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick-reference.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How It Works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engineering Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Engineering Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="areas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Areas (15)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="volumes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Volumes (15)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="geometrical.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Geometrical (24)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fractals.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fractals (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="3d-plotting-drawing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3D, Plotting, Drawing (7)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="interpolation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interpolation (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="numerical.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numerical (7)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pendulums.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pendulums (5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="waves.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves (10)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="parametric-curves.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parametric Curves (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="elastic-analysis.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Elastic Analysis (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="finite-elements.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Finite Elements (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fourier.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fourier (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="special-math-functions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Special Math Functions (1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vectors.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vectors (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vectors-high-performance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vectors: High Performance (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="matrices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrices (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="matrices-high-performance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrices: High Performance (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="multiline-functions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiline Functions (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="custom-units.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Units (2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="formatting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formatting (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="others.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Others (8)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structural Engineering Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Structural Engineering Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="simply-supported-beams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simply Supported Beams (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cantilevers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cantilevers (5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="propped-cantilevers.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propped Cantilevers (5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="continuous-beam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Continuous Beam (1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deflections.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deflections (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="frames.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frames (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fully-restrained-beams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fully Restrained Beams (5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="loads.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loads (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nonlinear.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonlinear (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="soil-mechanics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Soil Mechanics (1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="steel.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steel (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="structural-dynamics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structural Dynamics (4)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reinforced-concrete.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforced Concrete (12)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reinforced-concrete-punching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforced Concrete: Punching (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reinforced-concrete-plates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforced Concrete: Plates (9)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reinforced-concrete-seismic-detailing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reinforced Concrete: Seismic Detailing (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Features
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vectors (3)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="features-vectors.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vectors (3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#vector-basics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vector Basics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vector-operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vector Operators
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vector-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vector Functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="features-matrices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Matrices (6)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="features-high-performance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High Performance (1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="features-numerical-methods.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Numerical Methods (2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#vector-basics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vector Basics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vector-operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vector Operators
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vector-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vector Functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="vectors">Vectors<a class="headerlink" href="#vectors" title="Permanent link">&para;</a></h1>
+<p>How vectors work and how they are shown in a report: creating and indexing them, operators, units, and functions.
+The <a href="../vectors.html">Vectors</a> page describes each function in detail.</p>
+<h2 id="vector-basics">Vector Basics<a class="headerlink" href="#vector-basics" title="Permanent link">&para;</a></h2>
+<p>Creating and indexing vectors, and how units and long vectors are shown.</p>
+<div class="example-grid">
+<figure>
+<figcaption>Code:</figcaption>
+<div class="highlight"><pre><span></span><code><span class="c1">'&lt;h2&gt;Vector Basics&lt;/h2&gt;</span>
+<span class="c1">'&lt;h3&gt;Creating vectors&lt;/h3&gt;</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">6</span><span class="p">]</span>
+<span class="c1">'Vectors inside the brackets are inserted in place:</span>
+<span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">8</span><span class="p">]</span>
+<span class="c1">'Creational functions:</span>
+<span class="nv">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">vector</span><span class="p">(</span><span class="m">4</span><span class="p">)</span>
+<span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">range</span><span class="p">(</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">10</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="nv">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">fill</span><span class="p">(</span><span class="nb">vector</span><span class="p">(</span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="m">5</span><span class="p">)</span>
+<span class="c1">'A vector can also be a function:</span>
+<span class="nv">p</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nv">x</span><span class="p">;</span><span class="w"> </span><span class="nv">x</span><span class="o">^</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nv">x</span><span class="o">^</span><span class="m">3</span><span class="p">]</span>
+<span class="nv">p</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Indexing&lt;/h3&gt;</span>
+<span class="c1">'The first element has an index of 1. Put an expression in brackets.</span>
+<span class="nv">a</span><span class="m">.2</span>
+<span class="nv">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span>
+<span class="nv">a</span><span class="p">.</span><span class="nv">k</span>
+<span class="nv">a</span><span class="p">.(</span><span class="nv">k</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="c1">'Assign to an index to change an element:</span>
+<span class="nv">b</span><span class="m">.1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">5</span>
+<span class="nv">b</span>
+
+<span class="c1">'&lt;h3&gt;Units&lt;/h3&gt;</span>
+<span class="c1">'Each element keeps its own unit, and the units do not have to be consistent.</span>
+<span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">1</span><span class="na">m</span><span class="p">;</span><span class="w"> </span><span class="m">50</span><span class="na">cm</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="na">ft</span><span class="p">]</span>
+<span class="nv">L</span><span class="p">|</span><span class="nv">cm</span>
+<span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">3</span><span class="na">m</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="na">kg</span><span class="p">;</span><span class="w"> </span><span class="m">5</span><span class="na">s</span><span class="p">]</span>
+
+<span class="c1">'&lt;h3&gt;Long vectors&lt;/h3&gt;</span>
+<span class="c1">'Only the first 20 elements and the last one are shown.</span>
+<span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">range</span><span class="p">(</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">100</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="nv">v</span><span class="m">.60</span>
+<span class="c1">'Zeros at the end of a vector with more than 100 elements are not stored.</span>
+<span class="nv">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">vector</span><span class="p">(</span><span class="m">200</span><span class="p">)</span>
+<span class="nv">w</span><span class="m">.35</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="nb">len</span><span class="p">(</span><span class="nv">w</span><span class="p">)</span>
+<span class="nb">size</span><span class="p">(</span><span class="nv">w</span><span class="p">)</span>
+</code></pre></div>
+
+</figure>
+<figure class="example-output">
+<figcaption>Rendered Output:</figcaption>
+<div class="calcpad-output"><!-- Creating and indexing vectors, and how units and long vectors are shown. --> 
+<div class="calcpad-h2">Vector Basics</div> 
+<div class="calcpad-h3">Creating vectors</div> 
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> = <span class="b0">[</span>2; 4; 6<span class="b0">]</span> = <b class="b0">[</b>2 4 6<b class="b0">]</b></span></p>
+<p>Vectors inside the brackets are inserted in place: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var> = <span class="b0">[</span>0; <var><span class="vec">⃗</span>a</var>; 8<span class="b0">]</span> = <b class="b0">[</b>0 2 4 6 8<b class="b0">]</b></span></p>
+<p>Creational functions: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>z</var> = <b>vector</b> ( 4 )  = <b class="b0">[</b>0 0 0 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>r</var> = <b>range</b> ( 0; 10; 2 )  = <b class="b0">[</b>0 2 4 6 8 10<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>f</var> = <b>fill</b> ( <b>vector</b> ( 3 ) ; 5 )  = <b class="b0">[</b>5 5 5<b class="b0">]</b></span></p>
+<p>A vector can also be a function: </p>
+<p><span class="eq"><var>p</var> ( <var>x</var> )  = <span class="b0">[</span>1; <var>x</var>; <var>x</var><sup>2</sup>; <var>x</var><sup>3</sup><span class="b0">]</span></span></p>
+<p><span class="eq"><var>p</var>  ( 2 )  = <b class="b0">[</b>1 2 4 8<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Indexing</div> 
+<p>The first element has an index of 1. Put an expression in brackets. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var><sub>2</sub> = 4</span></p>
+<p><span class="eq"><var>k</var> = 3</span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var><sub>3</sub> = 6</span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var><sub>1</sub> = 2</span></p>
+<p>Assign to an index to change an element: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var><sub>1</sub> = -5</span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>-5 2 4 6 8<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Units</div> 
+<p>Each element keeps its own unit, and the units do not have to be consistent. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>L</var> = <span class="b0">[</span>1 <i>m</i>; 50 <i>cm</i>; 2 <i>ft</i><span class="b0">]</span> = <b class="b0">[</b>1 <i>m</i> 50 <i>cm</i> 2 <i>ft</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>L</var> = <b class="b0">[</b>100 <i>cm</i> 50 <i>cm</i> 60.96 <i>cm</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>d</var> = <span class="b0">[</span>3 <i>m</i>; 2 <i>kg</i>; 5 <i>s</i><span class="b0">]</span> = <b class="b0">[</b>3 <i>m</i> 2 <i>kg</i> 5 <i>s</i><b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Long vectors</div> 
+<p>Only the first 20 elements and the last one are shown. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>v</var> = <b>range</b> ( 1; 100; 1 )  = <b class="b0">[</b>1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 <span title="79 elements skipped.">...</span> 100<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>v</var><sub>60</sub> = 60</span></p>
+<p>Zeros at the end of a vector with more than 100 elements are not stored. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>w</var> = <b>vector</b> ( 200 )  = <b class="b0">[</b>0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 <span title="179 elements skipped.">...</span> 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>w</var><sub>35</sub> = 1</span></p>
+<p><span class="eq"><b>len</b> ( <var><span class="vec">⃗</span>w</var> )  = 200</span></p>
+<p><span class="eq"><b>size</b> ( <var><span class="vec">⃗</span>w</var> )  = 35</span></p>
+</div>
+</figure>
+</div>
+
+<h2 id="vector-operators">Vector Operators<a class="headerlink" href="#vector-operators" title="Permanent link">&para;</a></h2>
+<p>Each operator with two vectors, and examples with scalars, units, and vectors of different length.</p>
+<div class="example-grid">
+<figure>
+<figcaption>Code:</figcaption>
+<div class="highlight"><pre><span></span><code><span class="c1">'&lt;h2&gt;Vector Operators&lt;/h2&gt;</span>
+<span class="c1">'All operators work element by element, including multiplication.</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">7</span><span class="p">;</span><span class="w"> </span><span class="o">-</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">]</span>
+<span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">]</span>
+
+<span class="c1">'&lt;h3&gt;Arithmetic&lt;/h3&gt;</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="o">*</span><span class="nv">b</span>
+<span class="nv">a</span><span class="o">/</span><span class="nv">b</span>
+<span class="nv">a</span><span class="o">÷</span><span class="nv">b</span>
+<span class="c1">'Integer division and remainder:</span>
+<span class="nv">a</span><span class="o">\</span><span class="nv">b</span>
+<span class="nv">a</span><span class="o">⦼</span><span class="nv">b</span>
+<span class="c1">'Power and factorial:</span>
+<span class="nv">a</span><span class="o">^</span><span class="nv">b</span>
+<span class="nv">b</span><span class="o">!</span>
+
+<span class="c1">'&lt;h3&gt;Comparison and logic&lt;/h3&gt;</span>
+<span class="c1">'The result is 1 for true and 0 for false.</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">≡</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">≠</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">≤</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">≥</span><span class="w"> </span><span class="nv">b</span>
+<span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">]</span>
+<span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">]</span>
+<span class="nv">c</span><span class="w"> </span><span class="o">∧</span><span class="w"> </span><span class="nv">d</span>
+<span class="nv">c</span><span class="w"> </span><span class="o">∨</span><span class="w"> </span><span class="nv">d</span>
+<span class="nv">c</span><span class="w"> </span><span class="o">⊕</span><span class="w"> </span><span class="nv">d</span>
+
+<span class="c1">'&lt;h3&gt;With a scalar&lt;/h3&gt;</span>
+<span class="c1">'The scalar can be on either side.</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">2</span>
+<span class="m">2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">a</span>
+<span class="m">12</span><span class="o">/</span><span class="nv">b</span>
+<span class="nv">b</span><span class="o">^</span><span class="m">2</span>
+<span class="m">2</span><span class="o">^</span><span class="nv">b</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span>
+<span class="c1">'A minus sign in front changes the sign of each element:</span>
+<span class="o">-</span><span class="nv">a</span>
+
+<span class="c1">'&lt;h3&gt;Units&lt;/h3&gt;</span>
+<span class="c1">'Units are converted, and the result of a sum has the units of the first vector.</span>
+<span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">1</span><span class="na">m</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="na">m</span><span class="p">]</span>
+<span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">10</span><span class="na">dm</span><span class="p">;</span><span class="w"> </span><span class="m">5</span><span class="na">dm</span><span class="p">;</span><span class="w"> </span><span class="m">40</span><span class="na">dm</span><span class="p">]</span>
+<span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">y</span>
+<span class="nv">x</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="m">20</span><span class="na">dm</span>
+<span class="nv">x</span><span class="o">*</span><span class="nv">y</span>
+<span class="nv">x</span><span class="o">/</span><span class="nv">y</span>
+<span class="nv">x</span><span class="o">/</span><span class="m">2</span><span class="na">s</span>
+<span class="nv">x</span><span class="w"> </span><span class="o">≥</span><span class="w"> </span><span class="nv">y</span>
+<span class="c1">'Each element can have a different unit:</span>
+<span class="nv">F</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">2</span><span class="na">kN</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="na">kN</span><span class="p">;</span><span class="w"> </span><span class="m">5</span><span class="na">kPa</span><span class="p">]</span>
+<span class="nv">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">4</span><span class="na">m</span><span class="p">;</span><span class="w"> </span><span class="m">50</span><span class="na">cm</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="na">m</span><span class="o">^</span><span class="m">2</span><span class="p">]</span>
+<span class="nv">F</span><span class="o">*</span><span class="nv">s</span>
+
+<span class="c1">'&lt;h3&gt;Different lengths&lt;/h3&gt;</span>
+<span class="c1">'The shorter vector is filled with zeros, so the last result of a division is infinite.</span>
+<span class="p">[</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">[</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">]</span>
+<span class="p">[</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">]</span><span class="o">/</span><span class="p">[</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">]</span>
+
+<span class="c1">'&lt;h3&gt;Inside a function&lt;/h3&gt;</span>
+<span class="nv">g</span><span class="p">(</span><span class="nv">u</span><span class="p">;</span><span class="w"> </span><span class="nv">v</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="o">*</span><span class="nv">u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">v</span><span class="o">^</span><span class="m">2</span>
+<span class="nv">g</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="nv">b</span><span class="p">)</span>
+</code></pre></div>
+
+</figure>
+<figure class="example-output">
+<figcaption>Rendered Output:</figcaption>
+<div class="calcpad-output"><!-- Each operator with two vectors, and examples with scalars, units, and vectors of different length. --> 
+<div class="calcpad-h2">Vector Operators</div> 
+<p>All operators work element by element, including multiplication. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> = <span class="b0">[</span>7; -4; 3<span class="b0">]</span> = <b class="b0">[</b>7 -4 3<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var> = <span class="b0">[</span>2; 4; 3<span class="b0">]</span> = <b class="b0">[</b>2 4 3<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Arithmetic</div> 
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> + <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>9 0 6<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> − <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>5 -8 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var><small class="nth">⊙</small><var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>14 -16 9<b class="b0">]</b></span></p>
+<p><span class="eq"><span class="dvc"><var><span class="vec">⃗</span>a</var><span class="dvl"></span><var><span class="vec">⃗</span>b</var></span> = <b class="b0">[</b>3.5 -1 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var><em> / </em><var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>3.5 -1 1<b class="b0">]</b></span></p>
+<p>Integer division and remainder: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var>\<var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>3 -1 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> mod <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>1 0 0<b class="b0">]</b></span></p>
+<p>Power and factorial: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var><sup><small class="nth">⊙</small> <var><span class="vec">⃗</span>b</var></sup> = <b class="b0">[</b>49 256 27<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var>! = <b class="b0">[</b>2 24 6<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Comparison and logic</div> 
+<p>The result is 1 for true and 0 for false. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> ≡ <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>0 0 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> ≠ <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>1 1 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> &lt; <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>0 1 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> &gt; <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>1 0 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> &le; <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>0 1 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> &ge; <var><span class="vec">⃗</span>b</var> = <b class="b0">[</b>1 0 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>c</var> = <span class="b0">[</span>1; 0; 1<span class="b0">]</span> = <b class="b0">[</b>1 0 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>d</var> = <span class="b0">[</span>1; 1; 0<span class="b0">]</span> = <b class="b0">[</b>1 1 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>c</var> and <var><span class="vec">⃗</span>d</var> = <b class="b0">[</b>1 0 0<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>c</var> or <var><span class="vec">⃗</span>d</var> = <b class="b0">[</b>1 1 1<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>c</var> xor <var><span class="vec">⃗</span>d</var> = <b class="b0">[</b>0 1 1<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">With a scalar</div> 
+<p>The scalar can be on either side. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> + 2 = <b class="b0">[</b>9 -2 5<b class="b0">]</b></span></p>
+<p><span class="eq">2 − <var><span class="vec">⃗</span>a</var> = <b class="b0">[</b>-5 6 -1<b class="b0">]</b></span></p>
+<p><span class="eq"><span class="dvc">12<span class="dvl"></span><var><span class="vec">⃗</span>b</var></span> = <b class="b0">[</b>6 3 4<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var><sup><small class="nth">⊙</small> 2</sup> = <b class="b0">[</b>4 16 9<b class="b0">]</b></span></p>
+<p><span class="eq">2<sup><var><span class="vec">⃗</span>b</var></sup> = <b class="b0">[</b>4 16 8<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> &gt; 0 = <b class="b0">[</b>1 0 1<b class="b0">]</b></span></p>
+<p>A minus sign in front changes the sign of each element: </p>
+<p><span class="eq">-<var><span class="vec">⃗</span>a</var> = <b class="b0">[</b>-7 4 -3<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Units</div> 
+<p>Units are converted, and the result of a sum has the units of the first vector. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>x</var> = <span class="b0">[</span>1 <i>m</i>; 2 <i>m</i>; 3 <i>m</i><span class="b0">]</span> = <b class="b0">[</b>1 <i>m</i> 2 <i>m</i> 3 <i>m</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>y</var> = <span class="b0">[</span>10 <i>dm</i>; 5 <i>dm</i>; 40 <i>dm</i><span class="b0">]</span> = <b class="b0">[</b>10 <i>dm</i> 5 <i>dm</i> 40 <i>dm</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>x</var> + <var><span class="vec">⃗</span>y</var> = <b class="b0">[</b>2 <i>m</i> 2.5 <i>m</i> 7 <i>m</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>x</var> − 20 <i>dm</i> = <b class="b0">[</b>-1 <i>m</i> 0 <i>m</i> 1 <i>m</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>x</var><small class="nth">⊙</small><var><span class="vec">⃗</span>y</var> = <b class="b0">[</b>1 <i>m</i><sup class="unit">2</sup> 1 <i>m</i><sup class="unit">2</sup> 12 <i>m</i><sup class="unit">2</sup><b class="b0">]</b></span></p>
+<p><span class="eq"><span class="dvc"><var><span class="vec">⃗</span>x</var><span class="dvl"></span><var><span class="vec">⃗</span>y</var></span> = <b class="b0">[</b>1 4 0.75<b class="b0">]</b></span></p>
+<p><span class="eq"><span class="dvc"><var><span class="vec">⃗</span>x</var><span class="dvl"></span>2 <i>s</i></span> = <b class="b0">[</b>0.5 <i>m</i><i class="unit"> ∕ </i><i>s</i> 1 <i>m</i><i class="unit"> ∕ </i><i>s</i> 1.5 <i>m</i><i class="unit"> ∕ </i><i>s</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>x</var> &ge; <var><span class="vec">⃗</span>y</var> = <b class="b0">[</b>1 1 0<b class="b0">]</b></span></p>
+<p>Each element can have a different unit: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>F</var> = <span class="b0">[</span>2 <i>kN</i>; 3 <i>kN</i>; 5 <i>kPa</i><span class="b0">]</span> = <b class="b0">[</b>2 <i>kN</i> 3 <i>kN</i> 5 <i>kPa</i><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>s</var> = <span class="b0">[</span>4 <i>m</i>; 50 <i>cm</i>; 2 <i>m</i><sup class="unit">2</sup><span class="b0">]</span> = <b class="b0">[</b>4 <i>m</i> 50 <i>cm</i> 2 <i>m</i><sup class="unit">2</sup><b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>F</var><small class="nth">⊙</small><var><span class="vec">⃗</span>s</var> = <b class="b0">[</b>8 <i>kNm</i> 1.5 <i>kNm</i> 10 <i>kN</i><b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Different lengths</div> 
+<p>The shorter vector is filled with zeros, so the last result of a division is infinite. </p>
+<p><span class="eq"><span class="b0">[</span>1; 2; 3<span class="b0">]</span> + <span class="b0">[</span>4; 2<span class="b0">]</span> = <b class="b0">[</b>5 4 3<b class="b0">]</b></span></p>
+<p><span class="eq"><span class="dvc"><span class="b0">[</span>1; 2; 3<span class="b0">]</span><span class="dvl"></span><span class="b0">[</span>4; 2<span class="b0">]</span></span> = <b class="b0">[</b>0.25 1 <span class="err">+∞</span><b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Inside a function</div> 
+<p><span class="eq"><var>g</var> ( <var>u</var>; <var>v</var> )  = 2 · <var>u</var> + <var>v</var><sup>2</sup></span></p>
+<p><span class="eq"><var>g</var>  ( <var><span class="vec">⃗</span>a</var>; <var><span class="vec">⃗</span>b</var> )  = <b class="b0">[</b>18 8 15<b class="b0">]</b></span></p>
+</div>
+</figure>
+</div>
+
+<h2 id="vector-functions">Vector Functions<a class="headerlink" href="#vector-functions" title="Permanent link">&para;</a></h2>
+<p>One function of each kind: structure, data, search, norms, products, scalar math, logic, interpolation, and units.</p>
+<div class="example-grid">
+<figure>
+<figcaption>Code:</figcaption>
+<div class="highlight"><pre><span></span><code><span class="c1">'&lt;h2&gt;Vector Functions&lt;/h2&gt;</span>
+<span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="o">-</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">12</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">]</span>
+
+<span class="c1">'&lt;h3&gt;Structure&lt;/h3&gt;</span>
+<span class="nb">len</span><span class="p">(</span><span class="nv">a</span><span class="p">)</span>
+<span class="nb">slice</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="nb">first</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="nb">last</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="nb">extract</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="p">[</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">])</span>
+<span class="nb">join</span><span class="p">(</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">7</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Sorting and searching&lt;/h3&gt;</span>
+<span class="nb">sort</span><span class="p">(</span><span class="nv">a</span><span class="p">)</span>
+<span class="nb">order</span><span class="p">(</span><span class="nv">a</span><span class="p">)</span>
+<span class="nb">reverse</span><span class="p">(</span><span class="nv">a</span><span class="p">)</span>
+<span class="nb">count</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="nb">search</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">)</span>
+<span class="c1">'The suffix sets the comparison. Without a suffix, &lt;b&gt;find&lt;/b&gt; and &lt;b&gt;lookup&lt;/b&gt; work as &lt;b&gt;find_eq&lt;/b&gt; and &lt;b&gt;lookup_eq&lt;/b&gt;.</span>
+<span class="nb">find</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="nb">find_eq</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="nb">find_lt</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">5</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">10</span><span class="p">;</span><span class="w"> </span><span class="m">20</span><span class="p">;</span><span class="w"> </span><span class="m">30</span><span class="p">;</span><span class="w"> </span><span class="m">40</span><span class="p">]</span>
+<span class="nb">lookup</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="nv">b</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="nb">lookup_eq</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="nv">b</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="nb">lookup_ge</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="nv">b</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="c1">'A value that is not found gives an empty vector:</span>
+<span class="nb">find</span><span class="p">(</span><span class="nv">a</span><span class="p">;</span><span class="w"> </span><span class="m">99</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Norms&lt;/h3&gt;</span>
+<span class="c1">'The Euclidean norm has three names:</span>
+<span class="nv">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="o">-</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">12</span><span class="p">]</span>
+<span class="nb">norm</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="nb">norm_2</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="nb">norm_e</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="c1">'The other norms:</span>
+<span class="nb">norm_1</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="nb">norm_p</span><span class="p">(</span><span class="nv">u</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">)</span>
+<span class="nb">norm_i</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Products&lt;/h3&gt;</span>
+<span class="nv">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">]</span>
+<span class="nb">dot</span><span class="p">(</span><span class="nv">u</span><span class="p">;</span><span class="w"> </span><span class="nv">v</span><span class="p">)</span>
+<span class="nb">cross</span><span class="p">(</span><span class="nv">u</span><span class="p">;</span><span class="w"> </span><span class="nv">v</span><span class="p">)</span>
+<span class="nb">unit</span><span class="p">(</span><span class="nv">v</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Scalar and aggregate functions&lt;/h3&gt;</span>
+<span class="c1">'Scalar functions work on each element, and aggregate functions return one value.</span>
+<span class="nb">abs</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="nb">sqrt</span><span class="p">([</span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="m">9</span><span class="p">;</span><span class="w"> </span><span class="m">16</span><span class="p">])</span>
+<span class="nb">sum</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="nb">max</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+<span class="nb">average</span><span class="p">(</span><span class="nv">u</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Logical functions&lt;/h3&gt;</span>
+<span class="c1">'&lt;b&gt;not&lt;/b&gt; works on each element. The others return one value for all elements, and &lt;b&gt;xor&lt;/b&gt; is 1 if the number of true values is odd.</span>
+<span class="nb">not</span><span class="p">([</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">])</span>
+<span class="nb">and</span><span class="p">([</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">])</span>
+<span class="nb">or</span><span class="p">([</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">])</span>
+<span class="nb">xor</span><span class="p">([</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">1</span><span class="p">])</span>
+
+<span class="c1">'&lt;h3&gt;Interpolation&lt;/h3&gt;</span>
+<span class="c1">'The first argument is a position in the vector.</span>
+<span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">6</span><span class="p">]</span>
+<span class="nb">take</span><span class="p">(</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nv">p</span><span class="p">)</span>
+<span class="nb">line</span><span class="p">(</span><span class="m">1.5</span><span class="p">;</span><span class="w"> </span><span class="nv">p</span><span class="p">)</span>
+<span class="nb">spline</span><span class="p">(</span><span class="m">1.5</span><span class="p">;</span><span class="w"> </span><span class="nv">p</span><span class="p">)</span>
+
+<span class="c1">'&lt;h3&gt;Units&lt;/h3&gt;</span>
+<span class="c1">'&lt;b&gt;getunits&lt;/b&gt; reads the unit of the first element.</span>
+<span class="nb">getunits</span><span class="p">([</span><span class="m">2</span><span class="na">dm</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="na">m</span><span class="p">])</span>
+<span class="nb">clrunits</span><span class="p">([</span><span class="m">2</span><span class="na">dm</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="na">m</span><span class="p">])</span>
+<span class="nb">setunits</span><span class="p">([</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="o">-</span><span class="m">4</span><span class="p">];</span><span class="w"> </span><span class="nv">kN</span><span class="p">)</span>
+</code></pre></div>
+
+</figure>
+<figure class="example-output">
+<figcaption>Rendered Output:</figcaption>
+<div class="calcpad-output"><!-- One function of each kind: structure, data, search, norms, products, scalar math, logic, interpolation, and units. --> 
+<div class="calcpad-h2">Vector Functions</div> 
+<p><span class="eq"><var><span class="vec">⃗</span>a</var> = <span class="b0">[</span>3; -4; 12; 3<span class="b0">]</span> = <b class="b0">[</b>3 -4 12 3<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Structure</div> 
+<p><span class="eq"><b>len</b> ( <var><span class="vec">⃗</span>a</var> )  = 4</span></p>
+<p><span class="eq"><b>slice</b> ( <var><span class="vec">⃗</span>a</var>; 2; 3 )  = <b class="b0">[</b>-4 12<b class="b0">]</b></span></p>
+<p><span class="eq"><b>first</b> ( <var><span class="vec">⃗</span>a</var>; 2 )  = <b class="b0">[</b>3 -4<b class="b0">]</b></span></p>
+<p><span class="eq"><b>last</b> ( <var><span class="vec">⃗</span>a</var>; 2 )  = <b class="b0">[</b>12 3<b class="b0">]</b></span></p>
+<p><span class="eq"><b>extract</b> ( <var><span class="vec">⃗</span>a</var>; <span class="b0">[</span>3; 1<span class="b0">]</span> )  = <b class="b0">[</b>12 3<b class="b0">]</b></span></p>
+<p><span class="eq"><b>join</b> ( 0; <var><span class="vec">⃗</span>a</var>; 7 )  = <b class="b0">[</b>0 3 -4 12 3 7<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Sorting and searching</div> 
+<p><span class="eq"><b>sort</b> ( <var><span class="vec">⃗</span>a</var> )  = <b class="b0">[</b>-4 3 3 12<b class="b0">]</b></span></p>
+<p><span class="eq"><b>order</b> ( <var><span class="vec">⃗</span>a</var> )  = <b class="b0">[</b>2 1 4 3<b class="b0">]</b></span></p>
+<p><span class="eq"><b>reverse</b> ( <var><span class="vec">⃗</span>a</var> )  = <b class="b0">[</b>3 12 -4 3<b class="b0">]</b></span></p>
+<p><span class="eq"><b>count</b> ( <var><span class="vec">⃗</span>a</var>; 3; 1 )  = 2</span></p>
+<p><span class="eq"><b>search</b> ( <var><span class="vec">⃗</span>a</var>; 3; 2 )  = 4</span></p>
+<p>The suffix sets the comparison. Without a suffix, <b>find</b> and <b>lookup</b> work as <b>find_eq</b> and <b>lookup_eq</b>. </p>
+<p><span class="eq"><b>find</b> ( <var><span class="vec">⃗</span>a</var>; 3; 1 )  = <b class="b0">[</b>1 4<b class="b0">]</b></span></p>
+<p><span class="eq"><b>find</b><sub>eq</sub> ( <var><span class="vec">⃗</span>a</var>; 3; 1 )  = <b class="b0">[</b>1 4<b class="b0">]</b></span></p>
+<p><span class="eq"><b>find</b><sub>lt</sub> ( <var><span class="vec">⃗</span>a</var>; 5; 1 )  = <b class="b0">[</b>1 2 4<b class="b0">]</b></span></p>
+<p><span class="eq"><var><span class="vec">⃗</span>b</var> = <span class="b0">[</span>10; 20; 30; 40<span class="b0">]</span> = <b class="b0">[</b>10 20 30 40<b class="b0">]</b></span></p>
+<p><span class="eq"><b>lookup</b> ( <var><span class="vec">⃗</span>a</var>; <var><span class="vec">⃗</span>b</var>; 3 )  = <b class="b0">[</b>10 40<b class="b0">]</b></span></p>
+<p><span class="eq"><b>lookup</b><sub>eq</sub> ( <var><span class="vec">⃗</span>a</var>; <var><span class="vec">⃗</span>b</var>; 3 )  = <b class="b0">[</b>10 40<b class="b0">]</b></span></p>
+<p><span class="eq"><b>lookup</b><sub>ge</sub> ( <var><span class="vec">⃗</span>a</var>; <var><span class="vec">⃗</span>b</var>; 3 )  = <b class="b0">[</b>10 30 40<b class="b0">]</b></span></p>
+<p>A value that is not found gives an empty vector: </p>
+<p><span class="eq"><b>find</b> ( <var><span class="vec">⃗</span>a</var>; 99; 1 )  = <b class="b0">[</b><b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Norms</div> 
+<p>The Euclidean norm has three names: </p>
+<p><span class="eq"><var><span class="vec">⃗</span>u</var> = <span class="b0">[</span>3; -4; 12<span class="b0">]</span> = <b class="b0">[</b>3 -4 12<b class="b0">]</b></span></p>
+<p><span class="eq"><b>norm</b> ( <var><span class="vec">⃗</span>u</var> )  = 13</span></p>
+<p><span class="eq"><b>norm</b><sub>2</sub> ( <var><span class="vec">⃗</span>u</var> )  = 13</span></p>
+<p><span class="eq"><b>norm</b><sub>e</sub> ( <var><span class="vec">⃗</span>u</var> )  = 13</span></p>
+<p>The other norms: </p>
+<p><span class="eq"><b>norm</b><sub>1</sub> ( <var><span class="vec">⃗</span>u</var> )  = 19</span></p>
+<p><span class="eq"><b>norm</b><sub>p</sub> ( <var><span class="vec">⃗</span>u</var>; 3 )  = 12.21</span></p>
+<p><span class="eq"><b>norm</b><sub>i</sub> ( <var><span class="vec">⃗</span>u</var> )  = 12</span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Products</div> 
+<p><span class="eq"><var><span class="vec">⃗</span>v</var> = <span class="b0">[</span>1; 2; 2<span class="b0">]</span> = <b class="b0">[</b>1 2 2<b class="b0">]</b></span></p>
+<p><span class="eq"><b>dot</b> ( <var><span class="vec">⃗</span>u</var>; <var><span class="vec">⃗</span>v</var> )  = 19</span></p>
+<p><span class="eq"><b>cross</b> ( <var><span class="vec">⃗</span>u</var>; <var><span class="vec">⃗</span>v</var> )  = <b class="b0">[</b>-32 6 10<b class="b0">]</b></span></p>
+<p><span class="eq"><b>unit</b> ( <var><span class="vec">⃗</span>v</var> )  = <b class="b0">[</b>0.333 0.667 0.667<b class="b0">]</b></span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Scalar and aggregate functions</div> 
+<p>Scalar functions work on each element, and aggregate functions return one value. </p>
+<p><span class="eq"><b class="b0">|</b>&hairsp;<var><span class="vec">⃗</span>u</var>&hairsp;<b class="b0">|</b> = <b class="b0">[</b>3 4 12<b class="b0">]</b></span></p>
+<p><span class="eq">&ensp;&hairsp;&hairsp;<span class="o0"><span class="r">√</span>&hairsp;<span class="b0">[</span>4; 9; 16<span class="b0">]</span></span> = <b class="b0">[</b>2 3 4<b class="b0">]</b></span></p>
+<p><span class="eq"><b>sum</b> ( <var><span class="vec">⃗</span>u</var> )  = 11</span></p>
+<p><span class="eq"><b>max</b> ( <var><span class="vec">⃗</span>u</var> )  = 12</span></p>
+<p><span class="eq"><b>average</b> ( <var><span class="vec">⃗</span>u</var> )  = 3.67</span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Logical functions</div> 
+<b>not</b> works on each element. The others return one value for all elements, and <b>xor</b> is 1 if the number of true values is odd. 
+<p><span class="eq"><b>not</b> ( <span class="b0">[</span>0; 2; 0<span class="b0">]</span> )  = <b class="b0">[</b>1 0 1<b class="b0">]</b></span></p>
+<p><span class="eq"><b>and</b> ( <span class="b0">[</span>1; 0; 1<span class="b0">]</span> )  = 0</span></p>
+<p><span class="eq"><b>or</b> ( <span class="b0">[</span>1; 0; 1<span class="b0">]</span> )  = 1</span></p>
+<p><span class="eq"><b>xor</b> ( <span class="b0">[</span>1; 0; 1<span class="b0">]</span> )  = 0</span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Interpolation</div> 
+<p>The first argument is a position in the vector. </p>
+<p><span class="eq"><var><span class="vec">⃗</span>p</var> = <span class="b0">[</span>0; 2; 6<span class="b0">]</span> = <b class="b0">[</b>0 2 6<b class="b0">]</b></span></p>
+<p><span class="eq"><b>take</b> ( 2; <var><span class="vec">⃗</span>p</var> )  = 2</span></p>
+<p><span class="eq"><b>line</b> ( 1.5; <var><span class="vec">⃗</span>p</var> )  = 1</span></p>
+<p><span class="eq"><b>spline</b> ( 1.5; <var><span class="vec">⃗</span>p</var> )  = 0.812</span></p>
+<p>&nbsp;</p>
+<div class="calcpad-h3">Units</div> 
+<b>getunits</b> reads the unit of the first element. 
+<p><span class="eq"><b>getunits</b> ( <span class="b0">[</span>2 <i>dm</i>; 3 <i>m</i><span class="b0">]</span> )  = 1 <i>dm</i></span></p>
+<p><span class="eq"><b>clrunits</b> ( <span class="b0">[</span>2 <i>dm</i>; 3 <i>m</i><span class="b0">]</span> )  = <b class="b0">[</b>2 3<b class="b0">]</b></span></p>
+<p><span class="eq"><b>setunits</b> ( <span class="b0">[</span>3; -4<span class="b0">]</span>; <i>kN</i> )  = <b class="b0">[</b>3 <i>kN</i> -4 <i>kN</i><b class="b0">]</b></span></p>
+</div>
+</figure>
+</div>
+
+<p>Spotted an error? <a href="https://github.com/imartincei/CalcpadCE/tree/main/Examples/Features/Vectors">Edit</a> these examples.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="../javascripts/mathjax/tex-chtml.js"></script>
+      
+    
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      $("body").on("click", ".fold > :first-child, .unfold > :first-child", function () {
+        var parent = $(this).parent();
+        if (parent.hasClass("fold")) {
+          parent.removeClass("fold").addClass("unfold");
+        } else {
+          parent.removeClass("unfold").addClass("fold");
+        }
+      });
+    });
+  </script>
+
+  </body>
+</html>
