@@ -14,8 +14,9 @@ This file covers building and packaging. What the editors *do* is documented for
 | [vscode-calcpad/](vscode-calcpad/) | VS Code extension with live preview and full language support |
 | [calcpad-web/](calcpad-web/) | Standalone web editor built with Monaco Editor + Vue |
 | [calcpad-desktop/](calcpad-desktop/) | Desktop application via Tauri wrapping the web editor |
+| [calcpad-cli/](calcpad-cli/) | Command line interface, bundled with the extension and the desktop app |
 
-All projects depend on **Calcpad.Server** (the .NET backend at [../backend/](../backend/)) for computation, linting, and rendering via REST API. The extension and the desktop app spawn and manage their own copy; the standalone web editor needs one running already — see [../backend/README.md](../backend/README.md).
+All projects depend on **Calcpad.Server** (the .NET backend at [../backend/](../backend/)) for computation, linting, and rendering via REST API, except the CLI, which runs the same services in its own process. The extension and the desktop app spawn and manage their own copy; the standalone web editor needs one running already — see [../backend/README.md](../backend/README.md).
 
 ---
 

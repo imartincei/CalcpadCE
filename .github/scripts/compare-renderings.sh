@@ -16,7 +16,7 @@ trap cleanup EXIT
 
 echo "Building Calcpad CLI..."
 rm -rf "$CLI_BUILD_DIR"
-dotnet publish "$REPO_ROOT/Calcpad.Cli/Calcpad.Cli.csproj" -c Release -o "$CLI_BUILD_DIR"
+dotnet publish "$REPO_ROOT/Calcpad.Web/frontend/calcpad-cli/Calcpad.Cli.csproj" -c Release -o "$CLI_BUILD_DIR"
 
 echo "Setting up Python venv..."
 python3 -m venv "$VENV_DIR"

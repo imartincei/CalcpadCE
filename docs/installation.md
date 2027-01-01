@@ -52,6 +52,10 @@ Both editions render PDF exports with a **Chromium-based browser** (Chrome, Edge
 If none is found, CalcpadCE offers to download one that it uses only for exports.
 See [Exports → Browser requirement](exports.md#browser-requirement).
 
+## Command line
+
+Both editions include a [command line interface](cli.md) that exports reports without opening a window.
+
 ## Other editors
 
 Syntax highlighting definitions for [Notepad++, Sublime Text, and CudaText](https://github.com/imartincei/CalcpadCE/tree/main/Setup/Syntax-for-external-editors) are also available.

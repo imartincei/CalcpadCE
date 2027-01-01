@@ -92,7 +92,7 @@
     <value>Press any key to continue.</value>
   </data>
   <data name="InvalidInputFileExtensionMustBeCpdOrTxt" xml:space="preserve">
-    <value>Invalid input file extension. Must be 'cpd' or 'txt'.</value>
+    <value>Invalid input file extension. Must be 'cpd', 'cpdz', or 'txt'.</value>
   </data>
   <data name="InputFileDoesNotExist" xml:space="preserve">
     <value>Input file does not exist.</value>
@@ -100,7 +100,10 @@
   <data name="InvalidOutputExtensionMustBeHtmlDocxOrPdf" xml:space="preserve">
     <value>Invalid output extension.. Must be 'html', 'docx' or 'pdf'.</value>
   </data>
-  <data name="PdfExportNotAvailable" xml:space="preserve">
-    <value>PDF export is not currently available in the CLI. It is planned for a future release. In the meantime, use the CalcpadCE desktop app to export PDF, or run the standalone CalcpadCE server if you need PDF export as a background task.</value>
+  <data name="UseOnlyOneOf" xml:space="preserve">
+    <value>Use only one of these options:</value>
+  </data>
+  <data name="NotAvailableForWord" xml:space="preserve">
+    <value>Word output is not available with</value>
   </data>
 </root>

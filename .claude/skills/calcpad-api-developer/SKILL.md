@@ -27,12 +27,9 @@ Read `reference/api-surface.md` for the full public API: Calculator/Parser/Setti
 
 ### Project Dependency Graph
 ```
-Calcpad.Cli (Command Line)
+PyCalcpad  ← YOU ARE HERE
 ├── Calcpad.Core
-├── Calcpad.OpenXml
-└── PyCalcpad  ← YOU ARE HERE
-    ├── Calcpad.Core
-    └── Calcpad.OpenXml
+└── Calcpad.OpenXml
 ```
 
 ### Related Projects
@@ -41,7 +38,6 @@ Calcpad.Cli (Command Line)
 |---------|---------|-------------------|
 | **Calcpad.Core** | Math engine | Source of all calculation functionality |
 | **Calcpad.OpenXml** | Export | Used for document generation |
-| **Calcpad.Cli** | CLI consumer | Primary consumer of PyCalcpad API |
 
 ## Project Structure
 
@@ -118,7 +114,7 @@ There is no test project for PyCalcpad.
 
 ### Full suite (user runs)
 
-`Calcpad.Cli` renders through PyCalcpad, so Compare Renderings covers it:
+The CLI renders through Calcpad.Server, so Compare Renderings covers only the Core code PyCalcpad shares with it:
 ```bash
 bash .github/scripts/compare-renderings.sh
 ```

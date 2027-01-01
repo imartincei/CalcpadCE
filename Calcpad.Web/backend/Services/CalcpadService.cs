@@ -1,6 +1,7 @@
 using Calcpad.Core;
 using Calcpad.Highlighter.Tokenizer;
 using Calcpad.Highlighter.Tokenizer.Models;
+using Calcpad.OpenXml;
 using Calcpad.Server.Controllers;
 
 namespace Calcpad.Server.Services
@@ -197,6 +198,8 @@ namespace Calcpad.Server.Services
             };
         }
 
+        /// <param name="fragment">Return the rendered body without the page template.</param>
+        /// <param name="throwOnFailure">Throw when the parser fails instead of returning a code listing.</param>
         /// <returns>Trace is what Core executed, recorded only when the run was in debug mode.</returns>
         public (string Html, IReadOnlyList<string> OpenXmlExpressions, IReadOnlyList<CalcpadError> Errors, RuntimeTrace? Trace, PauseInfo? Pause) Convert(
             string calcpadContent,
@@ -213,6 +216,8 @@ namespace Calcpad.Server.Services
             bool write = false,
             bool stepPauses = false,
             string? pauseAfter = null,
+            bool fragment = false,
+            bool throwOnFailure = false,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(calcpadContent))
@@ -316,7 +321,7 @@ namespace Calcpad.Server.Services
                         if (captureOpenXml)
                             openXmlExpressions = parser.OpenXmlExpressions.ToList();
                     }
-                    catch (Exception parseEx)
+                    catch (Exception parseEx) when (!throwOnFailure)
                     {
                         FileLogger.LogWarning("Expression parsing failed, falling back to unwrapped code", parseEx.Message);
                         htmlResult = ConvertCodeToHtml(outputText, errors);
@@ -326,7 +331,7 @@ namespace Calcpad.Server.Services
                 errors = MapColumns(errors, macroTrace);
 
                 // 6. Apply HTML wrapper with theme support
-                var finalHtml = WrapHtmlResult(htmlResult, theme, enableUi);
+                var finalHtml = fragment ? htmlResult : WrapHtmlResult(htmlResult, theme, enableUi);
                 FileLogger.LogVerbose("Conversion completed successfully", $"Output length: {finalHtml.Length}");
 
                 return (finalHtml, openXmlExpressions, errors, trace, pause);
@@ -347,6 +352,29 @@ namespace Calcpad.Server.Services
                 FileLogger.LogError("Calcpad conversion failed", ex);
                 throw new InvalidOperationException($"Calcpad conversion failed: {ex.Message}", ex);
             }
+        }
+
+        /// <summary>Renders to a Word document. OMML is captured, so equations stay native Word math.</summary>
+        public byte[] ConvertToDocx(
+            string calcpadContent,
+            Settings? settings = null,
+            bool forceUnwrappedCode = false,
+            string theme = "light",
+            string? sourceFilePath = null,
+            bool forPrint = false,
+            Dictionary<string, string>? uiOverrides = null,
+            bool write = false,
+            bool throwOnFailure = false,
+            CancellationToken cancellationToken = default)
+        {
+            var (html, openXmlExpressions, _, _, _) = Convert(
+                calcpadContent, settings, forceUnwrappedCode, theme, sourceFilePath,
+                forPrint, captureOpenXml: true, uiOverrides: uiOverrides, debug: false,
+                write: write, throwOnFailure: throwOnFailure, cancellationToken: cancellationToken);
+
+            using var ms = new MemoryStream();
+            new OpenXmlWriter(openXmlExpressions.ToList()).Convert(html, ms);
+            return ms.ToArray();
         }
 
         public string GetSampleContent()

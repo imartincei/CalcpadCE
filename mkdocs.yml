@@ -66,6 +66,7 @@ nav:
     - Vectors: vectors.md
     - Matrices: matrices.md
     - High Performance Functions: high-performance-vectors-and-matrices.md
+    - Command Line: cli.md
     - Running the Server: web-deployment.md
     - Migration Guide: migration-guide.md
   - Quick Reference:

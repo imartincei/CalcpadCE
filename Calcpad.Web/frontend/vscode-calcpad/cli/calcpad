@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${CALCPAD_DOTNET:-dotnet}" "$(dirname "$0")/../bin/Cli.dll" "$@"

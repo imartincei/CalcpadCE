@@ -18,6 +18,7 @@
       "binaries/THIRD-PARTY-NOTICES.txt": "./",
       "binaries/LICENSE.txt": "./",
       "binaries/Calcpad.Server": "./",
+      "binaries/Cli": "./",
       "binaries/createdump": "./",
       "binaries/template.html": "./",
       "binaries/Fonts/*": "./Fonts/",
@@ -28,6 +29,7 @@
       "deb": {
         "depends": [],
         "files": {
+          "/usr/bin/calcpad": "../packaging/linux/calcpad",
           "/usr/share/doc/CalcpadCE/copyright": "../../../../LICENSE",
           "/usr/share/doc/CalcpadCE/THIRD-PARTY-NOTICES.txt": "../../../../THIRD-PARTY-NOTICES.txt"
         }
@@ -35,6 +37,7 @@
       "rpm": {
         "depends": [],
         "files": {
+          "/usr/bin/calcpad": "../packaging/linux/calcpad",
           "/usr/share/licenses/CalcpadCE/LICENSE": "../../../../LICENSE",
           "/usr/share/licenses/CalcpadCE/THIRD-PARTY-NOTICES.txt": "../../../../THIRD-PARTY-NOTICES.txt"
         }

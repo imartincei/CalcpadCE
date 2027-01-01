@@ -211,3 +211,9 @@ To:  °  ′ (single prime)  ″ (double prime/second)
     Additional arguments:
         -s             - silent mode (do not open the output file), e.g.:
         cli input.cpd output.html -s
+        -b             - write only the page body (html), without page styles;
+        --preview      - show the #pre content too;
+        --input        - export the input form (html and pdf);
+        --unwrapped    - export the code with macros and includes expanded (html and pdf);
+
+    input.cpd can also be a compiled .cpdz worksheet.

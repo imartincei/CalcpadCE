@@ -1,6 +1,7 @@
 import { resolveVersion } from '../../../../tools/version.mjs';
 /**
- * Bundle the .NET server into a frontend app's bin directory.
+ * Bundle the .NET server and the CLI into a frontend app's bin directory.
+ * The CLI runs the server's services in-process, so both share one set of DLLs.
  *
  * Why: vscode-calcpad and calcpad-desktop both ship the .NET server
  * alongside their frontend. Hand-syncing a single Calcpad.Server.dll
@@ -52,6 +53,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const VSCODE_DIR = resolve(__dirname, '..');
 const BACKEND_DIR = resolve(VSCODE_DIR, '..', '..', 'backend');
 const CSPROJ = join(BACKEND_DIR, 'Calcpad.Server.csproj');
+const CLI_DIR = resolve(VSCODE_DIR, '..', 'calcpad-cli');
+const CLI_CSPROJ = join(CLI_DIR, 'Calcpad.Cli.csproj');
+// What the CLI adds to the server's publish tree. The apphosts exist only with a RID.
+const CLI_FILES = ['Cli.dll', 'Cli.deps.json', 'Cli.runtimeconfig.json', 'Settings.xml', 'doc',
+    join('bg', 'Cli.resources.dll'), join('zh', 'Cli.resources.dll')];
+const CLI_APPHOSTS = ['Cli', 'Cli.exe'];
 const DEFAULT_TARGET_BIN = join(VSCODE_DIR, 'bin');
 
 // Managed NuGet DLLs the extension downloads on first start. --strip-external-deps
@@ -109,10 +116,10 @@ function defaultRid() {
     throw new Error(`Unsupported platform for default RID: ${platform}`);
 }
 
-function publishOutputDir(rid, frameworkDependent, configuration) {
+function publishOutputDir(projectDir, rid, frameworkDependent, configuration) {
     // Match `dotnet publish` default layout: bin/<config>/<tfm>/[rid/]publish
     const tfm = 'net10.0';
-    const base = join(BACKEND_DIR, 'bin', configuration, tfm);
+    const base = join(projectDir, 'bin', configuration, tfm);
     return frameworkDependent
         ? join(base, rid ?? 'portable', 'publish-framework-dependent')
         : join(base, rid, 'publish');
@@ -247,6 +254,15 @@ function copyPublishedTree(src, targetBin, { keepSkiaNatives, rid }) {
     }
 }
 
+function copyCli(src, targetBin) {
+    for (const file of CLI_FILES) cpSync(join(src, file), join(targetBin, file), { recursive: true });
+    for (const file of CLI_APPHOSTS) {
+        if (existsSync(join(src, file))) cpSync(join(src, file), join(targetBin, file));
+    }
+    const missing = readdirSync(src).filter(f => f.endsWith('.dll') && !existsSync(join(targetBin, f)));
+    if (missing.length > 0) throw new Error(`The CLI needs DLLs the server bundle lacks: ${missing.join(', ')}`);
+}
+
 function pruneForeignRuntimes(runtimesDir, rid) {
     if (!existsSync(runtimesDir)) return;
     // Keep both the precise RID and the OS-only fallback (e.g. linux-x64
@@ -312,17 +328,17 @@ function resolveSigntool() {
 }
 
 /**
- * Authenticode-sign the bundled apphost (Calcpad.Server.exe). Off by default:
+ * Authenticode-sign a bundled apphost. Off by default:
  * only runs when CALCPAD_SIGN_THUMBPRINT points at a code-signing cert in the
  * current user's store, so CI and contributors without a cert get an unsigned
  * (working) bundle. Signing exists to get past Windows Defender / SmartScreen /
  * corporate EDR reputation blocks, which key off the per-file hash for unsigned
  * binaries (re-firing on every rebuild) but off the publisher for signed ones.
  *
- * The .exe apphost is the only native PE that gets blocked; the managed .dlls
- * load through it, so signing just the apphost is sufficient.
+ * The .exe apphosts are the only native PEs that get blocked; the managed .dlls
+ * load through them, so signing just those is sufficient.
  */
-function signApphost(targetBin) {
+function signApphost(targetBin, name) {
     const thumbprint = process.env.CALCPAD_SIGN_THUMBPRINT;
     if (!thumbprint) return; // signing disabled — no-op
 
@@ -330,9 +346,9 @@ function signApphost(targetBin) {
         console.log('[sync-bundled-server] CALCPAD_SIGN_THUMBPRINT set but signing is Windows-only — skipping');
         return;
     }
-    const exe = join(targetBin, 'Calcpad.Server.exe');
+    const exe = join(targetBin, name);
     if (!existsSync(exe)) {
-        console.log('[sync-bundled-server] no apphost (Calcpad.Server.exe) present — nothing to sign');
+        console.log('[sync-bundled-server] no ' + name + ' present — nothing to sign');
         return;
     }
     const signtool = resolveSigntool();
@@ -340,7 +356,7 @@ function signApphost(targetBin) {
         throw new Error('CALCPAD_SIGN_THUMBPRINT is set but signtool.exe was not found. Install the Windows SDK or set CALCPAD_SIGNTOOL to its full path.');
     }
     const ts = process.env.CALCPAD_SIGN_TIMESTAMP_URL || 'http://timestamp.digicert.com';
-    console.log(`[sync-bundled-server] signing apphost with cert ${thumbprint}`);
+    console.log(`[sync-bundled-server] signing ${name} with cert ${thumbprint}`);
     run(`"${signtool}" sign /sha1 ${thumbprint} /fd SHA256 /tr ${ts} /td SHA256 "${exe}"`, targetBin);
     // Verify is best-effort: a self-signed cert that isn't in the machine trust
     // store won't chain to a trusted root, so /pa verify fails even though the
@@ -375,33 +391,38 @@ function main() {
     if (args.keepSkiaNatives) console.log('[sync-bundled-server] keeping published runtimes/ tree');
 
     if (!args.skipBuild) {
-        if (args.frameworkDependent) rmSync(publishOutputDir(rid, true, args.configuration), { recursive: true, force: true });
-        const ridArgs = rid ? `-r ${rid}` : '-p:UseAppHost=false';
-        const publishCmd = args.frameworkDependent
-            ? `dotnet publish "${CSPROJ}" -c ${args.configuration} ${ridArgs} --no-self-contained -o "${publishOutputDir(rid, true, args.configuration)}"`
-            : `dotnet publish "${CSPROJ}" -c ${args.configuration} -r ${rid} --self-contained true`;
-        run(`${publishCmd} -p:Version=${resolveVersion()} -p:IncludeSourceRevisionInInformationalVersion=false`, BACKEND_DIR);
+        for (const [csproj, dir] of [[CSPROJ, BACKEND_DIR], [CLI_CSPROJ, CLI_DIR]]) {
+            const out = publishOutputDir(dir, rid, args.frameworkDependent, args.configuration);
+            if (args.frameworkDependent) rmSync(out, { recursive: true, force: true });
+            const ridArgs = rid ? `-r ${rid}` : '-p:UseAppHost=false';
+            const publishCmd = args.frameworkDependent
+                ? `dotnet publish "${csproj}" -c ${args.configuration} ${ridArgs} --no-self-contained -o "${out}"`
+                : `dotnet publish "${csproj}" -c ${args.configuration} -r ${rid} --self-contained true`;
+            run(`${publishCmd} -p:Version=${resolveVersion()} -p:IncludeSourceRevisionInInformationalVersion=false`, dir);
+        }
     } else {
         console.log('[sync-bundled-server] --skip-build given, reusing existing publish output');
     }
 
-    const src = publishOutputDir(rid, args.frameworkDependent, args.configuration);
+    const src = publishOutputDir(BACKEND_DIR, rid, args.frameworkDependent, args.configuration);
     console.log(`[sync-bundled-server] copying from ${src}`);
 
     cleanTarget(targetBin);
     copyPublishedTree(src, targetBin, { keepSkiaNatives: args.keepSkiaNatives, rid });
+    copyCli(publishOutputDir(CLI_DIR, rid, args.frameworkDependent, args.configuration), targetBin);
 
     if (args.stripExternalDeps) {
         stripExternalDeps(targetBin);
     }
 
-    // Sign the apphost so Defender / SmartScreen / EDR stop blocking it. No-op
+    // Sign the apphosts so Defender / SmartScreen / EDR stop blocking it. No-op
     // unless CALCPAD_SIGN_THUMBPRINT is set (see signApphost).
-    signApphost(targetBin);
+    for (const name of ['Calcpad.Server.exe', 'Cli.exe']) signApphost(targetBin, name);
 
     // Quick sanity check — the server DLL and its deps manifest must be present,
     // and the apphost needs +x on POSIX.
-    const requiredFiles = ['Calcpad.Server.dll', 'Calcpad.Server.deps.json', 'Calcpad.Server.runtimeconfig.json'];
+    const requiredFiles = ['Calcpad.Server.dll', 'Calcpad.Server.deps.json', 'Calcpad.Server.runtimeconfig.json',
+        ...CLI_FILES];
     for (const f of requiredFiles) {
         if (!existsSync(join(targetBin, f))) {
             throw new Error(`Sync incomplete: ${f} missing from ${targetBin}`);
@@ -409,7 +430,7 @@ function main() {
     }
 
     if (process.platform !== 'win32') {
-        for (const f of ['Calcpad.Server', 'createdump']) {
+        for (const f of ['Calcpad.Server', 'Cli', 'createdump']) {
             const p = join(targetBin, f);
             if (existsSync(p)) {
                 try { execSync(`chmod 0755 "${p}"`); } catch { /* best-effort */ }

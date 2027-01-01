@@ -9,6 +9,8 @@ using System.Text;
 using System.Threading;
 using System.Xml.Serialization;
 using Calcpad.Core;
+using Calcpad.Server;
+using Calcpad.Server.Services;
 
 namespace Calcpad.Cli
 {
@@ -16,7 +18,6 @@ namespace Calcpad.Cli
     {
         private static readonly string _currentCultureName = GetCurrentCultureName();
         private static readonly char _dirSeparator = Path.DirectorySeparatorChar;
-        private const string DefaultLinuxSettingsFilePath = "/usr/share/CalcpadCE/Settings.xml";
         const string Prompt = " |> ";
         private static int _width;
 
@@ -69,11 +70,11 @@ namespace Calcpad.Cli
             };
         }
 
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                Run();
+                Run(args);
             }
             catch (Exception ex)
             {
@@ -95,8 +96,10 @@ namespace Calcpad.Cli
             }
         }
 
-        static void Run()
+        static void Run(string[] args)
         {
+            CalcpadApiService.ConfigureInProcess();
+
             Thread.CurrentThread.CurrentUICulture = new CultureInfo(_currentCultureName);
             try
             {
@@ -107,7 +110,7 @@ namespace Calcpad.Cli
                 _width = 85;
             }
             Settings settings = GetSettings();
-            if (TryConvertOnStartup(settings))
+            if (TryConvertOnStartup(args, settings))
                 return;
 
             MathParser mp = new(settings.Math);
@@ -125,7 +128,7 @@ namespace Calcpad.Cli
 
             //Console.WindowWidth = 85;
             List<Line> Lines = [];
-            var Title = TryOpenOnStartup(Lines);
+            var Title = TryOpenOnStartup(args, Lines);
             Header(Title, settings.Math.Degrees);
             if (Title.Length > 0)
                 Render(mp, Lines, true);
@@ -201,42 +204,11 @@ namespace Calcpad.Cli
                             break;
                         case "SETTINGS":
                         case "OPTIONS":
-                            if (OperatingSystem.IsWindows())
-                            {
-                                if (Execute("NOTEPAD", AppPath + "Settings.xml"))
-                                {
-                                    settings = GetSettings();
-                                    mp = new(settings.Math);
-                                    Header(Title, settings.Math.Degrees);
-                                    Render(mp, Lines, true);
-                                }
-                            }
-                            else
-                            {
-                                try
-                                {
-                                    Directory.CreateDirectory(GetSettingsDirectoryPath());
-
-                                    // Copy the default settings if it does not exist
-                                    if (OperatingSystem.IsLinux() && !File.Exists(GetSettingsFilePath()))
-                                        File.Copy(DefaultLinuxSettingsFilePath, GetSettingsFilePath());
-
-                                    File.SetUnixFileMode(GetSettingsFilePath(), UnixFileMode.UserRead | UnixFileMode.UserWrite);
-                                }
-                                catch (Exception ex)
-                                {
-                                    Console.WriteLine($"Error: {ex}");
-                                    Console.Write(Messages.Press_Any_Key_When_Ready);
-                                    Console.ReadKey();
-                                }
-                                Execute("/bin/bash", $"-c \"nano {GetSettingsFilePath()}\"");
-                                Console.Write(Messages.Press_Any_Key_When_Ready);
-                                Console.ReadKey();
-                                settings = GetSettings();
-                                mp = new(settings.Math);
-                                Header(Title, settings.Math.Degrees);
-                                Render(mp, Lines, true);
-                            }
+                            EditSettings(settings);
+                            settings = GetSettings();
+                            mp = new(settings.Math);
+                            Header(Title, settings.Math.Degrees);
+                            Render(mp, Lines, true);
                             break;
                         case "LICENSE":
                         case "HELP":
@@ -262,43 +234,54 @@ namespace Calcpad.Cli
                 $".{ext}" :
                 $".{_currentCultureName}.{ext}";
 
-        private static string GetSettingsDirectoryPath() => OperatingSystem.IsWindows() ?
-            AppPath :
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ".config", "calcpad");
+        // Beside the executable in development, but an install directory may be read-only.
+        private static string DefaultSettingsFilePath => Path.Combine(AppPath, "Settings.xml");
 
-        private static string GetSettingsFilePath() => Path.Combine(GetSettingsDirectoryPath(), "Settings.xml");
+        // The desktop app's settings folder, unless the host (VS Code) sets its own.
+        private static string GetSettingsFilePath()
+        {
+            var directory = Environment.GetEnvironmentVariable("CALCPAD_SETTINGS_DIR");
+            if (string.IsNullOrEmpty(directory))
+                directory = Path.Combine(Environment.GetFolderPath(OperatingSystem.IsWindows() ?
+                    Environment.SpecialFolder.ApplicationData :
+                    Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
+                    "org.calcpad-ce.desktop", "settings");
+
+            return Path.Combine(directory, "Settings.xml");
+        }
 
         static Settings GetSettings()
         {
-            Settings settings = new();
-            settings.Math.Decimals = 6;
-            XmlSerializer writer = new(settings.GetType());
-            FileStream fileStream = null;
+            var path = GetSettingsFilePath();
+            if (!File.Exists(path))
+                path = DefaultSettingsFilePath;
+
             try
             {
-                if (Path.Exists(GetSettingsFilePath()))
-                {
-                    fileStream = File.OpenRead(GetSettingsFilePath());
-                    settings = (Settings)writer.Deserialize(fileStream);
-                }
-                else if (Path.Exists(GetSettingsDirectoryPath()))
-                {
-                    fileStream = File.Create(GetSettingsFilePath());
-                    writer.Serialize(fileStream, settings);
-                }
+                using var fileStream = File.OpenRead(path);
+                return (Settings)new XmlSerializer(typeof(Settings)).Deserialize(fileStream);
             }
             catch (Exception ex)
             {
-                fileStream?.Close();
+                Settings settings = new();
                 var key = WriteErrorAndWait(ex.Message, Messages.WouldYouLikeToRestoreThePreviousSettingsYN);
                 if (key.Key == ConsoleKey.Y)
-                    TryRestoreSettings(settings, writer, GetSettingsFilePath());
+                    SaveSettings(settings);
+
+                return settings;
             }
-            finally
+        }
+
+        private static void EditSettings(Settings settings)
+        {
+            if (!File.Exists(GetSettingsFilePath()))
+                SaveSettings(settings);
+
+            if (!Execute(OperatingSystem.IsWindows() ? "notepad" : "nano", $"\"{GetSettingsFilePath()}\""))
             {
-                fileStream?.Close();
+                Console.Write(Messages.Press_Any_Key_When_Ready);
+                Console.ReadKey();
             }
-            return settings;
         }
 
         internal static void SaveSettings(Settings settings)
@@ -306,9 +289,7 @@ namespace Calcpad.Cli
             try
             {
                 var path = GetSettingsFilePath();
-                var dir = GetSettingsDirectoryPath();
-                if (!Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
 
                 XmlSerializer writer = new(settings.GetType());
                 using FileStream file = File.Create(path);
@@ -317,24 +298,6 @@ namespace Calcpad.Cli
             catch (Exception ex)
             {
                 WriteError(ex.Message, true);
-            }
-        }
-
-        private static void TryRestoreSettings(Settings settings, XmlSerializer writer, string path)
-        {
-            try
-            {
-                if (Path.Exists(path))
-                {
-                    FileStream file = File.OpenWrite(path);
-                    writer.Serialize(file, settings);
-                    file.Close();
-                    Console.WriteLine();
-                }
-            }
-            catch (Exception ex)
-            {
-                WriteErrorAndWait(ex.Message);
             }
         }
 
@@ -351,112 +314,41 @@ namespace Calcpad.Cli
             Console.WriteLine();
         }
 
-        static bool TryConvertOnStartup(Settings settings)
+        static bool TryConvertOnStartup(string[] args, Settings settings)
         {
-            var args = Environment.GetCommandLineArgs();
-            var n = args.Length;
-            if (n <= 1)
+            if (args.All(string.IsNullOrWhiteSpace) || IsSavedProblem(args))
                 return false;
 
-            var fileName = string.Join(" ", args, 1, n - 1).Trim();
-            if (string.IsNullOrWhiteSpace(fileName))
-                return false;
-
-            if (OperatingSystem.IsWindows())
-                fileName = fileName.ToLower();
-
-            var i = fileName.IndexOf(".cpd");
-            if (i < 0)
-            {
-                i = fileName.IndexOf(".txt");
-                if (i < 0)
-                {
-                    if (fileName.IndexOf(".cpc") < 0)
-                    {
-                        WriteErrorAndWait(Messages.InvalidInputFileExtensionMustBeCpdOrTxt + ": " + fileName);
-                        return true;
-                    }
-                    else
-                        return false;
-                }
-            }
-            i += 4;
-            var outFile = fileName[i..].Trim();
-            var isSilent = false;
-            var isBodyOnly = false;
-            while (true)
-            {
-                if (outFile.EndsWith(" -s", StringComparison.Ordinal))      { isSilent    = true; outFile = outFile[..^3].TrimEnd(); }
-                else if (outFile.EndsWith(" -b", StringComparison.Ordinal)) { isBodyOnly  = true; outFile = outFile[..^3].TrimEnd(); }
-                else break;
-            }
-
+            var isSilent = args.Contains("-s");
             // Force decimal separator to "." for body-only in CI build
-            if (isBodyOnly)
+            if (args.Contains("-b"))
             {
                 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
                 Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
             }
 
-            fileName = fileName[..i].Trim();
-            if (!File.Exists(fileName))
-            {
-                WriteErrorAndWait(Messages.InputFileDoesNotExist);
-                return true;
-            }
-
-            if (string.IsNullOrWhiteSpace(outFile))
-                outFile = Path.ChangeExtension(fileName, ".html");
-            else if (Directory.Exists(outFile))
-                outFile += Path.GetFileNameWithoutExtension(fileName) + ".html";
-            else if (string.Equals(outFile, "html") ||
-                     string.Equals(outFile, "htm") ||
-                     string.Equals(outFile, "docx") ||
-                     string.Equals(outFile, "pdf"))
-                outFile = Path.ChangeExtension(fileName, "." + outFile);
-
-            var ext = Path.GetExtension(outFile);
             try
             {
-                if (ext == ".pdf")
-                    throw new NotSupportedException(Messages.PdfExportNotAvailable);
-
-                var path = Path.GetDirectoryName(fileName);
-                if (!string.IsNullOrWhiteSpace(path))
-                    Directory.SetCurrentDirectory(path);
-
-                var code = CalcpadReader.Read(fileName);
-                var macroParser = new MacroParser
-                {
-                    Include = CalcpadReader.Include,
-                    SourceFilePath = fileName
-                };
-                macroParser.Parse(code, out var unwrappedCode, null, 0, true);
-                string htmlResult;
-                Converter converter = new(isSilent, isBodyOnly);
-                ExpressionParser parser = new()
-                {
-                    Settings = settings,
-                    SourceFilePath = fileName,
-                    PathRoots = macroParser.PathRoots
-                };
-                parser.Parse(unwrappedCode, true, ext == ".docx");
-                htmlResult = parser.HtmlResult;
-                if (ext == ".html" || ext == ".htm")
-                    converter.ToHtml(htmlResult, outFile);
-                else if (ext == ".docx")
-                    converter.ToOpenXml(htmlResult, outFile, parser.OpenXmlExpressions);
-                else
-                    WriteErrorAndWait(Messages.InvalidOutputExtensionMustBeHtmlDocxOrPdf);
-
-                return true;
+                var command = ExportCommand.Parse(args);
+                DocumentExport.ExportFileAsync(command.Input, command.Output, settings, command.Variant, command.IsBodyOnly)
+                    .GetAwaiter().GetResult();
+                if (!isSilent && !command.IsBodyOnly)
+                    Process.Start(new ProcessStartInfo(command.Output) { UseShellExecute = true });
             }
             catch (Exception ex)
             {
-                WriteErrorAndWait(ex.Message);
-                return true;
+                Environment.ExitCode = 1;
+                if (isSilent)
+                    WriteError(ex.Message, true);
+                else
+                    WriteErrorAndWait(ex.Message);
             }
+            FileLogger.Flush();
+            return true;
         }
+
+        private static bool IsSavedProblem(string[] args) =>
+            string.Join(' ', args).EndsWith(".cpc", StringComparison.OrdinalIgnoreCase);
 
         private static ConsoleKeyInfo WriteErrorAndWait(string message, string prompt = null)
         {
@@ -469,33 +361,16 @@ namespace Calcpad.Cli
             return Console.ReadKey();
         }
 
-        static string TryOpenOnStartup(List<Line> Lines)
+        static string TryOpenOnStartup(string[] args, List<Line> Lines)
         {
-            var args = Environment.GetCommandLineArgs();
-            var n = args.Length;
-            if (n > 1)
-            {
-                var fileName = string.Join(" ", args, 1, n - 1);
+            var fileName = string.Join(' ', args);
+            if (!IsSavedProblem(args) || !File.Exists(fileName))
+                return string.Empty;
 
-                if (OperatingSystem.IsWindows())
-                {
-                    fileName = fileName.ToLower();
-                }
+            foreach (var line in File.ReadLines(fileName))
+                Lines.Add(new Line(line));
 
-                if (File.Exists(fileName))
-                {
-                    if (Path.GetExtension(fileName) == ".cpc")
-                    {
-                        Lines.Clear();
-                        using (StreamReader sr = new(fileName))
-                            while (!sr.EndOfStream)
-                                Lines.Add(new Line(sr.ReadLine()));
-
-                        return Path.GetFileNameWithoutExtension(fileName);
-                    }
-                }
-            }
-            return string.Empty;
+            return Path.GetFileNameWithoutExtension(fileName);
         }
 
         static void Header(string Title, int drg)
@@ -556,15 +431,7 @@ namespace Calcpad.Cli
                     {
                         if (Tokens[i].Length > 0)
                         {
-                            var s = Tokens[i]
-                                .Replace(" ", "")
-                                .Replace("==", "≡")
-                                .Replace("!=", "≠")
-                                .Replace("<=", "≤")
-                                .Replace(">=", "≥")
-                                .Replace("||", "∨")
-                                .Replace("&&", "∧")
-                                .Replace("%%", "⦼");
+                            var s = WorksheetReader.ReplaceCStyleOperators(Tokens[i].Replace(" ", ""));
                             mp.Parse(s);
                             mp.Calculate();
                             L.Output += mp.ToString().Trim() + ' ';
@@ -709,8 +576,7 @@ namespace Calcpad.Cli
             {
                 UseShellExecute = OperatingSystem.IsWindows(),
                 FileName = fileName,
-                Arguments = args,
-                Verb = "runas"
+                Arguments = args
             };
             proc.StartInfo = psi;
             try

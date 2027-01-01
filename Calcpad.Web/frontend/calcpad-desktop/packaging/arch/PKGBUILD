@@ -49,14 +49,17 @@ package() {
 
     install -Dm755 "$reldir/calcpad-desktop" "$pkgdir/usr/bin/calcpad-desktop"
 
+    install -Dm755 "$_srcroot/packaging/linux/calcpad" "$pkgdir/usr/bin/calcpad"
+
     # Mirrors bundle.resources in tauri.linux.conf.json so the payload matches
     # what the deb and rpm bundlers install.
     local libdir="$pkgdir/usr/lib/CalcpadCE"
     install -Dm755 -t "$libdir" "$bindir"/*.so
-    install -Dm755 -t "$libdir" "$bindir/Calcpad.Server" "$bindir/createdump"
-    install -Dm644 -t "$libdir" "$bindir"/*.dll "$bindir"/*.json "$bindir/template.html" \
+    install -Dm755 -t "$libdir" "$bindir/Calcpad.Server" "$bindir/Cli" "$bindir/createdump"
+    install -Dm644 -t "$libdir" "$bindir"/*.dll "$bindir"/*.json "$bindir/template.html" "$bindir/Settings.xml" \
         "$bindir/THIRD-PARTY-NOTICES.txt" "$bindir/LICENSE.txt"
     install -Dm644 -t "$libdir/Fonts" "$bindir"/Fonts/*
+    install -Dm644 -t "$libdir/doc" "$bindir"/doc/*
     install -Dm644 -t "$libdir/bg" "$bindir"/bg/*
     install -Dm644 -t "$libdir/zh" "$bindir"/zh/*
 
