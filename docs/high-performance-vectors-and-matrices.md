@@ -85,7 +85,7 @@ It can find several of the extreme (smallest or largest) eigenvalues of a large 
 It has a time complexity of $O(k^2 m)$, where *k* is the number of iterations and *m* is the number of nonzero elements of the matrix.
 It is applied at the tridiagonalization step, replacing the Householder’s reflections method.
 
-In CalcpadCE, it is used for the same functions as the QL method, when the size of the matrix is \> 200:
+In CalcpadCE, it is used for the same functions as the QL method, when no more than one fifth of the eigenvalues are requested, or the size of the matrix is \> 1000:
 
 | Function | Description |
 | -------- | ----------- |
@@ -95,6 +95,11 @@ In CalcpadCE, it is used for the same functions as the QL method, when the size 
 
 Argument $n_e$ is optional and can be omitted.
 In this case or if $n_e = 0$, all eigenvalues/vectors are returned.
-If $n_e < 0$ the lowest eigenvalues are returned and if $n_e > 0$ - the largest ones.  
-The maximum number of iterations is set to be $4n_e + 100$. So, if the size of the matrix is $n < 1000$ and $n_e > n/5$ the QL method is used again.
-This is because the Lanczos method is less accurate and when the number of iterations gets close to the matrix size, the performance is reduced to the one of the QL algorithm.
+If $n_e > 0$, the lowest eigenvalues are returned, and if $n_e < 0$, the largest ones.
+The iterations continue until the relative error of each eigenvalue is within `Tol`.
+If this takes too many iterations, or the matrix contains both very large and very small values, CalcpadCE switches to the shift-invert method.
+It factorizes the matrix once and then works with its inverse, which finds the lowest eigenvalues in few iterations.
+That makes it suitable for stiffness matrices, including those with very stiff supports.
+It is fastest when the nonzero elements are close to the main diagonal.
+Then, the rest of the matrix is checked for repeated eigenvalues, so that none of them are missed.
+In all other cases, the QL method is used.
