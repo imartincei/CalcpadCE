@@ -260,10 +260,10 @@ namespace Calcpad.Core
         internal Matrix EigenVectors(int count)
         {
             var reverse = CheckCount(ref count);
-            var indexes = _rows[0].GetOrderIndexes(false);
+            var indexes = _rows[0].GetOrderIndexes(reverse);
             Matrix M = new(count, _rowCount);
             for (int i = 0; i < count; ++i)
-                M[indexes[i], i] = RealValue.One;
+                M[i, indexes[i]] = RealValue.One;
 
             return M;
         }
@@ -275,7 +275,7 @@ namespace Calcpad.Core
             Matrix M = new(count, _rowCount + 1);
             for (int i = 0; i < count; ++i)
             {
-                M[indexes[i], 0] = _rows[0][i];
+                M[i, 0] = _rows[0][indexes[i]];
                 M[i, indexes[i] + 1] = RealValue.One;
             }
             return M;

@@ -1,191 +1,275 @@
-﻿using DocumentFormat.OpenXml.Drawing.Diagrams;
-using System;
+﻿using System;
+using System.Collections.Generic;
 
 namespace Calcpad.Core
 {
     internal static class HpEigenSolver
     {
-        internal static double[][] Lanczos(double[][] Matrix, int eigenCount, bool reverse, double tol, out double[] eigvals)
+        // Breakdown and residual limits, relative to the norm of the operator.
+        private const double BreakdownTol = 1e-14;
+        private const double ResidualFloor = 1e-15;
+        private const double VectorTol = 1e-5; // Eigenvectors are less accurate than eigenvalues.
+        private const int MaxShifts = 12;
+
+        internal readonly record struct EigenPair(double Value, double[] Vector);
+
+        private enum Status { Running, Converged, Stalled }
+
+        // The eigenvalue nearest to the end of the spectrum, its error, and the range of the requested ones.
+        private readonly record struct Estimate(double Value, double Error, double Span);
+
+        internal static double[][] Lanczos(double[][] A, int eigenCount, bool reverse, double tol, out double[] eigvals)
         {
-            int n = Matrix.Length;
-            var k = Math.Min(n, 4 * eigenCount + 100);
-            var w = new double[n];
-            var alpha = new double[k];
-            var beta = new double[k + 1];
-            // Initialize
-            var V = new double[k + 2][];
-            V[0] = new double[n]; // v0 = 0 (stays zero)
-            V[1] = CreateRandomNormalizedVector(n, new Random(0));
-            double[] previousTargetEigenvalues = null;
-            int initialSteps = eigenCount, checkInterval = Math.Max(eigenCount / 8, 1);
-            int m = 0;
-            for (int j = 1; j <= k; ++j)
+            var n = A.Length;
+            var rnd = new Random(0);
+            var scale = GetScale(A);
+            if (scale != 1d)
+                A = Scale(A, scale);
+
+            var pairs = FindPairs(A, eigenCount, reverse, tol * VectorTol, rnd);
+            eigvals = new double[eigenCount];
+            var Q = new double[n][];
+            for (int i = 0; i < n; ++i)
+                Q[i] = new double[eigenCount];
+
+            for (int j = 0; j < eigenCount; ++j)
             {
-                var j1 = j - 1;
-                var V_j = V[j];
-                SymmetricMatrixVectorProduct(Matrix, V_j, w);
-                var sw = w.AsSpan();
-                var vw = Vectorized.AsVector(sw);
-                // 3-term recurrence
-                Vectorized.MultiplyAdd(V[j1], -beta[j1], sw, vw);
-                alpha[j1] = Vectorized.DotProduct(w, V_j, 0, w.Length);
-                Vectorized.MultiplyAdd(V[j], -alpha[j1], sw, vw);
-                // Reothogonalization by modified Gram-Schmidt process
-                for (int s = 1; s <= j; ++s)
-                {
-                    var dot = Vectorized.DotProduct(sw, V[s], 0, n);
-                    Vectorized.MultiplyAdd(V[s], -dot, sw, vw);
-                }
-                beta[j] = Vectorized.Norm(sw);
-                if (beta[j] < 1e-15)
-                {
-                    m = j;
-                    break;
-                }
-                var j2 = j + 1;
-                var V_j2 = new double[n];
-                var invBeta_j = 1d / beta[j];
+                eigvals[j] = pairs[j].Value / scale;
+                var v = pairs[j].Vector;
                 for (int i = 0; i < n; ++i)
-                    V_j2[i] = w[i] * invBeta_j;
-
-                V[j2] = V_j2;
-                m = j;
-                // Kaniel-Paige convergence check:
-                // After initialSteps, check every checkInterval steps
-                if (j >= initialSteps && (j - initialSteps) % checkInterval == 0 &&
-                    CheckKanielPaigeConvergence(alpha, beta, V, j, n, eigenCount, reverse,
-                        tol, ref previousTargetEigenvalues))
-                {
-                    m = j;
-                    break;
-                }
+                    Q[i][j] = v[i];
             }
-            eigvals = EigenSolveTridiagonalSystem(alpha, beta, V, m, n, eigenCount, reverse, true, out var eigvecs);
-            return eigvecs;
+            return Q;
         }
 
-        private static bool CheckKanielPaigeConvergence(double[] alpha, double[] beta, double[][] V,
-        int currentDim, int n, int eigenCount, bool reverse, double tol, ref double[] prevEVals)
+        // Prevents overflow and underflow of squares.
+        private static double GetScale(double[][] A)
         {
-            if (currentDim < Math.Max(2, eigenCount))
-                return false;
+            var max = 0d;
+            foreach (var row in A)
+                foreach (var d in row)
+                    max = Math.Max(max, Math.Abs(d));
 
-            // Use existing method for eigenvalues of a tridiagonal system (no eigenvectors needed)
-            var currEVals = EigenSolveTridiagonalSystem(alpha, beta, V, currentDim, n, eigenCount, reverse, false, out _);
-            var hasConverged = false;
-            if (prevEVals != null && prevEVals.Length == currEVals.Length)
+            return max is > 1e100 or > 0d and < 1e-100 ? Math.ScaleB(1d, -Math.ILogB(max)) : 1d;
+        }
+
+        private static double[][] Scale(double[][] A, double scale)
+        {
+            var B = new double[A.Length][];
+            for (int i = 0; i < A.Length; ++i)
             {
-                // Kaniel-Paige convergence: target eigenvalues coincide within tolerance
-                hasConverged = true;
-                for (int i = 0; i < currEVals.Length; ++i)
-                {
-                    double err = Math.Abs(currEVals[i] - prevEVals[i]) / (1.0 + Math.Abs(currEVals[i]));
-                    if (err > tol)
-                    {
-                        hasConverged = false;
-                        break;
-                    }
-                }
-                // Additional Kaniel-Paige check: β_m should be small relative to eigenvalue scale
-                if (hasConverged)
-                {
-                    double betaM = Math.Abs(beta[currentDim]);
-                    double maxEigMagnitude = 0.0;
-                    for (int i = 0; i < currEVals.Length; ++i)
-                        maxEigMagnitude = Math.Max(maxEigMagnitude, Math.Abs(currEVals[i]));
-
-                    if (betaM > tol * maxEigMagnitude)
-                        hasConverged = false;
-                }
+                B[i] = A[i].AsSpan().ToArray();
+                Vectorized.Scale(B[i], scale);
             }
-            // Store for next comparison
-            prevEVals = currEVals;
-            return hasConverged;
+            return B;
         }
 
-        private static double[] EigenSolveTridiagonalSystem(double[] alpha, double[] beta, double[][] V, int m, int n, int eigenCount, bool reverse, bool returnVecs, out double[][] eigvecs)
+        // Starts with A and, if it converges slowly or is not accurate enough, goes on with (A - σI)⁻¹.
+        private static List<EigenPair> FindPairs(double[][] A, int count, bool reverse, double tol, Random rnd)
         {
-            // Prepare for QL algorithm with m Lanczos steps
-            if (eigenCount > m) eigenCount = m;
-            var d = new double[m];
-            alpha.AsSpan(0, m).CopyTo(d);
-            var e = new double[m];
-            beta.AsSpan(1, m - 1).CopyTo(e.AsSpan(1));
-            // Initialize Q as jagged identity matrix
+            var reach = HpShiftInvert.GetReach(A, out var ratio);
+            var plain = new PlainOperator(A);
+            var plainSteps = Math.Max(count + 20, ratio / 5);
+            var pairs = Solve(plain, [], count, reverse, tol, rnd, plainSteps, out var status, out var isComplete, out var estimate);
+            if (status == Status.Converged && (pairs.Count == count || estimate.Span == 0d))
+                return AddRepeated(plain, pairs, count, reverse, tol, rnd, isComplete);
+
+            var sign = reverse ? -1d : 1d;
+            List<EigenPair> rest = [];
+            var found = new List<EigenPair>(count);
+            var isFinal = false;
+            for (int i = 1; i <= MaxShifts; ++i)
+            {
+                var inverse = HpShiftInvert.Create(A, reach, sign, estimate.Value, estimate.Error, estimate.Span, found.Count);
+                if (inverse is null)
+                    break;
+
+                var missing = count - found.Count;
+                var maxSteps = isFinal || i == MaxShifts ? int.MaxValue : Math.Max(3 * missing + 30, ratio / 16);
+                pairs = Solve(inverse, [], missing, true, tol, rnd, maxSteps, out status, out isComplete, out var next);
+                if (status != Status.Running)
+                {
+                    pairs = AddRepeated(inverse, pairs, missing, true, tol, rnd, isComplete);
+                    for (int j = 0; j < pairs.Count; ++j)
+                        pairs[j] = pairs[j] with { Value = inverse.GetEigenvalue(pairs[j].Value) };
+
+                    var accurate = i < MaxShifts ? inverse.CountAccurate(pairs, tol) : missing;
+                    rest = pairs.GetRange(accurate, missing - accurate);
+                    found.AddRange(pairs.GetRange(0, accurate));
+                    if (rest.Count == 0)
+                        return found;
+
+                    // Values that are much smaller than the previous ones need their own shift.
+                    var start = rest[0].Value;
+                    estimate = new(start, 100d * ResidualFloor * Math.Abs(start - inverse.Shift), Math.Abs(rest[^1].Value - start));
+                    continue;
+                }
+                var value = inverse.GetEigenvalue(next.Value);
+                var last = inverse.GetEigenvalue(next.Value - next.Span);
+                var distance = 1d / next.Value;
+                var error = next.Error * distance * distance;
+                var span = Math.Abs(last - value);
+                isFinal = Math.Max(error, span / 4d) > distance / 10d; // A closer shift is not possible.
+                estimate = new(value, error, span);
+            }
+            if (rest.Count > 0)
+            {
+                found.AddRange(rest);
+                return found;
+            }
+            pairs = Solve(plain, [], count, reverse, tol, rnd, int.MaxValue, out _, out isComplete, out _);
+            return AddRepeated(plain, pairs, count, reverse, tol, rnd, isComplete);
+        }
+
+        // A single run finds only one copy of a repeated eigenvalue, so search what is left.
+        private static List<EigenPair> AddRepeated(HpOperator op, List<EigenPair> pairs, int count, bool reverse, double tol, Random rnd, bool isComplete)
+        {
+            var n = pairs[0].Vector.Length;
+            while (!(isComplete && pairs.Count == count) && pairs.Count < n)
+            {
+                var missing = count - pairs.Count;
+                var next = Solve(op, pairs, Math.Max(missing, 1), reverse, tol, rnd, int.MaxValue, out _, out isComplete, out _);
+                if (missing <= 0)
+                {
+                    var last = pairs[^1].Value;
+                    var gain = reverse ? next[0].Value - last : last - next[0].Value;
+                    if (gain <= tol * Math.Abs(last))
+                        break;
+                }
+                pairs.AddRange(next);
+                pairs.Sort((a, b) => reverse ? b.Value.CompareTo(a.Value) : a.Value.CompareTo(b.Value));
+                if (pairs.Count > count)
+                    pairs.RemoveRange(count, pairs.Count - count);
+            }
+            return pairs;
+        }
+
+        // Finds the extreme eigenpairs in the subspace orthogonal to the locked ones.
+        private static List<EigenPair> Solve(HpOperator op, List<EigenPair> locked, int count, bool reverse, double tol, Random rnd, int maxSteps,
+            out Status status, out bool isComplete, out Estimate estimate)
+        {
+            var n = op.Size;
+            var size = n - locked.Count;
+            var alpha = new List<double>();
+            var beta = new List<double>();
+            var V = new List<double[]>();
+            var v = CreateRandomNormalizedVector(n, rnd);
+            Orthogonalize(v, locked, V);
+            Vectorized.Scale(v, 1d / Vectorized.Norm(v));
+            var norm = 0d;
+            var nextCheck = count + 10;
+            while (true)
+            {
+                V.Add(v);
+                var w = new double[n];
+                op.Apply(v, w);
+                var a = Vectorized.DotProduct(w, v, 0, n);
+                alpha.Add(a);
+                Orthogonalize(w, locked, V);
+                var b = Vectorized.Norm(w);
+                var m = V.Count;
+                norm = Math.Max(norm, Math.Abs(a) + b);
+                var isLast = m == size || b <= BreakdownTol * norm;
+                if (isLast || m >= nextCheck || m >= maxSteps)
+                {
+                    status = CheckConvergence(op, alpha, beta, b, Math.Min(count, m), reverse, tol, ResidualFloor * norm, out estimate);
+                    if (isLast && status == Status.Running)
+                        status = Status.Stalled;
+
+                    if (status != Status.Running)
+                        break;
+
+                    isComplete = false;
+                    if (m >= maxSteps)
+                        return [];
+
+                    nextCheck = Math.Min(maxSteps, m + Math.Max(5, m / 8));
+                }
+                beta.Add(b);
+                Vectorized.Scale(w, 1d / b);
+                v = w;
+            }
+            isComplete = V.Count == size;
+            return GetRitzPairs(alpha, beta, V, Math.Min(count, V.Count), reverse);
+        }
+
+        private static void Orthogonalize(Span<double> w, List<EigenPair> locked, List<double[]> V)
+        {
+            // The second pass restores the orthogonality lost by cancellation.
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                foreach (var pair in locked)
+                    Vectorized.MultiplyAdd(pair.Vector, -Vectorized.DotProduct(w, pair.Vector, 0, w.Length), w);
+
+                for (int i = V.Count - 1; i >= 0; --i)
+                    Vectorized.MultiplyAdd(V[i], -Vectorized.DotProduct(w, V[i], 0, w.Length), w);
+            }
+        }
+
+        // The residual |βₘ·qₘᵢ| bounds the error of the i-th eigenvalue.
+        private static Status CheckConvergence(HpOperator op, List<double> alpha, List<double> beta, double b, int count, bool reverse, double tol, double floor, out Estimate estimate)
+        {
+            var m = alpha.Count;
+            var q = new double[m];
+            q[^1] = 1d;
+            var indexes = SolveTridiagonal(alpha, beta, [q], false, reverse, out var d);
+            var first = d[indexes[0]];
+            var span = Math.Abs(d[indexes[Math.Min(count, m - 1)]] - first);
+            estimate = new(first, Math.Abs(b * q[indexes[0]]), span);
+            var status = Status.Converged;
+            for (int i = 0; i < count; ++i)
+            {
+                var error = Math.Abs(b * q[indexes[i]]);
+                var tolerance = op.GetTolerance(d[indexes[i]], span, tol);
+                if (error <= tolerance && tolerance >= floor)
+                    continue;
+
+                if (error > Math.Max(tolerance, floor))
+                    return Status.Running;
+
+                status = Status.Stalled;
+            }
+            return status;
+        }
+
+        private static List<EigenPair> GetRitzPairs(List<double> alpha, List<double> beta, List<double[]> V, int count, bool reverse)
+        {
+            var m = V.Count;
             var Q = new double[m][];
             for (int i = 0; i < m; ++i)
             {
                 Q[i] = new double[m];
                 Q[i][i] = 1d;
             }
-            // Solve tridiagonal eigenvalue problem
-            ImplicitQL(d, e, Q, true);
+            var indexes = SolveTridiagonal(alpha, beta, Q, true, reverse, out var d);
+            var pairs = new List<EigenPair>(count);
+            for (int i = 0; i < count; ++i)
+            {
+                var index = indexes[i];
+                var v = new double[V[0].Length];
+                for (int j = 0; j < m; ++j)
+                    Vectorized.MultiplyAdd(V[j], Q[index][j], v);
+
+                Vectorized.Scale(v, 1d / Vectorized.Norm(v));
+                pairs.Add(new(d[index], v));
+            }
+            return pairs;
+        }
+
+        private static int[] SolveTridiagonal(List<double> alpha, List<double> beta, double[][] Q, bool byRows, bool reverse, out double[] d)
+        {
+            var m = alpha.Count;
+            var eigvals = alpha.ToArray();
+            var e = new double[m];
+            beta.CopyTo(0, e, 1, m - 1);
+            ImplicitQL(eigvals, e, Q, true, byRows);
             var indexes = new int[m];
             for (int i = 0; i < m; ++i)
                 indexes[i] = i;
 
-            if (reverse)
-                Array.Sort(indexes, (a, b) => d[b].CompareTo(d[a]));
-            else
-                Array.Sort(indexes, (a, b) => d[a].CompareTo(d[b]));
-
-            var eigvals = new double[eigenCount];
-            for (int i = 0; i < eigenCount; ++i)
-                eigvals[i] = d[indexes[i]];
-
-            if (returnVecs)
-            {
-                eigvecs = new double[n][];
-                for (int l = 0; l < n; ++l)
-                    eigvecs[l] = new double[eigenCount];
-
-                var v = new double[n];
-                for (int i = 0; i < eigenCount; ++i)
-                {
-                    int index = indexes[i];
-                    var sv = v.AsSpan();
-                    var vv = Vectorized.AsVector(sv);
-                    sv.Clear();
-                    for (int j = 0; j < m; ++j)
-                        Vectorized.MultiplyAdd(V[j + 1], Q[j][index], sv, vv);
-
-                    // Normalize v
-                    var norm = Vectorized.Norm(sv);
-                    if (norm != 0)
-                        Vectorized.Scale(sv, 1d / norm);
-
-                    // Assign to eigvecs
-                    for (int j = 0; j < n; ++j)
-                        eigvecs[j][i] = v[j];
-                }
-            }
-            else
-                eigvecs = null;
-
-            return eigvals;
-        }
-
-        private static void SymmetricMatrixVectorProduct(double[][] A, double[] x, double[] y)
-        {
-            Array.Clear(y, 0, y.Length);
-            var n = A.Length;
-            for (int i = 0; i < n; ++i)
-            {
-                var A_i = A[i];
-                var x_i = x[i];
-                var sum = A_i[0] * x_i;
-                for (int k = 1, len = A_i.Length; k < len; ++k)
-                {
-                    int j = i + k;
-                    if (j < n)
-                    {
-                        double val = A_i[k];
-                        sum += val * x[j];
-                        y[j] += val * x_i; // Symmetric contribution
-                    }
-                }
-                y[i] += sum;
-            }
+            Array.Sort(indexes, (a, b) => reverse ? eigvals[b].CompareTo(eigvals[a]) : eigvals[a].CompareTo(eigvals[b]));
+            d = eigvals;
+            return indexes;
         }
 
         private static double[] CreateRandomNormalizedVector(int n, Random rnd)
@@ -345,7 +429,7 @@ namespace Calcpad.Core
         William H. Press, Saul A. Teukolsky, William T. Vetterling, and Brian P. Flannery. 2007.
         Cambridge University Press, USA.
         */
-        internal static void ImplicitQL(double[] d, double[] e, double[][] Q, bool eigenvecs)
+        internal static void ImplicitQL(double[] d, double[] e, double[][] Q, bool eigenvecs, bool byRows = false)
         {
             var n = d.Length - 1;
             // It is convenient to renumber the elements of e.
@@ -406,8 +490,10 @@ namespace Calcpad.Core
                             g = c * r - b;
 
                             // Next loop can be omitted if eigenvectors not wanted
-                            if (eigenvecs)
-                                for (int k = 0; k <= n; ++k)     // Form eigenvectors.
+                            if (byRows)
+                                Vectorized.Rotate(Q[i], Q[i1], c, s);
+                            else if (eigenvecs)
+                                for (int k = 0; k < Q.Length; ++k)     // Form eigenvectors.
                                 {
                                     var Q_k = Q[k];
                                     f = Q_k[i1];

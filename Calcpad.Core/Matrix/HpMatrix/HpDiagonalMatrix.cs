@@ -281,7 +281,7 @@ namespace Calcpad.Core
             var indexes = _hpRows[0].GetOrderIndexes(reverse);
             HpMatrix M = new(count, _rowCount, null);
             for (int i = 0; i < count; ++i)
-                M.SetValue(1d, indexes[i], i);
+                M.SetValue(1d, i, indexes[i]);
 
             return M;
         }
@@ -293,7 +293,7 @@ namespace Calcpad.Core
             Matrix M = new(count, _rowCount + 1);
             for (int i = 0; i < count; ++i)
             {
-                M[indexes[i], 0] = _hpRows[0][i];
+                M[i, 0] = _hpRows[0][indexes[i]];
                 M[i, indexes[i] + 1] = RealValue.One;
             }
             return M;
