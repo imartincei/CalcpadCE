@@ -2443,7 +2443,7 @@ namespace Calcpad.Core
         internal override RealValue Count(RealValue value)
         {
             var count = 0;
-            if (_type == MatrixType.Full || _type == MatrixType.LowerTriangular || !value.Equals(RealValue.Zero))
+            if (_type == MatrixType.Full || value.D != 0d)
             {
                 var len = _hpRows.Length;
                 if (len > ParallelThreshold)
@@ -2482,11 +2482,12 @@ namespace Calcpad.Core
             }
             int CountRow(int i, double d)
             {
+                var rowCount = 0;
                 for (int j = 0; j < _colCount; ++j)
                     if (GetValue(i, j).AlmostEquals(d))
-                        ++count;
+                        ++rowCount;
 
-                return count;
+                return rowCount;
             }
             return new(count);
         }
