@@ -74,10 +74,10 @@ namespace Calcpad.Core
             if (ReferenceEquals(Units, other.Units))
                 return D.AlmostEquals(other.D);
 
-            if (!Units.IsConsistent(other.Units))
+            if (!Unit.IsConsistent(Units, other.Units))
                 return false;
 
-            var d = Units.ConvertTo(other.Units);
+            var d = other.Units.ConvertTo(Units);
             return D.AlmostEquals(other.D * d);
         }
 
