@@ -1,0 +1,43 @@
+'<!-- How each matrix type is created and shown, including the zeros outside its structure. -->
+'<h2>Matrix Types</h2>
+'<h3>Rectangular</h3>
+'Rows are separated by vertical bars, and missing elements are zeros.
+A = [1; 2; 3|4; 5]
+matrix(2; 3)
+A.(2; 1)
+
+'<h3>Diagonal</h3>
+D = vec2diag([1; 2; 3])
+diagonal(3; 5)
+identity(3)
+
+'<h3>Triangular</h3>
+'<b>mfill</b> writes only inside the triangle.
+L = mfill(ltriang(3); 2)
+U = mfill(utriang(3); 4)
+
+'<h3>Symmetric</h3>
+'Changing an element also changes the one across the diagonal.
+S = symmetric(3)
+S.(1; 1) = 5
+S.(1; 2) = 7
+S.(3; 2) = 9
+S
+
+'<h3>Column and row</h3>
+C = column(3; 6)
+vec2col([1; 2; 3])
+R = vec2row([1; 2; 3])
+
+'<h3>Units</h3>
+'Zeros outside the structure have no units.
+vec2diag([1m; 2m; 3m])
+[1m; 2kg|3s; 4]
+
+'<h3>Large matrices</h3>
+'Only the first 20 rows and columns and the last ones are shown.
+#hide
+T = matrix(30; 30)
+$Repeat{$Repeat{T.(i; j) = i + j @ j = 1 : 30} @ i = 1 : 30}
+#show
+T

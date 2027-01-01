@@ -1,0 +1,73 @@
+'<!-- One function of each kind: structure, data, search, norms, products, scalar math, logic, interpolation, and units. -->
+'<h2>Vector Functions</h2>
+a = [3; -4; 12; 3]
+
+'<h3>Structure</h3>
+len(a)
+slice(a; 2; 3)
+first(a; 2)
+last(a; 2)
+extract(a; [3; 1])
+join(0; a; 7)
+
+'<h3>Sorting and searching</h3>
+sort(a)
+order(a)
+reverse(a)
+count(a; 3; 1)
+search(a; 3; 2)
+'The suffix sets the comparison. Without a suffix, <b>find</b> and <b>lookup</b> work as <b>find_eq</b> and <b>lookup_eq</b>.
+find(a; 3; 1)
+find_eq(a; 3; 1)
+find_lt(a; 5; 1)
+b = [10; 20; 30; 40]
+lookup(a; b; 3)
+lookup_eq(a; b; 3)
+lookup_ge(a; b; 3)
+'A value that is not found gives an empty vector:
+find(a; 99; 1)
+
+'<h3>Norms</h3>
+'The Euclidean norm has three names:
+u = [3; -4; 12]
+norm(u)
+norm_2(u)
+norm_e(u)
+'The other norms:
+norm_1(u)
+norm_p(u; 3)
+norm_i(u)
+
+'<h3>Products</h3>
+v = [1; 2; 2]
+dot(u; v)
+cross(u; v)
+unit(v)
+
+'<h3>Scalar and aggregate functions</h3>
+'Scalar functions work on each element, and aggregate functions return one value.
+abs(u)
+sqrt([4; 9; 16])
+sum(u)
+max(u)
+average(u)
+
+'<h3>Logical functions</h3>
+'<b>not</b> works on each element. The others return one value for all elements, and <b>xor</b> is 1 if the number of true values is odd.
+not([0; 2; 0])
+and([1; 0; 1])
+or([1; 0; 1])
+xor([1; 0; 1])
+
+'<h3>Interpolation</h3>
+'The first argument is a position in the vector.
+p = [0; 2; 6]
+take(2; p)
+line(1.5; p)
+spline(1.5; p)
+
+'<h3>Units</h3>
+'<b>getunits</b> reads the unit of the first element.
+getunits([2dm; 3m])
+clrunits([2dm; 3m])
+setunits([3; -4]; kN)

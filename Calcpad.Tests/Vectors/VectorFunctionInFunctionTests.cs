@@ -136,6 +136,26 @@
         }
         [Fact]
         [Trait("Category", "MathFunctions")]
+        public void VectorNorm()
+        {
+            string vector = "[3; -4; 12]";
+            var calc = new TestCalc(new());
+            calc.Run(["f(a) = norm(a)", $"f({vector})"]);
+            Assert.Equal("13", calc.ToString());
+            Assert.Equal(calc.Run($"norm_2({vector})"), calc.Run($"norm({vector})"));
+        }
+        [Fact]
+        [Trait("Category", "MathFunctions")]
+        public void VectorNormE()
+        {
+            string vector = "[3; -4; 12]";
+            var calc = new TestCalc(new());
+            calc.Run(["f(a) = norm_e(a)", $"f({vector})"]);
+            Assert.Equal("13", calc.ToString());
+            Assert.Equal(calc.Run($"norm_2({vector})"), calc.Run($"norm_e({vector})"));
+        }
+        [Fact]
+        [Trait("Category", "MathFunctions")]
         public void VectorNormP()
         {
             string vector = "[5; -2.1; 0; 7.8; -4.6]";
@@ -269,6 +289,19 @@
         }
         [Fact]
         [Trait("Category", "SearchFunctions")]
+        public void VectorFindEq()
+        {
+            string vector = "[1; 2; 3; 2; 2]";
+            string x = "2";
+            int i = 3;
+            var calc = new TestCalc(new());
+            calc.Run(["f(a; b; c) = find_eq(a; b; c)", $"f({vector}; {x}; {i})"]);
+            Assert.Equal("[4 5]", calc.ToString());
+            calc.Run($"find({vector}; {x}; {i})");
+            Assert.Equal("[4 5]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "SearchFunctions")]
         public void VectorFindNe()
         {
             string vector = "[12; -1.2; 5.25; 2; 8; 3; 4]";
@@ -332,6 +365,19 @@
             var calc = new TestCalc(new());
             calc.Run(["f(a; b; c) = lookup(a; b; c)", $"f({vector1}; {vector2}; {x})"]);
             Assert.Equal("[5 -2.1 7.8]", calc.ToString());
+        }
+        [Fact]
+        [Trait("Category", "SearchFunctions")]
+        public void VectorLookupEq()
+        {
+            string vector1 = "[1; 2; 3; 2]";
+            string vector2 = "[10; 20; 30; 40]";
+            string x = "2";
+            var calc = new TestCalc(new());
+            calc.Run(["f(a; b; c) = lookup_eq(a; b; c)", $"f({vector1}; {vector2}; {x})"]);
+            Assert.Equal("[20 40]", calc.ToString());
+            calc.Run($"lookup({vector1}; {vector2}; {x})");
+            Assert.Equal("[20 40]", calc.ToString());
         }
         [Fact]
         [Trait("Category", "SearchFunctions")]

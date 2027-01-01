@@ -1,0 +1,39 @@
+'<!-- Creating and indexing vectors, and how units and long vectors are shown. -->
+'<h2>Vector Basics</h2>
+'<h3>Creating vectors</h3>
+a = [2; 4; 6]
+'Vectors inside the brackets are inserted in place:
+b = [0; a; 8]
+'Creational functions:
+z = vector(4)
+r = range(0; 10; 2)
+f = fill(vector(3); 5)
+'A vector can also be a function:
+p(x) = [1; x; x^2; x^3]
+p(2)
+
+'<h3>Indexing</h3>
+'The first element has an index of 1. Put an expression in brackets.
+a.2
+k = 3
+a.k
+a.(k - 2)
+'Assign to an index to change an element:
+b.1 = -5
+b
+
+'<h3>Units</h3>
+'Each element keeps its own unit, and the units do not have to be consistent.
+L = [1m; 50cm; 2ft]
+L|cm
+d = [3m; 2kg; 5s]
+
+'<h3>Long vectors</h3>
+'Only the first 20 elements and the last one are shown.
+v = range(1; 100; 1)
+v.60
+'Zeros at the end of a vector with more than 100 elements are not stored.
+w = vector(200)
+w.35 = 1
+len(w)
+size(w)

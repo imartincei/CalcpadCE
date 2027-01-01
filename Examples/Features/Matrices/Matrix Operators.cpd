@@ -1,0 +1,62 @@
+'<!-- Each operator with two matrices, and examples with scalars, vectors, and units. -->
+'<h2>Matrix Operators</h2>
+A = [6; -4|3; 8]
+B = [2; 4|3; 5]
+
+'<h3>Arithmetic</h3>
+'Multiplication follows the rules of linear algebra. All other operators work element by element.
+A*B
+'For multiplication by elements, use <b>hprod</b>:
+hprod(A; B)
+A + B
+A - B
+A/B
+A÷B
+'Integer division and remainder:
+A\B
+A⦼B
+'Power and factorial:
+A^B
+B!
+
+'<h3>Comparison and logic</h3>
+A ≡ B
+A ≠ B
+A < B
+A > B
+A ≤ B
+A ≥ B
+C = [1; 0|1; 0]
+D = [1; 1|0; 0]
+C ∧ D
+C ∨ D
+C ⊕ D
+
+'<h3>With a scalar</h3>
+2*A
+A + 2
+12/B
+A > 0
+-A
+
+'<h3>With a vector</h3>
+'A vector is used as a column matrix.
+v = [1; 2]
+A*v
+vec2col(v) + v
+
+'<h3>Units</h3>
+K = [10kN/m; -4kN/m|-4kN/m; 8kN/m]
+u = [20mm; 5mm]
+F = K*u
+P = [1m; 2m|3m; 4m]
+Q = [10dm; 5dm|40dm; 20dm]
+P + Q
+P*Q
+P/Q
+P ≥ Q
+P*2m + 1m^2
+
+'<h3>Inside a function</h3>
+g(X; Y) = X*Y + 2*X
+g(A; B)

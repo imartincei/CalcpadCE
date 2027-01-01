@@ -1,6 +1,6 @@
 """Compare committed `*.html.stub` files to fresh Calcpad CLI renderings.
 
-For every non-denylisted ``*.cpd`` under ``Examples/`` and ``Tests/`` this script
+For every non-denylisted ``*.cpd`` under ``Examples/`` this script
 runs the Calcpad CLI with a fixed ``Settings.xml`` and
 compares the resulting HTML against the committed ``*.html.stub`` sibling.
 
@@ -78,7 +78,7 @@ MAX_FULL_DIFF_FILES = 3
 MAX_DIFF_LINES = 200
 MAX_DIFF_LINE_CHARS = 500
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CPD_ROOT = (REPO_ROOT / "Examples", REPO_ROOT / "Tests")
+CPD_ROOT = REPO_ROOT / "Examples"
 COMPARISON_SETTINGS = Path(__file__).with_name("CliSettingsComparison.xml")
 # These can be disabled for testing the comparison algorithm.
 # HW and SW floating-point arithemtics generate slightly different results at the last digits.
@@ -315,7 +315,7 @@ def _discover() -> list[Path]:
     return [
         path
         for path in sorted(
-            (cpd_path for root in CPD_ROOT if root.exists() for cpd_path in root.rglob("*.cpd")),
+            CPD_ROOT.rglob("*.cpd"),
             key=lambda item: item.as_posix(),
         )
         if not _is_denylisted(path)

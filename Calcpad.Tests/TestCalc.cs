@@ -37,6 +37,16 @@ namespace Calcpad.Tests
             return _parser.Real;
         }
 
+        public string[] Elements(string expression, params string[] indexes)
+        {
+            Run($"elements = {expression}");
+            return [.. indexes.Select(i =>
+            {
+                Run($"elements.{i}");
+                return ToString();
+            })];
+        }
+
         public double Real => _parser.Real;
         public double Imaginary => _parser.Imaginary;
         public Complex Complex => _parser.Complex;

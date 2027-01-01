@@ -1,0 +1,59 @@
+'<!-- High-performance vectors and matrices: creating them, the single unit for all elements, and results next to standard ones. -->
+'<h2>HP Vectors and Matrices</h2>
+'<h3>Creating</h3>
+'Use <b>hp</b> to convert, or the functions that end with _hp.
+a = [1; 2; 3]
+a_hp = hp(a)
+ishp(a)
+ishp(a_hp)
+z = vector_hp(3)
+r = range_hp(1; 5; 1)
+S = symmetric_hp(2)
+'The result is HP if all operands are:
+ishp(a_hp*2)
+ishp(a_hp + z)
+
+'<h3>One unit for all elements</h3>
+'The other elements are converted to the unit of the first.
+L = hp([1m; 20dm; 300cm])
+getunits(L)
+clrunits(hp([1m; 20dm]))
+setunits(hp([1; 2]); kN)
+'Elements with inconsistent units give an error:
+hp([1m; 2kg])
+
+'<h3>Operators with units</h3>
+A = [1m; 2m|3m; 4m]
+B = [10dm; 5dm|40dm; 20dm]
+v = [10dm; 5dm]
+A_hp = hp(A)
+B_hp = hp(B)
+v_hp = hp(v)
+'Each HP result is followed by the standard one:
+A_hp + B_hp
+A + B
+A_hp*B_hp
+A*B
+A_hp*v_hp
+A*v
+A_hp*2m + 1m^2
+A*2m + 1m^2
+fprod(A_hp; B_hp)
+fprod(A; B)
+
+'<h3>Zeros at the end</h3>
+'Zeros at the end of a row are not stored, but they count in comparisons.
+hp([1; 0|2; 0]) ≥ hp([1; 0|3; 0])
+
+'<h3>A larger system</h3>
+'The matrix <i>K</i> has 4 on the diagonal and -1 next to it.
+n = 200
+#hide
+K = symmetric_hp(n)
+$Repeat{K.(i; i) = 4 @ i = 1 : n}
+$Repeat{K.(i; i + 1) = -1 @ i = 1 : n - 1}
+q = fill(vector_hp(n); 1)
+#show
+x = clsolve(K; q)
+'The largest error after multiplying back is less than 10<sup>-12</sup>:
+max(abs(K*x - q)) < 10^-12

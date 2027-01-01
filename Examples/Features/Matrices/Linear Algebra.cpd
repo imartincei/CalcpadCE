@@ -1,0 +1,44 @@
+'<!-- Decompositions, eigenvalues, and systems of equations, with a check of the results. -->
+'<h2>Linear Algebra</h2>
+A = copy([4; 2; 0|2; 5; 2|0; 2; 5]; symmetric(3); 1; 1)
+
+'<h3>Cholesky decomposition</h3>
+'The result is the upper triangular factor, and the product gives <i>A</i>.
+L_T = cholesky(A)
+transp(L_T)*L_T
+
+'<h3>LU decomposition</h3>
+'Both factors are stored in one matrix.
+B = [1; 2; 4|3; 8; 14|2; 6; 13]
+LU = lu(B)
+L = hprod(mfill(ltriang(3); 1); LU)^not(identity(3))
+U = hprod(mfill(utriang(3); 1); LU)
+'The rows are swapped, and the vector <b>ind</b> stores their order. Putting them back gives <i>B</i>.
+extract_rows(L*U; order(ind))
+
+'<h3>QR decomposition</h3>
+'The first three columns are <i>Q</i>, and the last three are <i>R</i>.
+QR = qr(B)
+Q = submatrix(QR; 1; 3; 1; 3)
+R = submatrix(QR; 1; 3; 4; 6)
+Q*R
+
+'<h3>Eigenvalues</h3>
+C = copy([2; 1|1; 2]; symmetric(2); 1; 1)
+λ = eigenvals(C)
+'Their sum is the trace, and their product is the determinant.
+sum(λ)
+trace(C)
+product(λ)
+det(C)
+
+'<h3>Systems of equations</h3>
+b = [8; 21; 27]
+x = lsolve(A; b)
+A*x
+'For a symmetric, positive definite matrix, <b>clsolve</b> is faster:
+x = clsolve(A; b)
+A*x
+'Several right-hand sides at once:
+X = msolve(A; [8; 4|21; 2|27; 0])
+A*X

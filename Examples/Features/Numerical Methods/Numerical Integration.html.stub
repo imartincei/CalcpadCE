@@ -1,0 +1,410 @@
+<div class="calcpad-output">
+ <!-- Ten integrals with known values, calculated with Integral and Area, with a check of each result in a table. -->
+ <h2>Numerical Integration</h2>
+ <b>Integral</b>
+ is best for smooth functions, also when they are infinite at an end.
+ <b>Area</b>
+ is safer for functions with corners or jumps.
+ <p>
+ </p>
+ <h3>Integrals</h3>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>1</sub>
+   =
+   <span class="dvr">
+    <small>3</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <var>x</var>
+   <sup>2</sup>
+   d
+   <var>x</var>
+   = 9
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>1</sub>
+   = 9
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>2</sub>
+   =
+   <span class="dvr">
+    <small>
+     <var>π</var>
+    </small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <b>sin</b>
+   (
+   <var>x</var>
+   )  d
+   <var>x</var>
+   = 2
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>2</sub>
+   = 2
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>3</sub>
+   =
+   <span class="dvr">
+    <small>1</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <b>exp</b>
+   (
+   <var>x</var>
+   )  d
+   <var>x</var>
+   = 1.72
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>3</sub>
+   =
+   <var>e</var>
+   − 1 = 2.72 − 1 = 1.72
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>4</sub>
+   =
+   <span class="dvr">
+    <small>1</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <span class="dvc">
+    4
+    <span class="dvl">
+    </span>
+    1 +
+    <var>x</var>
+    <sup>2</sup>
+   </span>
+   d
+   <var>x</var>
+   = 3.14
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>4</sub>
+   =
+   <var>π</var>
+   = 3.14
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>5</sub>
+   =
+   <span class="dvr">
+    <small>2</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <span class="o0">
+    <span class="r">√</span>
+    4 −
+    <var>x</var>
+    <sup>2</sup>
+   </span>
+   d
+   <var>x</var>
+   = 3.14
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>5</sub>
+   =
+   <var>π</var>
+   = 3.14
+  </span>
+ </p>
+ <p>Infinite at the lower end:</p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>6</sub>
+   =
+   <span class="dvr">
+    <small>1</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <span class="dvc">
+    1
+    <span class="dvl">
+    </span>
+    <span class="o0">
+     <span class="r">√</span>
+     <var>x</var>
+    </span>
+   </span>
+   d
+   <var>x</var>
+   = 2
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>6</sub>
+   = 2
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>7</sub>
+   =
+   <span class="dvr">
+    <small>1</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <b>ln</b>
+   (
+   <var>x</var>
+   )  d
+   <var>x</var>
+   = -1
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>7</sub>
+   = -1
+  </span>
+ </p>
+ <p>
+  With
+  <b>Area</b>
+  , for a corner and a jump:
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>8</sub>
+   =
+   <span class="dvr">
+    <small>3</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <b class="b0">|</b>
+   <var>x</var>
+   − 1
+   <b class="b0">|</b>
+   d
+   <var>x</var>
+   = 2.5
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>8</sub>
+   = 2.5
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>9</sub>
+   =
+   <span class="dvr">
+    <small>2</small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>0</small>
+   </span>
+   <span class="dvcs">
+    <span class="c1">{</span>
+    <span class="dvs">
+     if
+     <var>x</var>
+     &lt; 1: 1
+     <br/>
+     else: 3
+    </span>
+   </span>
+   d
+   <var>x</var>
+   = 4
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>9</sub>
+   = 4
+  </span>
+ </p>
+ <p>With units:</p>
+ <p>
+  <span class="eq">
+   <var>q</var>
+   (
+   <var>x</var>
+   )  =
+   <span class="dvc up">
+    <span class="dvc">
+     6
+     <i>kN</i>
+     <span class="dvl">
+     </span>
+     <var>m</var>
+    </span>
+    ·
+    <var>x</var>
+    <span class="dvl">
+    </span>
+    3
+    <i>m</i>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <var>I</var>
+   <sub>10</sub>
+   =
+   <span class="dvr">
+    <small>
+     3
+     <i>m</i>
+    </small>
+    <span class="nary">
+     <em>∫</em>
+    </span>
+    <small>
+     0
+     <i>m</i>
+    </small>
+   </span>
+   <var>q</var>
+   (
+   <var>x</var>
+   )  d
+   <var>x</var>
+   = 9
+   <i>kN</i>
+  </span>
+  ,
+  <span class="eq">
+   <var>R</var>
+   <sub>10</sub>
+   = 9
+   <i>kN</i>
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Results</h3>
+ <p>The table shows the values without units.</p>
+ <table class="bordered">
+  <tr>
+   <th>No</th>
+   <th>Calculated</th>
+   <th>Exact</th>
+   <th>Check</th>
+  </tr>
+  <tr>
+   <td>1</td>
+   <td>9</td>
+   <td>9</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>2</td>
+   <td>2</td>
+   <td>2</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>3</td>
+   <td>1.72</td>
+   <td>1.72</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>4</td>
+   <td>3.14</td>
+   <td>3.14</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>5</td>
+   <td>3.14</td>
+   <td>3.14</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>6</td>
+   <td>2</td>
+   <td>2</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>7</td>
+   <td>-1</td>
+   <td>-1</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>8</td>
+   <td>2.5</td>
+   <td>2.5</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>9</td>
+   <td>4</td>
+   <td>4</td>
+   <td>ok</td>
+  </tr>
+  <tr>
+   <td>10</td>
+   <td>9</td>
+   <td>9</td>
+   <td>ok</td>
+  </tr>
+ </table>
+</div>
