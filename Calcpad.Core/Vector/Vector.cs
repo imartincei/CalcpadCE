@@ -1668,7 +1668,7 @@ namespace Calcpad.Core
                     ++count;
 
             if (value.Equals(RealValue.Zero))
-                count += Length - _size;
+                count += Length - Math.Max(_size, start - 1);
 
             return new(count);
         }

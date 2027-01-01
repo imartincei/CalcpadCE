@@ -100,10 +100,10 @@ namespace Calcpad.Core
             if (ReferenceEquals(Units, other.Units))
                 return A.AlmostEquals(other.A) && B.AlmostEquals(other.B);
 
-            if (!Units.IsConsistent(other.Units))
+            if (!Unit.IsConsistent(Units, other.Units))
                 return false;
 
-            var d = Units.ConvertTo(other.Units);
+            var d = other.Units.ConvertTo(Units);
             return A.AlmostEquals(other.A * d) &&
                 B.AlmostEquals(other.B * d);
         }

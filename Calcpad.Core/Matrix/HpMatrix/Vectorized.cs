@@ -8,6 +8,27 @@ namespace Calcpad.Core
     internal static class Vectorized
     {
         private static readonly int _vecSize = SN.Vector<double>.Count;
+        // Givens rotation: x = c·x - s·y, y = s·x + c·y
+        internal static void Rotate(Span<double> x, Span<double> y, double c, double s)
+        {
+            var vx = MemoryMarshal.Cast<double, SN.Vector<double>>(x);
+            var vy = MemoryMarshal.Cast<double, SN.Vector<double>>(y);
+            var vc = new SN.Vector<double>(c);
+            var vs = new SN.Vector<double>(s);
+            for (int i = 0; i < vx.Length; ++i)
+            {
+                var vt = vy[i];
+                vy[i] = vs * vx[i] + vc * vt;
+                vx[i] = vc * vx[i] - vs * vt;
+            }
+            for (int i = vx.Length * _vecSize; i < x.Length; ++i)
+            {
+                var t = y[i];
+                y[i] = s * x[i] + c * t;
+                x[i] = c * x[i] - s * t;
+            }
+        }
+
         internal static void Scale(Span<double> x, double d)
         {
             var len = x.Length;

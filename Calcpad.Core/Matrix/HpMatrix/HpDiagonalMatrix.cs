@@ -80,28 +80,32 @@ namespace Calcpad.Core
         public static HpLowerTriangularMatrix operator *(HpDiagonalMatrix a, HpLowerTriangularMatrix b)
         {
             var n = b.RowCount;
-            Unit unit = Unit.Multiply(a.Units, b.Units, out _, true);
+            Unit unit = Unit.Multiply(a.Units, b.Units, out var d, true);
             var c = new HpLowerTriangularMatrix(b.RowCount, unit);
             var diag = a._hpRows[0];
             if (n > diag.Size)
                 n = diag.Size;
 
             for (int i = n - 1; i >= 0; --i)
-                c.HpRows[i] = b.HpRows[i] * diag[i];
+                c.HpRows[i] = b.HpRows[i] * (diag.GetValue(i) * d);
+
+            c.Units = unit;
 
             return c;
         }
         public static HpUpperTriangularMatrix operator *(HpDiagonalMatrix a, HpUpperTriangularMatrix b)
         {
             var n = b.RowCount;
-            Unit unit = Unit.Multiply(a.Units, b.Units, out _, true);
+            Unit unit = Unit.Multiply(a.Units, b.Units, out var d, true);
             var c = new HpUpperTriangularMatrix(b.RowCount, unit);
             var diag = a._hpRows[0];
             if (n > diag.Size)
                 n = diag.Size;
 
             for (int i = n - 1; i >= 0; --i)
-                c.HpRows[i] = b.HpRows[i] * diag[i];
+                c.HpRows[i] = b.HpRows[i] * (diag.GetValue(i) * d);
+
+            c.Units = unit;
 
             return c;
         }
@@ -128,14 +132,16 @@ namespace Calcpad.Core
         public static HpMatrix operator *(HpDiagonalMatrix a, HpMatrix b)
         {
             var n = b.RowCount;
-            Unit unit = Unit.Multiply(a.Units, b.Units, out _, true);
+            Unit unit = Unit.Multiply(a.Units, b.Units, out var d, true);
             var c = new HpMatrix(n, b.ColCount, unit);
             var diag = a._hpRows[0];
             if (n > diag.Size)
                 n = diag.Size;
 
             for (int i = n - 1; i >= 0; --i)
-                c.HpRows[i] = b.HpRows[i] * diag[i];
+                c.HpRows[i] = b.HpRows[i] * (diag.GetValue(i) * d);
+
+            c.Units = unit;
 
             return c;
         }
@@ -275,7 +281,7 @@ namespace Calcpad.Core
             var indexes = _hpRows[0].GetOrderIndexes(reverse);
             HpMatrix M = new(count, _rowCount, null);
             for (int i = 0; i < count; ++i)
-                M.SetValue(1d, indexes[i], i);
+                M.SetValue(1d, i, indexes[i]);
 
             return M;
         }
@@ -287,7 +293,7 @@ namespace Calcpad.Core
             Matrix M = new(count, _rowCount + 1);
             for (int i = 0; i < count; ++i)
             {
-                M[indexes[i], 0] = _hpRows[0][i];
+                M[i, 0] = _hpRows[0][indexes[i]];
                 M[i, indexes[i] + 1] = RealValue.One;
             }
             return M;

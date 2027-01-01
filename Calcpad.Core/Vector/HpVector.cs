@@ -382,7 +382,7 @@ namespace Calcpad.Core
         public static HpVector operator +(HpVector a, RealValue b)
         {
             var c = Clone(a);
-            var db = b.D * Unit.Convert(a.Units, b.Units, '-');
+            var db = b.D * Unit.Convert(a.Units, b.Units, '+');
             var na = a._size;
             var nc = c._length;
             ReadOnlySpan<double> sa = a._values.AsSpan(0, na);
@@ -1010,12 +1010,13 @@ namespace Calcpad.Core
             var c = Clone(b);
             c.Units = null;
             var da = a.D;
+            var k = Unit.Convert(a.Units, b.Units, '≤');
             var nb = b._size;
             var nc = c._length;
             ReadOnlySpan<double> sb = b._values.AsSpan(0, nb);
             Span<double> sc = c._values.AsSpan();
             for (int i = nb - 1; i >= 0; --i)
-                sc[i] = da.IsLessThanOrEqual(sb[i]);
+                sc[i] = da.IsLessThanOrEqual(sb[i] * k);
 
             if (nc > nb)
             {
@@ -1033,6 +1034,7 @@ namespace Calcpad.Core
             var d = Unit.Convert(a.Units, b.Units, '≥');
             var na = a._size;
             var nb = b._size;
+            var nc = c._length;
             (var n1, var n2) = MinMax(na, nb);
             ReadOnlySpan<double> sa = a._values.AsSpan(0, na);
             ReadOnlySpan<double> sb = b._values.AsSpan(0, nb);
@@ -1046,6 +1048,9 @@ namespace Calcpad.Core
             else if (nb > na)
                 for (int i = n2 - 1; i >= n1; --i)
                     sc[i] = 0d.IsGreaterThanOrEqual(sb[i] * d);
+
+            if (nc > n2)
+                c.Fill(1d, n2, nc - n2);
 
             return c;
         }
@@ -1837,7 +1842,7 @@ namespace Calcpad.Core
                     ++count;
 
             if (d == 0d)
-                count += _length - _size;
+                count += _length - Math.Max(_size, start - 1);
 
             return new(count);
         }

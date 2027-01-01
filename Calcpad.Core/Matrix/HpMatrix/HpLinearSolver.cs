@@ -53,7 +53,12 @@ namespace Calcpad.Core
 
             // Apply Jacobi preconditioner
             for (int i = 0; i < n; ++i)
+            {
+                if (rows[i].Size == 0)
+                    throw Exceptions.MatrixSingular();
+
                 diag[i] = 1.0 / rows[i].Raw[0];  // M^-1 = 1/diag(A)
+            }
 
             for (int i = 0; i < nB; ++i)
                 X[i] = new double[n];            // initialize X rows

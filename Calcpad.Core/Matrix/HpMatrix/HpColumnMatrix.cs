@@ -82,10 +82,10 @@ namespace Calcpad.Core
                 var cr = new double[m];
                 if (m > ParallelThreshold)
                     Parallel.For(0, m, i =>
-                        cr[i] = HpVector.DotProduct(a.RowRef(i), br).D * d);
+                        cr[i] = HpVector.RawDotProduct(a.RowRef(i), br) * d);
                 else
                     for (int i = 0; i < m; ++i)
-                        cr[i] = HpVector.DotProduct(a.RowRef(i), br).D * d;
+                        cr[i] = HpVector.RawDotProduct(a.RowRef(i), br) * d;
 
                 c = new HpColumnMatrix(new HpVector(cr, u));
             }
@@ -127,21 +127,18 @@ namespace Calcpad.Core
             for (int i = 0; i < m; ++i)
             {
                 var row = a.HpRows[i];
-                var va = row.Raw;
-                var b_i = vb[i];
-                var sum = va[0] * b_i;
-                for (int k = 1, size = row.Size; k < size; ++k)
-                {
-                    var j = i + k;
-                    if (j < n)
-                    {
-                        var val = va[k];
-                        sum += val * vb[j];
-                        vc[j] += val * b_i; // Symmetric contribution
-                    }
-                }
-                vc[i] += sum;
+                var size = row.Size;
+                if (size == 0) // Empty rows are not stored.
+                    continue;
+
+                var va = row.Raw.AsSpan(0, size);
+                vc[i] += Vectorized.DotProduct(va, vb.AsSpan(Math.Min(i, n)), 0, Math.Min(size, n - i));
+                if (i < n)
+                    Vectorized.MultiplyAdd(va[1..], vb[i], vc.AsSpan(i + 1)); // Symmetric contribution
             }
+            if (d != 1d)
+                Vectorized.Scale(vc, d);
+
             return new HpColumnMatrix(new HpVector(vc, u));
         }
 
