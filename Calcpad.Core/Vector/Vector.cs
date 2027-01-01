@@ -1775,7 +1775,7 @@ namespace Calcpad.Core
             for (int i = 1; i < _size; ++i)
             {
                 v = _values is null ? this[i] : _values[i];
-                var b = v.D * Unit.Convert(u, v.Units, ',');
+                var b = Unit.ConvertValue(v.D, u, v.Units, ',');
                 if (b < min)
                     min = b;
             }
@@ -1796,7 +1796,7 @@ namespace Calcpad.Core
             for (int i = 1; i < _size; ++i)
             {
                 v = _values is null ? this[i] : _values[i];
-                var b = v.D * Unit.Convert(u, v.Units, ',');
+                var b = Unit.ConvertValue(v.D, u, v.Units, ',');
                 if (b > max)
                     max = b;
             }

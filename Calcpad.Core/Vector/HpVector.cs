@@ -195,6 +195,16 @@ namespace Calcpad.Core
             return vector;
         }
 
+        // Includes the trailing zeros, since they are not 0K.
+        internal HpVector ToKelvin()
+        {
+            var vector = new HpVector(_length, _length, Unit.Kelvin);
+            for (int i = 0; i < _length; ++i)
+                vector._values[i] = Units.ToKelvin(GetValue(i));
+
+            return vector;
+        }
+
         internal double[] RawCopy(int length = -1)
         {
             if (length < 0)
@@ -1221,6 +1231,8 @@ namespace Calcpad.Core
         internal static HpVector EvaluateOperator(Calculator.Operator<RealValue> op, HpVector a, HpVector b, long index) =>
             Calculator.GetOperatorSymbol(index) switch
             {
+                '<' or '>' or '≤' or '≥' or '≡' or '≠' when Unit.GetTempOffset(a.Units, b.Units) != 0d =>
+                    EvaluateOperator(op, a.ToKelvin(), b.ToKelvin(), index),
                 '/' or '÷' => a / b,
                 '⦼' => a % b,
                 '*' => a * b,
@@ -1241,6 +1253,8 @@ namespace Calcpad.Core
         internal static HpVector EvaluateOperator(Calculator.Operator<RealValue> op, HpVector a, in RealValue b, long index) =>
             Calculator.GetOperatorSymbol(index) switch
             {
+                '<' or '>' or '≤' or '≥' or '≡' or '≠' when Unit.GetTempOffset(a.Units, b.Units) != 0d =>
+                    EvaluateOperator(op, a.ToKelvin(), b.ToKelvin(), index),
                  '/' or '÷' => a / b,
                  '⦼' => a % b,
                  '*' => a * b,
@@ -1262,6 +1276,8 @@ namespace Calcpad.Core
         internal static HpVector EvaluateOperator(Calculator.Operator<RealValue> op, in RealValue a, HpVector b, long index) =>
             Calculator.GetOperatorSymbol(index) switch
             {
+                '<' or '>' or '≤' or '≥' or '≡' or '≠' when Unit.GetTempOffset(a.Units, b.Units) != 0d =>
+                    EvaluateOperator(op, a.ToKelvin(), b.ToKelvin(), index),
                  '/' or '÷' => a / b,
                  '⦼' => a % b,
                  '*' => b * a,
@@ -1723,6 +1739,9 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, value.Units))
                 return new(0d, Units);
 
+            if (Unit.GetTempOffset(Units, value.Units) != 0d)
+                return ToKelvin().Search(value.ToKelvin(), start);
+
             var d = value.D * Unit.Convert(Units, value.Units, ',');
             if (start < 1)
                 start = 1;
@@ -1785,6 +1804,9 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, value.Units))
                 return [];
 
+            if (Unit.GetTempOffset(Units, value.Units) != 0d)
+                return ToKelvin().FindAllIndexes(value.ToKelvin(), start, rel);
+
             var d = value.D * Unit.Convert(Units, value.Units, ',');
             if (start < 1)
                 start = 1;
@@ -1834,6 +1856,9 @@ namespace Calcpad.Core
         {
             if (!Unit.IsConsistent(Units, value.Units))
                 return RealValue.Zero;
+
+            if (Unit.GetTempOffset(Units, value.Units) != 0d)
+                return ToKelvin().Count(value.ToKelvin(), start);
 
             var d = value.D * Unit.Convert(Units, value.Units, ',');
             var count = 0;

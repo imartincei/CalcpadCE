@@ -77,15 +77,29 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, other.Units))
                 return false;
 
+            if (Unit.GetTempOffset(Units, other.Units) != 0d)
+                return Units.ToKelvin(D).AlmostEquals(other.Units.ToKelvin(other.D));
+
             var d = other.Units.ConvertTo(Units);
             return D.AlmostEquals(other.D * d);
         }
 
         public int CompareTo(RealValue other)
         {
-            var d = Unit.Convert(Units, other.Units, ',');
-            return D.CompareTo(other.D * d);
+            if (ReferenceEquals(Units, other.Units))
+                return D.CompareTo(other.D);
+
+            var (a, b) = Comparands(this, other, ',');
+            return a.CompareTo(b);
         }
+
+        internal RealValue ToKelvin() => new(Units.ToKelvin(D), Unit.Kelvin);
+
+        // Both numbers in the same units. Mixed temperatures are compared in K.
+        private static (double, double) Comparands(in RealValue a, in RealValue b, char op) =>
+            Unit.GetTempOffset(a.Units, b.Units) == 0d ?
+            (a.D, b.D * Unit.Convert(a.Units, b.Units, op)) :
+            (a.Units.ToKelvin(a.D), b.Units.ToKelvin(b.D));
 
         public override string ToString() => ToString(null);
 
@@ -210,38 +224,40 @@ namespace Calcpad.Core
             return new(c, uc, isUnit);
         }
 
-        public static RealValue operator ==(RealValue a, RealValue b) =>
-            a.D.AlmostEquals(b.D * Unit.Convert(a.Units, b.Units, '≡')) ? One : Zero;
+        public static RealValue operator ==(RealValue a, RealValue b)
+        {
+            var (c, d) = Comparands(a, b, '≡');
+            return new(c.IsEqual(d));
+        }
 
-        public static RealValue operator !=(RealValue a, RealValue b) =>
-            a.D.AlmostEquals(b.D * Unit.Convert(a.Units, b.Units, '≠')) ? Zero : One;
+        public static RealValue operator !=(RealValue a, RealValue b)
+        {
+            var (c, d) = Comparands(a, b, '≠');
+            return new(c.IsNotEqual(d));
+        }
 
         public static RealValue operator <(RealValue a, RealValue b)
         {
-            var c = a.D;
-            var d = b.D * Unit.Convert(a.Units, b.Units, '<');
-            return c < d && !c.AlmostEquals(d) ? One : Zero;
+            var (c, d) = Comparands(a, b, '<');
+            return new(c.IsLessThan(d));
         }
 
         public static RealValue operator >(RealValue a, RealValue b)
         {
-            var c = a.D;
-            var d = b.D * Unit.Convert(a.Units, b.Units, '>');
-            return c > d && !c.AlmostEquals(d) ? One : Zero;
+            var (c, d) = Comparands(a, b, '>');
+            return new(c.IsGreaterThan(d));
         }
 
         public static RealValue operator <=(RealValue a, RealValue b)
         {
-            var c = a.D;
-            var d = b.D * Unit.Convert(a.Units, b.Units, '≤');
-            return c <= d || c.AlmostEquals(d) ? One : Zero;
+            var (c, d) = Comparands(a, b, '≤');
+            return new(c.IsLessThanOrEqual(d));
         }
 
         public static RealValue operator >=(RealValue a, RealValue b)
         {
-            var c = a.D;
-            var d = b.D * Unit.Convert(a.Units, b.Units, '≥');
-            return c >= d || c.AlmostEquals(d) ? One : Zero;
+            var (c, d) = Comparands(a, b, '≥');
+            return new(c.IsGreaterThanOrEqual(d));
         }
 
         public static RealValue operator &(RealValue a, RealValue b) =>

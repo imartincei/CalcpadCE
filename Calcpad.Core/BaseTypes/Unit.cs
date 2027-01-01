@@ -1644,6 +1644,26 @@ namespace Calcpad.Core
             throw Exceptions.InconsistentUnitsOperation(GetText(ua), op, GetText(ub));
         }
 
+        // Zero unless both are absolute temperatures with different zero points.
+        internal static double GetTempOffset(Unit ua, Unit ub) =>
+            ReferenceEquals(ua, ub) || ua is null || ub is null || !ua.IsTemp || !ub.IsTemp ?
+            0d :
+            GetTempUnitsDelta(ub.Text, ua.Text);
+
+        internal static double ConvertValue(double d, Unit ua, Unit ub, char op) =>
+            d * Convert(ua, ub, op) + GetTempOffset(ua, ub);
+
+        internal static Unit Kelvin => Units["K"];
+
+        internal double ToKelvin(double d) =>
+            Text switch
+            {
+                "°C" => d + 273.15,
+                "°F" => (d + 459.67) / 1.8,
+                "°R" => d / 1.8,
+                _ => d
+            };
+
         internal static Unit Multiply(Unit ua, Unit ub, out double d, bool updateText = false)
         {
             if (ub is null)

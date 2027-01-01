@@ -103,10 +103,20 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, other.Units))
                 return false;
 
+            if (Unit.GetTempOffset(Units, other.Units) != 0d)
+                return Units.ToKelvin(A).AlmostEquals(other.Units.ToKelvin(other.A)) &&
+                    B.AlmostEquals(other.B);
+
             var d = other.Units.ConvertTo(Units);
             return A.AlmostEquals(other.A * d) &&
                 B.AlmostEquals(other.B * d);
         }
+
+        // Both numbers in the same units. Mixed temperatures are compared in K.
+        private static (Complex, Complex) Comparands(in ComplexValue a, in ComplexValue b, char op) =>
+            Unit.GetTempOffset(a.Units, b.Units) == 0d ?
+            (a.Complex, b.Complex * Unit.Convert(a.Units, b.Units, op)) :
+            (new(a.Units.ToKelvin(a.A), a.B), new(b.Units.ToKelvin(b.A), b.B));
 
         // For complex numbers the real parts are ordered first and
         // then the imaginary parts if real are euals (lexicographic ordering)
@@ -115,9 +125,9 @@ namespace Calcpad.Core
 
         public int CompareTo(ComplexValue other)
         {
-            var d = Unit.Convert(Units, other.Units, ',');
-            var result = A.CompareTo(other.A * d);
-            return result == 0 ? B.CompareTo(other.B * d) : result;
+            var (a, b) = Comparands(this, other, ',');
+            var result = a.Re.CompareTo(b.Re);
+            return result == 0 ? a.Im.CompareTo(b.Im) : result;
         }
 
         public override string ToString()
@@ -179,35 +189,41 @@ namespace Calcpad.Core
             return new(c, uc, a.IsUnit && b.IsUnit);
         }
 
-        public static ComplexValue operator ==(ComplexValue a, ComplexValue b) =>
-            new(
-                a.Complex == b.Complex * Unit.Convert(a.Units, b.Units, '≡')
-            );
+        public static ComplexValue operator ==(ComplexValue a, ComplexValue b)
+        {
+            var (c, d) = Comparands(a, b, '≡');
+            return new(c == d);
+        }
 
-        public static ComplexValue operator !=(ComplexValue a, ComplexValue b) =>
-            new(
-                a.Complex != b.Complex * Unit.Convert(a.Units, b.Units, '≠')
-            );
+        public static ComplexValue operator !=(ComplexValue a, ComplexValue b)
+        {
+            var (c, d) = Comparands(a, b, '≠');
+            return new(c != d);
+        }
 
-        public static ComplexValue operator <(ComplexValue a, ComplexValue b) =>
-            new(
-                a.Complex < b.Complex * Unit.Convert(a.Units, b.Units, '<')
-            );
+        public static ComplexValue operator <(ComplexValue a, ComplexValue b)
+        {
+            var (c, d) = Comparands(a, b, '<');
+            return new(c < d);
+        }
 
-        public static ComplexValue operator >(ComplexValue a, ComplexValue b) =>
-            new(
-                a.Complex > b.Complex * Unit.Convert(a.Units, b.Units, '>')
-            );
+        public static ComplexValue operator >(ComplexValue a, ComplexValue b)
+        {
+            var (c, d) = Comparands(a, b, '>');
+            return new(c > d);
+        }
 
-        public static ComplexValue operator <=(ComplexValue a, ComplexValue b) =>
-            new(
-                a.Complex <= b.Complex * Unit.Convert(a.Units, b.Units, '≤')
-            );
+        public static ComplexValue operator <=(ComplexValue a, ComplexValue b)
+        {
+            var (c, d) = Comparands(a, b, '≤');
+            return new(c <= d);
+        }
 
-        public static ComplexValue operator >=(ComplexValue a, ComplexValue b) =>
-            new(
-                a.Complex >= b.Complex * Unit.Convert(a.Units, b.Units, '≥')
-            );
+        public static ComplexValue operator >=(ComplexValue a, ComplexValue b)
+        {
+            var (c, d) = Comparands(a, b, '≥');
+            return new(c >= d);
+        }
 
         public static RealValue operator &(ComplexValue a, ComplexValue b) =>
             Math.Abs(a.A) < LogicalZero || Math.Abs(b.A) < LogicalZero ? RealValue.Zero : RealValue.One;

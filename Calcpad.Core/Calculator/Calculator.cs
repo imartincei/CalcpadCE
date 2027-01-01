@@ -330,7 +330,7 @@ namespace Calcpad.Core
             for (int i = 1, len = values.Length; i < len; ++i)
             {
                 value = ref values[i];
-                var b = value.Re * Unit.Convert(u, value.Units, ',');
+                var b = Unit.ConvertValue(value.Re, u, value.Units, ',');
                 if (b < result)
                     result = b;
             }
@@ -345,7 +345,7 @@ namespace Calcpad.Core
             for (int i = 1, len = values.Length; i < len; ++i)
             {
                 value = ref values[i];
-                var b = value.Re * Unit.Convert(u, value.Units, ',');
+                var b = Unit.ConvertValue(value.Re, u, value.Units, ',');
                 if (b > result)
                     result = b;
             }

@@ -588,6 +588,9 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, value.Units))
                 return RealValue.Zero;
 
+            if (Unit.GetTempOffset(Units, value.Units) != 0d)
+                return ToKelvin().Count(value.ToKelvin());
+
             var d = value.D * Unit.Convert(Units, value.Units, ',');
             var len = _hpRows.Length;
             if (len > ParallelThreshold)

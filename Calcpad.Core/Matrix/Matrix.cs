@@ -2275,7 +2275,7 @@ namespace Calcpad.Core
                 rowMins[0] = min;
                 Parallel.For(1, len, i => {
                     var v = _rows[i].Min();
-                    rowMins[i] = v.D * Unit.Convert(u, v.Units, ','); ;
+                    rowMins[i] = Unit.ConvertValue(v.D, u, v.Units, ',');
                 });
                 min = rowMins.Min();
             }
@@ -2283,7 +2283,7 @@ namespace Calcpad.Core
                 for (int i = 1; i < len; ++i)
                 {
                     v = _rows[i].Min();
-                    var rowMin = v.D * Unit.Convert(u, v.Units, ',');
+                    var rowMin = Unit.ConvertValue(v.D, u, v.Units, ',');
                     if (rowMin < min)
                         min = rowMin;
                 }
@@ -2308,7 +2308,7 @@ namespace Calcpad.Core
                 rowMaxes[0] = max;
                 Parallel.For(1, len, i => {
                     var v = _rows[i].Max();
-                    rowMaxes[i] = v.D * Unit.Convert(u, v.Units, ','); ;
+                    rowMaxes[i] = Unit.ConvertValue(v.D, u, v.Units, ',');
                 });
                 max = rowMaxes.Max();
             }
@@ -2316,7 +2316,7 @@ namespace Calcpad.Core
                 for (int i = 1; i < len; ++i)
             {
                 v = _rows[i].Max();
-                var rowMax = v.D * Unit.Convert(u, v.Units, ',');
+                var rowMax = Unit.ConvertValue(v.D, u, v.Units, ',');
                 if (rowMax > max)
                     max = rowMax;
             }

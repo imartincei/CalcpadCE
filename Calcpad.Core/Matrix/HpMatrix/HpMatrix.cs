@@ -216,6 +216,16 @@ namespace Calcpad.Core
             }
         }
 
+        internal HpMatrix ToKelvin()
+        {
+            var M = new HpMatrix(_rowCount, _colCount, Unit.Kelvin);
+            for (int i = 0; i < _rowCount; ++i)
+                for (int j = _colCount - 1; j >= 0; --j)
+                    M.SetValue(_units.ToKelvin(GetValue(i, j)), i, j);
+
+            return M;
+        }
+
         protected double[][] RawCopy()
         {
             var M = new double[_rowCount][];
@@ -1779,6 +1789,8 @@ namespace Calcpad.Core
         internal static HpMatrix EvaluateOperator(Calculator.Operator<RealValue> op, HpMatrix a, HpMatrix b, long index) =>
             Calculator.GetOperatorSymbol(index) switch
             {
+                '<' or '>' or '≤' or '≥' or '≡' or '≠' when Unit.GetTempOffset(a.Units, b.Units) != 0d =>
+                    EvaluateOperator(op, a.ToKelvin(), b.ToKelvin(), index),
                 '/' => a / b,
                 '⦼' => a % b,
                 '*' => a * b,
@@ -1799,6 +1811,8 @@ namespace Calcpad.Core
         internal static HpMatrix EvaluateOperator(Calculator.Operator<RealValue> op, in HpMatrix a, RealValue b, long index) =>
              Calculator.GetOperatorSymbol(index) switch
              {
+                 '<' or '>' or '≤' or '≥' or '≡' or '≠' when Unit.GetTempOffset(a.Units, b.Units) != 0d =>
+                     EvaluateOperator(op, a.ToKelvin(), b.ToKelvin(), index),
                  '/' => a / b,
                  '⦼' => a % b,
                  '*' => a * b,
@@ -1819,6 +1833,8 @@ namespace Calcpad.Core
         internal static HpMatrix EvaluateOperator(Calculator.Operator<RealValue> op, in RealValue a, HpMatrix b, long index) =>
              Calculator.GetOperatorSymbol(index) switch
              {
+                 '<' or '>' or '≤' or '≥' or '≡' or '≠' when Unit.GetTempOffset(a.Units, b.Units) != 0d =>
+                     EvaluateOperator(op, a.ToKelvin(), b.ToKelvin(), index),
                  '/' => a / b,
                  '⦼' => a % b,
                  '*' => b * a,
@@ -2412,6 +2428,9 @@ namespace Calcpad.Core
 
         internal override HpVector Search(in RealValue value, int iStart, int jStart)
         {
+            if (Unit.GetTempOffset(Units, value.Units) != 0d)
+                return ToKelvin().Search(value.ToKelvin(), iStart, jStart);
+
             if (_type == MatrixType.Full || _type == MatrixType.LowerTriangular)
                 for (int i = iStart - 1; i < _rowCount; ++i)
                 {
@@ -2511,11 +2530,13 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, value.Units))
                 return new(1, _units);
 
-            var d = value.D * Unit.Convert(Units, value.Units, ',');
+            var isMixedTemp = Unit.GetTempOffset(Units, value.Units) != 0d;
+            var M = isMixedTemp ? ToKelvin() : this;
+            var d = isMixedTemp ? value.ToKelvin().D : value.D * Unit.Convert(Units, value.Units, ',');
             var i = searchRow - 1;
             var indexes = new List<int>();
             for (int j = 0; j < _colCount; ++j)
-                if (HpVector.Relate(GetValue(i, j), d, rel))
+                if (HpVector.Relate(M.GetValue(i, j), d, rel))
                     indexes.Add(j);
 
             var n = indexes.Count;
@@ -2537,11 +2558,13 @@ namespace Calcpad.Core
             if (!Unit.IsConsistent(Units, value.Units))
                 return new(1, _units);
 
-            var d = value.D * Unit.Convert(Units, value.Units, ',');
+            var isMixedTemp = Unit.GetTempOffset(Units, value.Units) != 0d;
+            var M = isMixedTemp ? ToKelvin() : this;
+            var d = isMixedTemp ? value.ToKelvin().D : value.D * Unit.Convert(Units, value.Units, ',');
             var j = searchCol - 1;
             var indexes = new List<int>();
             for (int i = 0; i < _rowCount; ++i)
-                if (HpVector.Relate(GetValue(i, j), d, rel))
+                if (HpVector.Relate(M.GetValue(i, j), d, rel))
                     indexes.Add(i);
 
             var n = indexes.Count;
@@ -2558,6 +2581,9 @@ namespace Calcpad.Core
             var indexes = new List<(int, int)>();
             if (!Unit.IsConsistent(Units, value.Units))
                 return indexes;
+
+            if (Unit.GetTempOffset(Units, value.Units) != 0d)
+                return ToKelvin().FindAllIndexes(value.ToKelvin(), rel);
 
             var d = value.D * Unit.Convert(Units, value.Units, ',');
             for (int i = 0; i < _rowCount; ++i)

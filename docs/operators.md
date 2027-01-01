@@ -27,6 +27,9 @@ The following operators are supported by the CalcpadCE language:
 | ≤ | `<=` | less or equal |
 | ≥ | `>=` | greater or equal |
 
+Temperatures in different units are compared by their actual values, so `30°C > 283.15K` is true.
+Temperature differences, such as `Δ°C`, are compared without the zero point offset.
+
 ## Logical
 
 | Operator | Shortcut | Description |
