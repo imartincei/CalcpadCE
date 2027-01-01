@@ -33,12 +33,12 @@ Load the reference file relevant to your task — don't read all up front.
 
 ### Project Dependency Graph
 ```
-Calcpad.Cli (Command Line)
+Calcpad.Cli (Command Line, in Calcpad.Web/frontend/calcpad-cli)
+└── Calcpad.Server
+
+PyCalcpad (API wrapper)
 ├── Calcpad.Core (Math Engine)
-├── Calcpad.OpenXml
-└── PyCalcpad (API wrapper)
-    ├── Calcpad.Core
-    └── Calcpad.OpenXml
+└── Calcpad.OpenXml
 
 Calcpad.Server (Web API)
 ├── Calcpad.Core

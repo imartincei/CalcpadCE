@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { pdfResponseError, isBrowserNotFound, isBrowserLaunchFailed, installPdfBrowser, CalcpadApiClient, combineSignals, resolveEffectivePdfSettings, pdfSettingsFromDocument, parseConvertErrorHeader, parseConvertPauseHeader, findMetadataCommentBlock, serializeMetadataComment, computeMetadataBlock, buildSourceDefinitionResolver, extractBodyHtml, UiOverrideStore, UiPauseStore, UiEditHistory, hasPauseSteps, writeUiOverrides, extractUiControls, variantRender, inlineImageSources, createReferenceResolver, isCompiledPath, documentHasUiDirectives, COMPILED_EXTENSION, MAX_COMPILED_IMAGE_TOTAL_BYTES, DEFAULT_PREVIEW_SIZE_MB, DEFAULT_CONSOLE_MESSAGES_PER_DOCUMENT, MAX_HTML_MIRROR_CHARS, MAX_INLINE_IMAGE_TOTAL_BYTES, previewSizeLimitChars, previewLimitNoticeHtml, formatSize, truncateForOutput, consoleRelayGuardScript, coerceLogLevel, setLogLevel, getLogLevel, ConnectionMonitor , getParseModeAt, toRangeEdits, readUiOverrides, planMetadataFooter, planUiValueToSource, uiOverrideKeysFor, uiControlsWithEditedValues, planFileInfoStamp, stampFileInfoText, onlyReviewChanged, pdfDocumentTitle, pdfViewerHtml, pdfPreviewErrorHtml } from 'calcpad-frontend';
@@ -7,7 +8,7 @@ import { CalcpadServerLinter } from './calcpadServerLinter';
 import { CalcpadRunDiagnostics } from './calcpadRunDiagnostics';
 import { CalcpadSemanticTokensProvider, semanticTokensLegend } from './calcpadSemanticTokensProvider';
 import { CalcpadVueUIProvider } from './calcpadVueUIProvider';
-import { CalcpadSettingsManager } from './calcpadSettings';
+import { CalcpadSettingsManager, SETTINGS_DIR_NAME } from './calcpadSettings';
 import { OperatorReplacer } from './operatorReplacer';
 import { QuickTyper } from './quickTyper';
 import { collectVSCodeHotkeys, syncKeybindings } from './keybindingSync';
@@ -1989,6 +1990,20 @@ function schedulePreviewUpdate() {
     }, 500);
 }
 
+/** Puts the bundled `calcpad` command on the PATH of integrated terminals. */
+function addCliToTerminals(context: vscode.ExtensionContext, dotnetPath: string) {
+    const cliDir = path.join(context.extensionPath, 'cli');
+    if (process.platform !== 'win32') {
+        // A VSIX packaged on Windows drops the executable bit.
+        try { fs.chmodSync(path.join(cliDir, 'calcpad'), 0o755); } catch { /* read-only install */ }
+    }
+    const env = context.environmentVariableCollection;
+    env.description = 'Adds the `calcpad` command';
+    env.replace('CALCPAD_DOTNET', dotnetPath);
+    env.replace('CALCPAD_SETTINGS_DIR', path.join(context.globalStorageUri.fsPath, SETTINGS_DIR_NAME));
+    env.append('PATH', path.delimiter + cliDir);
+}
+
 export async function activate(context: vscode.ExtensionContext) {
     console.log('VS Code CalcPad extension is now active!');
 
@@ -2104,6 +2119,7 @@ export async function activate(context: vscode.ExtensionContext) {
                     } else {
                         outputChannel.appendLine(`Using dotnet at: ${resolvedDotnetPath}`, 'verbose');
                     }
+                    addCliToTerminals(context, resolvedDotnetPath);
                     serverManager = new CalcpadServerManager(context.extensionPath, serverDebugChannel, resolvedDotnetPath, outputChannel);
                     context.subscriptions.push(serverManager);
                     serverManager.onUrlChanged = applyServerUrl;

@@ -1010,12 +1010,13 @@ namespace Calcpad.Core
             var c = Clone(b);
             c.Units = null;
             var da = a.D;
+            var k = Unit.Convert(a.Units, b.Units, '≤');
             var nb = b._size;
             var nc = c._length;
             ReadOnlySpan<double> sb = b._values.AsSpan(0, nb);
             Span<double> sc = c._values.AsSpan();
             for (int i = nb - 1; i >= 0; --i)
-                sc[i] = da.IsLessThanOrEqual(sb[i]);
+                sc[i] = da.IsLessThanOrEqual(sb[i] * k);
 
             if (nc > nb)
             {
@@ -1841,7 +1842,7 @@ namespace Calcpad.Core
                     ++count;
 
             if (d == 0d)
-                count += _length - _size;
+                count += _length - Math.Max(_size, start - 1);
 
             return new(count);
         }

@@ -10,7 +10,6 @@ using Calcpad.Highlighter.Snippets;
 using Calcpad.Highlighter.Snippets.Models;
 using Calcpad.Highlighter.Tokenizer;
 using Calcpad.Highlighter.Tokenizer.Models;
-using Calcpad.OpenXml;
 
 namespace Calcpad.Server.Controllers
 {
@@ -443,20 +442,11 @@ namespace Calcpad.Server.Controllers
                 if (string.IsNullOrWhiteSpace(request.Content))
                     return BadRequest(new { error = "Content is required" });
 
-                // captureOpenXml=true tells the parser to emit OMML so equations render as
-                // native Word math instead of empty <m:oMath/>. A Word document is a file,
-                // never a navigable preview, so line anchors are always off - but ForPrint
-                // and UiOverrides come from the request, so the caller chooses between a
-                // report (#pre hidden, entered #UI values applied) and the preview layout.
-                var (html, openXmlExpressions, _, _, _) = _calcpadService.Convert(
+                // ForPrint and UiOverrides come from the request, so the caller chooses between
+                // a report (#pre hidden, entered #UI values applied) and the preview layout.
+                var bytes = _calcpadService.ConvertToDocx(
                     request.Content, request.Settings, request.ForceUnwrappedCode, request.Theme, request.SourceFilePath,
-                    forPrint: request.ForPrint, captureOpenXml: true, enableUi: false, uiOverrides: request.UiOverrides,
-                    debug: false, write: request.Write, cancellationToken: cancellationToken);
-
-                using var ms = new MemoryStream();
-                var writer = new OpenXmlWriter(openXmlExpressions.ToList());
-                writer.Convert(html, ms);
-                var bytes = ms.ToArray();
+                    request.ForPrint, request.UiOverrides, request.Write, cancellationToken: cancellationToken);
 
                 FileLogger.LogVerbose("DOCX generated successfully", $"Size: {bytes.Length} bytes");
                 return File(

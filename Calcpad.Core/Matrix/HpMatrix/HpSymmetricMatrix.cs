@@ -781,7 +781,7 @@ namespace Calcpad.Core
             }
         }
 
-        private bool IsDirect(int count) => _rowCount <= 200 || _rowCount <= 1000 && count > _rowCount / 5;
+        private bool IsDirect(int count) => _rowCount <= 1000 && count > _rowCount / 5;
 
         private static HpVector SortEigenValues(double[] d, Unit units, int count, bool reverse)
         {
@@ -821,7 +821,7 @@ namespace Calcpad.Core
                         row[j + j0] = new(Q[j][index]);
 
                     if (combine)
-                        row[0] = new(d[i], units);
+                        row[0] = new(d[reverse ? len - 1 - i : i], units);
                 }
                 return M;
             }
@@ -837,7 +837,7 @@ namespace Calcpad.Core
                     row.SetValue(Q[j][index], j + j0);
 
                 if (combine)
-                    row.SetValue(d[i], 0);
+                    row.SetValue(d[reverse ? len - 1 - i : i], 0);
             }
             return hpM;
         }

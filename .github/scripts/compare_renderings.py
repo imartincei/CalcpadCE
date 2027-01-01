@@ -50,7 +50,9 @@ import logging
 import math
 import os
 import re
+import shutil
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -324,39 +326,6 @@ def _stub_path(cpd_path: Path) -> Path:
     return cpd_path.with_suffix(".html.stub")
 
 
-def _runtime_settings_path(cli_path: Path) -> Path:
-    if os.name == "nt":
-        return cli_path.parent / "Settings.xml"
-
-    return Path.home() / "Documents" / ".config" / "calcpad" / "Settings.xml"
-
-
-def _prepare_runtime_settings(cli_path: Path) -> tuple[Path, bytes | None]:
-    if not COMPARISON_SETTINGS.is_file():
-        raise FileNotFoundError(f"Comparison settings file not found: {COMPARISON_SETTINGS}")
-
-    runtime_settings = _runtime_settings_path(cli_path)
-    try:
-        original = runtime_settings.read_bytes() if runtime_settings.exists() else None
-        runtime_settings.parent.mkdir(parents=True, exist_ok=True)
-        runtime_settings.write_bytes(COMPARISON_SETTINGS.read_bytes())
-    except OSError as exc:
-        raise RuntimeError(f"Cannot prepare runtime Settings.xml at {runtime_settings}: {exc}") from exc
-
-    return runtime_settings, original
-
-
-def _restore_runtime_settings(runtime_settings: Path, original: bytes | None) -> None:
-    try:
-        if original is None:
-            if runtime_settings.exists():
-                runtime_settings.unlink()
-        else:
-            runtime_settings.write_bytes(original)
-    except OSError as exc:
-        raise RuntimeError(f"Cannot restore runtime Settings.xml at {runtime_settings}: {exc}") from exc
-
-
 def _read_normalized(path: Path) -> bytes:
     return _normalize_eol(path.read_bytes())
 
@@ -518,11 +487,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cli_path = find_cli(REPO_ROOT)
         cpd_paths = _discover()
-        runtime_settings, original_settings = _prepare_runtime_settings(cli_path)
-        try:
-            rendered_by_cpd = render_many(cli_path, cpd_paths, extra_env=STUB_RENDER_ENV)
-        finally:
-            _restore_runtime_settings(runtime_settings, original_settings)
+        with tempfile.TemporaryDirectory() as settings_dir:
+            shutil.copyfile(COMPARISON_SETTINGS, Path(settings_dir) / "Settings.xml")
+            env = {**STUB_RENDER_ENV, "CALCPAD_SETTINGS_DIR": settings_dir}
+            rendered_by_cpd = render_many(cli_path, cpd_paths, extra_env=env)
     except FileNotFoundError as exc:
         print(exc, file=sys.stderr)
         return 1

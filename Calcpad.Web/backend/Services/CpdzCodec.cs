@@ -10,7 +10,7 @@ namespace Calcpad.Server.Services
     /// <c>PK</c> signature) holding a deflated <c>code.cpd</c> entry plus referenced images —
     /// and encoding preserves whichever shape the original had.
     /// </summary>
-    internal static class CpdzCodec
+    public static class CpdzCodec
     {
         private const string CodeEntryName = "code.cpd";
 

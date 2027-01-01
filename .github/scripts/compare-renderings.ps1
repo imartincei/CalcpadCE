@@ -12,7 +12,7 @@ $exitCode = 0
 try {
     Write-Host "Building Calcpad CLI..." -ForegroundColor Blue
     Remove-Item -Recurse -Force $CliBuildDir -ErrorAction SilentlyContinue
-    dotnet publish (Join-Path $RepoRoot 'Calcpad.Cli\Calcpad.Cli.csproj') -c Release -o $CliBuildDir
+    dotnet publish (Join-Path $RepoRoot 'Calcpad.Web\frontend\calcpad-cli\Calcpad.Cli.csproj') -c Release -o $CliBuildDir
 
     Write-Host "Setting up Python venv..." -ForegroundColor Blue
     python -m venv $VenvDir

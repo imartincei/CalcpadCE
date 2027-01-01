@@ -222,30 +222,17 @@ namespace Calcpad.Core
         private static SymmetricMatrix MSolveForU(UpperTriangularMatrix U)
         {
             var m = U.RowCount;
-            var I = Identity(m);
-            var result = new Vector[m];
+            var M = new SymmetricMatrix(m);
             Parallel.For(0, m, j =>
             {
+                var e = new Vector(m);
+                e[j] = RealValue.One;
                 var x = new RealValue[m];
-                FwdAndBackSubst(U, I._rows[j], x);
-                result[j] = new(x);
-            });
-            for (int j = m - 1; j >= 0; --j)
-            {
-                var M_j = I._rows[j];
-                var col = result[j];
+                FwdAndBackSubst(U, e, x);
+                var M_j = M._rows[j];
                 for (int i = m - 1; i >= j; --i)
-                    M_j[i - j] = col[i - j];
-            }
-            return I;
-        }
-
-        private static SymmetricMatrix Identity(int n)
-        {
-            var M = new SymmetricMatrix(n);
-            for (int i = 0; i < n; ++i)
-                M[i, i] = RealValue.One;
-
+                    M_j[i - j] = x[i];
+            });
             return M;
         }
 
@@ -721,7 +708,7 @@ namespace Calcpad.Core
                     row[j + j0] = Q[j][index];
 
                 if (combine)
-                    row[0] = d[i];
+                    row[0] = d[reverse ? len - 1 - i : i];
             }
             return M;
         }

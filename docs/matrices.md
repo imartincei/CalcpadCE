@@ -1673,7 +1673,7 @@ $n_e$
     If $n_e$ > 0 the first $n_e$ lowest eigenvalues are returned in ascending order.
     If $n_e$ < 0 the first $n_e$ largest eigenvalues are returned in descending order.
     If $n_e = 0$ or omitted, all eigenvalues are returned in ascending order.
-    If *M* is a high-performance symmetric matrix and the number of rows is > 200 calculations are performed by using iterative symmetric Lanczos solver.
+    If *M* is a high-performance symmetric matrix and no more than one fifth of the eigenvalues are requested, or the number of rows is > 1000, calculations are performed by using iterative symmetric Lanczos solver.
     Otherwise, direct symmetric QL algorithm with implicit shifts is used.
 
 !!! example

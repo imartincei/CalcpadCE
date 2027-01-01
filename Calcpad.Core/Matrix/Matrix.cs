@@ -2087,7 +2087,7 @@ namespace Calcpad.Core
 
         internal virtual RealValue Count(RealValue value)
         {
-            if (_type == MatrixType.Full || _type == MatrixType.LowerTriangular || !value.Equals(RealValue.Zero))
+            if (_type == MatrixType.Full || !value.Equals(RealValue.Zero))
             {
                 var count = 0d;
                 for (int i = 0, len = _rows.Length; i < len; ++i)

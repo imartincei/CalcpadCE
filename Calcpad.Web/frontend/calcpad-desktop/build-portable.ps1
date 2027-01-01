@@ -55,16 +55,17 @@ Copy-Item (Join-Path $ReleaseDir 'version.txt') -Destination $StageDir
 # Mirrors bundle.resources in tauri.conf.json + tauri.windows.conf.json.
 $resourceFiles = '*.dll', '*.html', 'Calcpad.Server.exe', 'Calcpad.Server.deps.json',
     'Calcpad.Server.runtimeconfig.json', 'Calcpad.Server.staticwebassets.endpoints.json',
+    'Cli.exe', 'Cli.deps.json', 'Cli.runtimeconfig.json', 'Settings.xml',
     'appsettings.json', 'THIRD-PARTY-NOTICES.txt', 'LICENSE.txt'
 foreach ($pattern in $resourceFiles) {
     Copy-Item -Path (Join-Path $BinariesDir $pattern) -Destination $StageDir
 }
-foreach ($sub in 'bg', 'zh', 'Fonts') {
+foreach ($sub in 'bg', 'zh', 'doc', 'Fonts') {
     Copy-Item -Recurse -Path (Join-Path $BinariesDir $sub) -Destination (Join-Path $StageDir $sub)
 }
 Copy-Item -Recurse -Path (Join-Path $ScriptDir 'src-tauri\agent-docs') -Destination (Join-Path $StageDir 'agent-docs')
 
-foreach ($required in 'CalcpadCE.exe', 'Calcpad.Server.exe', 'Calcpad.Server.dll', 'template.html') {
+foreach ($required in 'CalcpadCE.exe', 'Calcpad.Server.exe', 'Calcpad.Server.dll', 'Cli.exe', 'Cli.dll', 'template.html') {
     if (-not (Test-Path (Join-Path $StageDir $required))) {
         throw "Portable staging is missing $required"
     }

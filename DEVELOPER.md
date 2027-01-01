@@ -68,7 +68,7 @@ If you want to override this behavior (for whatever reason) and overwrite all de
 
 .NET SDK 10, Python and NPM need to be installed.
 
-Install the following Python/NPM dependencies and build Calcpad.Cli:
+Install the following Python/NPM dependencies and build the CLI:
 
 ```pwsh
 pip install mkdocs
@@ -76,7 +76,7 @@ npm install --no-save --package-lock=false --prefix . mathjax@4 @mathjax/mathjax
 cp -r node_modules/mathjax/* docs/javascripts/mathjax/
 md -f docs/javascripts/mathjax/output/fonts/mathjax-newcm
 cp -r node_modules/@mathjax/mathjax-newcm-font/* docs/javascripts/mathjax/output/fonts/mathjax-newcm/
-dotnet build Calcpad.Cli
+dotnet build Calcpad.Web/frontend/calcpad-cli
 ```
 
 The example `.cpd` files are rendered via a hook when the documentation is built.
