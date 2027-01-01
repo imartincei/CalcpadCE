@@ -1,4 +1,4 @@
-'<!-- One function of each kind: structure, data, search, norms, products, scalar math, and units. -->
+'<!-- One function of each kind: structure, data, search, norms, products, scalar math, logic, interpolation, and units. -->
 '<h2>Vector Functions</h2>
 a = [3; -4; 12; 3]
 
@@ -51,6 +51,20 @@ sqrt([4; 9; 16])
 sum(u)
 max(u)
 average(u)
+
+'<h3>Logical functions</h3>
+'<b>not</b> works on each element. The others return one value for all elements, and <b>xor</b> is 1 if the number of true values is odd.
+not([0; 2; 0])
+and([1; 0; 1])
+or([1; 0; 1])
+xor([1; 0; 1])
+
+'<h3>Interpolation</h3>
+'The first argument is a position in the vector.
+p = [0; 2; 6]
+take(2; p)
+line(1.5; p)
+spline(1.5; p)
 
 '<h3>Units</h3>
 '<b>getunits</b> reads the unit of the first element.

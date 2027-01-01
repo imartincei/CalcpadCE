@@ -1,5 +1,5 @@
 <div class="calcpad-output">
- <!-- Each operator with two vectors and with a scalar, with units, and with vectors of different length. -->
+ <!-- Each operator with two vectors, and examples with scalars, units, and vectors of different length. -->
  <h2>Vector Operators</h2>
  <p>All operators work element by element, including multiplication.</p>
  <p>
@@ -467,6 +467,20 @@
    &gt; 0 =
    <b class="b0">[</b>
    1 0 1
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>A minus sign in front changes the sign of each element:</p>
+ <p>
+  <span class="eq">
+   -
+   <var>
+    <span class="vec">⃗</span>
+    a
+   </var>
+   =
+   <b class="b0">[</b>
+   -7 4 -3
    <b class="b0">]</b>
   </span>
  </p>

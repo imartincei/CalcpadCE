@@ -1,4 +1,4 @@
-'<!-- Each operator with two matrices, a scalar, and a vector, with and without units. -->
+'<!-- Each operator with two matrices, and examples with scalars, vectors, and units. -->
 '<h2>Matrix Operators</h2>
 A = [6; -4|3; 8]
 B = [2; 4|3; 5]
@@ -37,6 +37,7 @@ C ⊕ D
 A + 2
 12/B
 A > 0
+-A
 
 '<h3>With a vector</h3>
 'A vector is used as a column matrix.

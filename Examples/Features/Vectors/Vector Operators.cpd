@@ -1,4 +1,4 @@
-'<!-- Each operator with two vectors and with a scalar, with units, and with vectors of different length. -->
+'<!-- Each operator with two vectors, and examples with scalars, units, and vectors of different length. -->
 '<h2>Vector Operators</h2>
 'All operators work element by element, including multiplication.
 a = [7; -4; 3]
@@ -39,6 +39,8 @@ a + 2
 b^2
 2^b
 a > 0
+'A minus sign in front changes the sign of each element:
+-a
 
 '<h3>Units</h3>
 'Units are converted, and the result of a sum has the units of the first vector.

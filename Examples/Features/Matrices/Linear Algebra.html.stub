@@ -1,5 +1,5 @@
 <div class="calcpad-output">
- <!-- Decompositions, eigenvalues, and systems of equations, each checked by multiplying back. -->
+ <!-- Decompositions, eigenvalues, and systems of equations, with a check of the results. -->
  <h2>Linear Algebra</h2>
  <p>
   <span class="eq">
@@ -752,6 +752,11 @@
  </p>
  <p>
   <span class="eq">
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   =
    <b>clsolve</b>
    (
    <b>
@@ -765,6 +770,22 @@
    )  =
    <b class="b0">[</b>
    1.03 1.94 4.62
+   <b class="b0">]</b>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>A</var>
+   </b>
+   ·
+   <var>
+    <span class="vec">⃗</span>
+    x
+   </var>
+   =
+   <b class="b0">[</b>
+   8 21 27
    <b class="b0">]</b>
   </span>
  </p>

@@ -460,6 +460,27 @@
             Assert.Equal("1", calc.ToString());
 
         }
+        [Fact]
+        [Trait("Category", "HPScalarFunctions")]
+        public void HPVectorWithUnfilledZeros()
+        {
+            var calc = new TestCalc(new());
+            calc.Run(["v = vector_hp(220)", "v.1 = 1", "v.2 = 2", "w = exp(v)"]);
+            Assert.Equal(1d, calc.Run("w.220"), 1e-15);
+            Assert.Equal(Math.E + Math.E * Math.E + 218d, calc.Run("sum(w)"), 1e-10);
+            Assert.Equal(218d, calc.Run("count(cos(v); 1; 1)"));
+            Assert.Equal(0d, calc.Run("min(v)"));
+        }
+        [Theory]
+        [InlineData("ishp(5)", 0d)]
+        [InlineData("ishp(hp(5))", 1d)]
+        [InlineData("sum(hp(5))", 5d)]
+        [InlineData("ishp(hp(hp([1; 2])))", 1d)]
+        [InlineData("sum(hp(hp([1; 2])))", 3d)]
+        [InlineData("ishp(hp(hp([1; 2|3; 4])))", 1d)]
+        [Trait("Category", "HPScalarFunctions")]
+        public void HPOfScalarAndHPValue(string expression, double expected) =>
+            Assert.Equal(expected, new TestCalc(new()).Run(expression));
         #endregion
     }
 }

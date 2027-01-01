@@ -1,4 +1,4 @@
-'<!-- One function of each kind: rows and columns, joining, data, products, norms, and units. -->
+'<!-- One function of each kind: rows and columns, joining, data, math, logic, interpolation, products, and units. -->
 '<h2>Matrix Functions</h2>
 A = [5; 2; 3|4; 9; 1|6; 8; 7]
 
@@ -40,6 +40,20 @@ mnorm_1(B)
 mnorm_e(B)
 sqrt([4; 9|16; 25])
 sum(B)
+
+'<h3>Logical functions</h3>
+'<b>not</b> works on each element, and the others return one value.
+not([1; 0|0; 1])
+and([1; 0|0; 1])
+or([1; 0|0; 1])
+xor([1; 0|0; 1])
+
+'<h3>Interpolation</h3>
+'The first two arguments are the row and the column.
+T = [1; 2; 5|3; 6; 15|5; 10; 25]
+take(2; 3; T)
+line(1.5; 2.5; T)
+spline(1.5; 2.5; T)
 
 '<h3>Products</h3>
 C = [0; 1|1; 0]

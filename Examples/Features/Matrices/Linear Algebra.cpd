@@ -1,4 +1,4 @@
-'<!-- Decompositions, eigenvalues, and systems of equations, each checked by multiplying back. -->
+'<!-- Decompositions, eigenvalues, and systems of equations, with a check of the results. -->
 '<h2>Linear Algebra</h2>
 A = copy([4; 2; 0|2; 5; 2|0; 2; 5]; symmetric(3); 1; 1)
 
@@ -37,7 +37,8 @@ b = [8; 21; 27]
 x = lsolve(A; b)
 A*x
 'For a symmetric, positive definite matrix, <b>clsolve</b> is faster:
-clsolve(A; b)
+x = clsolve(A; b)
+A*x
 'Several right-hand sides at once:
 X = msolve(A; [8; 4|21; 2|27; 0])
 A*X

@@ -1,5 +1,5 @@
 <div class="calcpad-output">
- <!-- One function of each kind: rows and columns, joining, data, products, norms, and units. -->
+ <!-- One function of each kind: rows and columns, joining, data, math, logic, interpolation, products, and units. -->
  <h2>Matrix Functions</h2>
  <p>
   <span class="eq">
@@ -758,6 +758,156 @@
     <var>B</var>
    </b>
    )  = 10
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Logical functions</h3>
+ <b>not</b>
+ works on each element, and the others return one value.
+ <p>
+  <span class="eq">
+   <b>not</b>
+   (
+   <span class="b0">[</span>
+   1; 0
+   <span class="b0">|</span>
+   0; 1
+   <span class="b0">]</span>
+   )  =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">0</span>
+     <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">0</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>and</b>
+   (
+   <span class="b0">[</span>
+   1; 0
+   <span class="b0">|</span>
+   0; 1
+   <span class="b0">]</span>
+   )  = 0
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>or</b>
+   (
+   <span class="b0">[</span>
+   1; 0
+   <span class="b0">|</span>
+   0; 1
+   <span class="b0">]</span>
+   )  = 1
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>xor</b>
+   (
+   <span class="b0">[</span>
+   1; 0
+   <span class="b0">|</span>
+   0; 1
+   <span class="b0">]</span>
+   )  = 0
+  </span>
+ </p>
+ <p>
+ </p>
+ <h3>Interpolation</h3>
+ <p>The first two arguments are the row and the column.</p>
+ <p>
+  <span class="eq">
+   <b>
+    <var>T</var>
+   </b>
+   =
+   <span class="b0">[</span>
+   1; 2; 5
+   <span class="b0">|</span>
+   3; 6; 15
+   <span class="b0">|</span>
+   5; 10; 25
+   <span class="b0">]</span>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">1</span>
+     <span class="td">2</span>
+     <span class="td">5</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">3</span>
+     <span class="td">6</span>
+     <span class="td">15</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">5</span>
+     <span class="td">10</span>
+     <span class="td">25</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>take</b>
+   ( 2; 3;
+   <b>
+    <var>T</var>
+   </b>
+   )  = 15
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>line</b>
+   ( 1.5; 2.5;
+   <b>
+    <var>T</var>
+   </b>
+   )  = 7
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   <b>spline</b>
+   ( 1.5; 2.5;
+   <b>
+    <var>T</var>
+   </b>
+   )  = 6.62
   </span>
  </p>
  <p>

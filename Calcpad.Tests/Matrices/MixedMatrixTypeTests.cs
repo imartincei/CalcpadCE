@@ -40,6 +40,17 @@ namespace Calcpad.Tests
             return data;
         }
 
+        public static TheoryData<string, string, bool> PairsAndSameTypes()
+        {
+            var data = Pairs();
+            foreach (var type in Types)
+            {
+                data.Add(type, type, false);
+                data.Add(type, type, true);
+            }
+            return data;
+        }
+
         public static TheoryData<string, bool> AllTypes()
         {
             var data = new TheoryData<string, bool>();
@@ -53,30 +64,37 @@ namespace Calcpad.Tests
 
         private static string Hp(string expression, bool hp) => hp ? $"hp({expression})" : expression;
 
-        private static TestCalc Setup(string a, string b, bool hp, string sizeA = "3; 3", string sizeB = "3; 3")
+        private static TestCalc Setup(string a, string b, bool hp, string sizeA = "3; 3", string sizeB = "3; 3",
+            string unitA = "1", string unitB = "1")
         {
             var calc = new TestCalc(new() { Decimals = 10 });
             var matrix = hp ? "matrix_hp" : "matrix";
             calc.Run([
                 $"A = {Hp(a, hp)}",
                 $"B = {Hp(b, hp)}",
-                $"A_full = copy(A; {matrix}({sizeA}); 1; 1)",
-                $"B_full = copy(B; {matrix}({sizeB}); 1; 1)"
+                $"A_full = copy(A; {matrix}({sizeA})*{unitA}; 1; 1)",
+                $"B_full = copy(B; {matrix}({sizeB})*{unitB}; 1; 1)"
             ]);
             return calc;
         }
 
         private static void AssertSameAsFull(TestCalc calc, IEnumerable<string> operators)
         {
-            List<string> expected = [], actual = [];
+            List<string> expected = [], actual = [], inFunction = [];
             foreach (var o in operators)
             {
                 calc.Run($"A_full {o} B_full");
-                expected.Add($"{o} {calc}");
+                expected.Add(Result(o));
                 calc.Run($"A {o} B");
-                actual.Add($"{o} {calc}");
+                actual.Add(Result(o));
+                calc.Run([$"f(x; y) = x {o} y", "f(A; B)"]);
+                inFunction.Add(Result(o));
             }
             Assert.Equal(expected, actual);
+            Assert.Equal(expected, inFunction);
+
+            // Undefined can have a unit or not, depending on the matrix type.
+            string Result(string o) => $"{o} {calc}".Replace("Undefined m", "Undefined ");
         }
 
         [Theory]
@@ -84,6 +102,30 @@ namespace Calcpad.Tests
         [Trait("Category", "MixedMatrixTypes")]
         public void SameResultAsFullMatrices(string left, string right, bool hp) =>
             AssertSameAsFull(Setup(Left(left), Right(right), hp), [.. ElementwiseOperators, "*"]);
+
+        [Theory]
+        [MemberData(nameof(PairsAndSameTypes))]
+        [Trait("Category", "MixedMatrixTypes")]
+        public void SameResultAsFullMatricesWithUnits(string left, string right, bool hp)
+        {
+            // Standard matrices have no units in the zeros outside their structure.
+            var (unitA, unitB) = hp ? ("1m", "1dm") : ("1", "1");
+            AssertSameAsFull(Setup(Left(left) + "*1m", Right(right) + "*1dm", hp, unitA: unitA, unitB: unitB),
+                ElementwiseOperators.Except(["^", "⦼"]));
+            AssertSameAsFull(Setup(Left(left) + "*1m", Right(right), hp, unitA: unitA), ["⦼"]);
+        }
+
+        [Theory]
+        [InlineData("vec2diag([1m; 2m])", "vec2diag([10dm; 5dm])", "2m", "2.5m")]
+        [InlineData("mfill(ltriang(2); 1)*1m", "mfill(ltriang(2); 5)*1dm", "1.5m", "1.5m")]
+        [InlineData("mfill(utriang(2); 1)*1m", "mfill(utriang(2); 5)*1dm", "1.5m", "1.5m")]
+        [InlineData("mfill(symmetric(2); 1)*1m", "mfill(symmetric(2); 5)*1dm", "1.5m", "1.5m")]
+        [Trait("Category", "MixedMatrixTypes")]
+        public void SpecialMatricesWithScaledUnits(string a, string b, params string[] diagonal)
+        {
+            Assert.Equal(diagonal, new TestCalc(new()).Elements($"{a} + {b}", "(1; 1)", "(2; 2)"));
+            Assert.Equal(diagonal, new TestCalc(new()).Elements($"hp({a}) + hp({b})", "(1; 1)", "(2; 2)"));
+        }
 
         [Theory]
         [InlineData(false)]

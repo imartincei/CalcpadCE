@@ -1,4 +1,4 @@
-'<!-- Ten integrals with known values, calculated with Integral and Area, with the errors in a table. -->
+'<!-- Ten integrals with known values, calculated with Integral and Area, with a check of each result in a table. -->
 '<h2>Numerical Integration</h2>
 #rad
 '<b>Integral</b> is best for smooth functions, also when they are infinite at an end. <b>Area</b> is safer for functions with corners or jumps.

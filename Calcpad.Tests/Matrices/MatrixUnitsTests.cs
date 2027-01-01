@@ -32,6 +32,9 @@ namespace Calcpad.Tests
         [InlineData("A > B", "0", "1", "0", "1")]
         [InlineData("A ≤ B", "1", "0", "1", "0")]
         [InlineData("A ≥ B", "1", "1", "0", "1")]
+        [InlineData("(A - 1m) ∧ B", "0", "1", "1", "1")]
+        [InlineData("(A - 1m) ∨ (B - 10dm)", "0", "1", "1", "1")]
+        [InlineData("(A - 1m) ⊕ B", "1", "0", "0", "0")]
         [Trait("Category", "MatrixUnits")]
         public void MatrixWithMatrix(string expression, params string[] expected)
         {
@@ -51,6 +54,8 @@ namespace Calcpad.Tests
         [InlineData("120dm/A", "12", "6", "4", "3")]
         [InlineData("120dm÷A", "12", "6", "4", "3")]
         [InlineData("50dm\\A", "5", "2", "1", "1")]
+        [InlineData("12/A ≡ [12m^-1; 6m^-1|4m^-1; 3m^-1]", "1", "1", "1", "1")]
+        [InlineData("-A", "-1m", "-2m", "-3m", "-4m")]
         [InlineData("A ≥ 20dm", "0", "1", "1", "1")]
         [InlineData("20dm ≥ A", "1", "1", "0", "0")]
         [Trait("Category", "MatrixUnits")]
@@ -120,6 +125,26 @@ namespace Calcpad.Tests
             Assert.Equal(["1m", "2m", "3m", "4m"], calc.Elements("hp([1m; 20dm|300cm; 4m])", Indexes));
             var ex = Assert.Throws<MathParserException>(() => calc.Run("hp([1m; 2m|3kg; 4m])"));
             Assert.Equal("CPD-5422", ex.Code);
+        }
+
+        [Theory]
+        [InlineData("T + U", "15°C", "40°C", "70°C")]
+        [InlineData("T - U", "5°C", "0°C", "-10°C")]
+        [InlineData("T < U", "0", "0", "1")]
+        [InlineData("T + 4°C", "14°C", "24°C", "34°C")]
+        [InlineData("4°C - T", "-6°C", "-16°C", "-26°C")]
+        [InlineData("T/5°C", "2", "4", "6")]
+        [InlineData("T ≥ 20°C", "0", "1", "1")]
+        [Trait("Category", "MatrixUnits")]
+        public void ColumnMatrixWithTemperatures(string expression, params string[] expected)
+        {
+            string[] indexes = ["(1; 1)", "(2; 1)", "(3; 1)"];
+            foreach (var hp in new[] { "", "hp" })
+            {
+                var calc = new TestCalc(new());
+                calc.Run([$"T = {hp}(vec2col([10°C; 20°C; 30°C]))", $"U = {hp}(vec2col([5°C; 20°C; 40°C]))"]);
+                Assert.Equal(expected, calc.Elements(expression, indexes));
+            }
         }
     }
 }

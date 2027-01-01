@@ -1,5 +1,5 @@
 <div class="calcpad-output">
- <!-- Each operator with two matrices, a scalar, and a vector, with and without units. -->
+ <!-- Each operator with two matrices, and examples with scalars, vectors, and units. -->
  <h2>Matrix Operators</h2>
  <p>
   <span class="eq">
@@ -823,6 +823,33 @@
      </span>
      <span class="td">1</span>
      <span class="td">1</span>
+     <span class="td">
+     </span>
+    </span>
+   </span>
+  </span>
+ </p>
+ <p>
+  <span class="eq">
+   -
+   <b>
+    <var>A</var>
+   </b>
+   =
+   <span class="matrix">
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">-6</span>
+     <span class="td">4</span>
+     <span class="td">
+     </span>
+    </span>
+    <span class="tr">
+     <span class="td">
+     </span>
+     <span class="td">-3</span>
+     <span class="td">-8</span>
      <span class="td">
      </span>
     </span>
