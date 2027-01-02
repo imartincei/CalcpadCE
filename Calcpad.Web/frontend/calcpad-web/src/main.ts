@@ -2093,7 +2093,7 @@ async function bootstrap(): Promise<void> {
         isDesktop: isTauri,
         isWebOrDesktop: true,
     };
-    const sidebarApp = createApp(CalcpadAppVue, { versionConfig, appVersion });
+    const sidebarApp = createApp(CalcpadAppVue, { versionConfig });
     sidebarApp.use(i18n);
     const sidebarInstance = sidebarApp.mount('#vue-sidebar') as unknown as {
         switchTab(tabId: string): void;

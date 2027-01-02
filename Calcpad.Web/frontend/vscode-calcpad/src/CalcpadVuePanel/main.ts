@@ -19,7 +19,6 @@ const app = createApp(CalcpadApp, {
     isDesktop: false,
     isWebOrDesktop: false,
   },
-  appVersion: import.meta.env.VITE_APP_VERSION,
 })
 app.use(createCalcpadI18n(readLocaleSetting()))
 app.mount('#app')

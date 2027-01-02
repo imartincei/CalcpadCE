@@ -767,10 +767,6 @@
       <div v-if="searchActive && !anyVisible" class="no-results">
         No settings found for "{{ searchQuery.trim() }}"
       </div>
-
-      <div v-if="appVersion" class="about-footer">
-        <span class="app-version">CalcpadCE v{{ appVersion }}</span>
-      </div>
     </div>
   </div>
 </template>
@@ -844,7 +840,6 @@ interface Props {
   initialUserName?: string
   /** A setting to bring into view and focus, by its section and input id, or by its setting id. */
   focusRequest?: { section: string; id: string; settingId?: string } | null
-  appVersion?: string
   pdfSettings?: PdfSettings
   customizations?: UserCustomizations
   hostHotkeys?: HotkeyBinding[]
@@ -880,7 +875,6 @@ const props = withDefaults(defineProps<Props>(), {
   initialAvailableFonts: () => [],
   initialUserName: '',
   focusRequest: null,
-  appVersion: '',
   pdfSettings: () => ({ ...DEFAULT_PDF_SETTINGS }),
   customizations: () => readCustomizations(() => undefined),
   hostHotkeys: () => []
@@ -1826,17 +1820,6 @@ watch(
 
 .diagnostics-button {
   width: 100%;
-}
-
-.app-version {
-  color: var(--vscode-descriptionForeground);
-}
-
-.about-footer {
-  margin-top: 24px;
-  padding-top: 12px;
-  border-top: 1px solid var(--vscode-panel-border);
-  text-align: center;
 }
 
 .no-results {
