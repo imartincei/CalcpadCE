@@ -689,6 +689,40 @@ namespace Calcpad.Tests
         }
 
         /// <summary>The box already holds it, so the substituted form in front of it is noise.</summary>
+        private static string RenderNotCalculated(string source)
+        {
+            var parser = new ExpressionParser { Settings = new Settings(), EnableUi = true, ShowErrorLines = false };
+            parser.Parse(source, false, false);
+            return parser.HtmlResult;
+        }
+
+        [Theory]
+        [InlineData("10m", "10m")]
+        [InlineData("10 kN/m^2", "10kN/m^2")]
+        public void Entry_ForceUnitsFalse_PutsTheUnitInTheBox_BeforeCalculating(string source, string value)
+        {
+            var line = $"#UI {{\"forceUnits\": false}} L = {source}";
+            Assert.Contains($"value=\"{value}\"", RenderNotCalculated(line));
+            Assert.Contains($"value=\"{value}\"", Render("#noc\n" + line, enableUi: true));
+        }
+
+        [Theory]
+        [InlineData("#UI L = 10m", "value=\"10\"", "<i>m</i>")]
+        [InlineData("#UI {\"forceUnits\": false} L = 10m", "value=\"10m\"", "")]
+        [InlineData("a = 3\n#UI {\"allowExpression\": true} L = a*2m", "value=\"a*2m\"", "")]
+        [InlineData("#UI {\"type\": \"checkbox\"} f = 1", "calcpad-ui-checkbox", " checked>")]
+        [InlineData("#UI {\"type\": \"dropdown\", \"keys\": [\"A\", \"B\"], \"values\": [\"1m\", \"2m\"]} g = 2m", "calcpad-ui-dropdown", "value=\"2m\" selected>")]
+        [InlineData("#UI {\"type\": \"radio\", \"keys\": [\"A\", \"B\"], \"values\": [\"1m\", \"2m\"]} g = 2m", "calcpad-ui-radio", "value=\"2m\" checked>")]
+        public void Control_IsShownUnderNoVar(string source, string control, string state)
+        {
+            foreach (var html in new[] { Render("#novar\n" + source, enableUi: true), RenderNotCalculated("#novar\n" + source) })
+            {
+                Assert.Contains(control, html);
+                Assert.Contains(state, html);
+                Assert.DoesNotContain("<var>L</var>", html);
+            }
+        }
+
         [Fact]
         public void Entry_AllowExpression_DropsTheSubstitutedEquation()
         {
