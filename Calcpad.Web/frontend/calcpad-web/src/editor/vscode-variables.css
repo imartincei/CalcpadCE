@@ -117,7 +117,6 @@
     /* Status bar */
     --vscode-statusBar-background: #007acc;
     --vscode-statusBar-foreground: #ffffff;
-    --vscode-statusBar-hoverBackground: #1f8ad2;
     --vscode-statusBarItem-errorForeground: #ffffff;
     --vscode-statusBarItem-warningForeground: #ffffff;
 
@@ -236,7 +235,6 @@
 
     --vscode-statusBar-background: #007acc;
     --vscode-statusBar-foreground: #ffffff;
-    --vscode-statusBar-hoverBackground: #1f8ad2;
     --vscode-statusBarItem-errorForeground: #ffffff;
     --vscode-statusBarItem-warningForeground: #ffffff;
 

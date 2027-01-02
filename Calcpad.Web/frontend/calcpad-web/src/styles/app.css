@@ -1195,13 +1195,8 @@ button.modal-btn {
     height: 22px;
     background: var(--vscode-statusBar-background, #007acc);
     color: var(--vscode-statusBar-foreground, #fff);
-    cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
-}
-
-#app > .status-bar:hover {
-    background: var(--vscode-statusBar-hoverBackground, #1f8ad2);
 }
 
 .status-problems,
