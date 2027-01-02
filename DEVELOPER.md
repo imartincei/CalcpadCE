@@ -88,7 +88,7 @@ A local webserver will spawn to serve the rendered documentation:
 
 | Branch | Purpose | Docs |
 | --- | --- | --- |
-| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/), updated by pre-release tags |
+| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/), updated by beta tags |
 | `release/X.Y` | Fixes for the stable `X.Y` version, released as `vX.Y.Z`. Only created when a fix is needed | [Site root](https://imartincei.github.io/CalcpadCE/), updated by stable tags |
 | `feat/*`, `fix/*`, `docs/*`, etc. | Short-lived work, merged by PR | PR preview |
 
@@ -96,9 +96,11 @@ A local webserver will spawn to serve the rendered documentation:
 - Only merge a feature into `main` when it is ready for the next beta.
 - Never merge a release branch into `main`, or `main` into a release branch.
 - Document beta features in the normal docs pages on `main`.
-- Docs are deployed when a tag is pushed, so they always match a released version. Only the newest stable tag and the newest pre-release tag are deployed.
+- Docs are deployed when a tag is pushed, so they always match a released version. Only the latest stable and beta releases are deployed.
 
 ### Patching a Stable Release
+
+Items marked with 🫵, require an action by you.
 
 - 🫵 If `release/X.Y` does not exist yet, create it from the latest `vX.Y.Z` tag:
 
@@ -116,7 +118,7 @@ git switch -c fix/my-fix-8.0 --no-track origin/release/8.0
 git cherry-pick -x <commit>
 ```
 
-- 🫵 In the first PR after a release, also set the version in `Directory.Build.props` to the next patch, for example `8.0.1` after `v8.0.0`.
+- 🫵 In the first PR after a release, set the version in `Directory.Build.props` to the next patch with the `-preview` suffix.
 - If the bug does not exist on `main`, or the code has changed too much to cherry-pick, fix it directly in a PR to the release branch.
 - 🫵 When the patch is ready, follow [Stable Release](#stable-release).
 
@@ -129,7 +131,7 @@ They ignore `Directory.Build.props`.
 
 Local desktop, web, extension UI, and server builds use the version in `Directory.Build.props`.
 PR, main, and release branch CI builds use it too, and append the short Git revision.
-Keep it up to date as described below, so that these builds show the version being worked on.
+Keep the `-preview` suffix when bumping the version to distinguish development builds from published releases.
 The VS Code plugin uses a development placeholder when building locally.
 Release packaging uses the resolved version.
 
@@ -141,11 +143,9 @@ The tag you push decides which workflow runs:
 | Tag | Workflow | Result |
 | --- | --- | --- |
 | `vX.Y.Z` | `stable-release-build.yml` | Stable release, marked "Latest" |
-| `vX.Y.Z-<suffix>`, e.g. `v8.0.0-beta.1` or `v8.0.0-rc.2` | `pre-release-build.yml` | Pre-release, **not** marked "Latest" |
+| `vX.Y.Z-<suffix>` | `beta-release-build.yml` | Beta release, **not** marked "Latest" |
 
-Both build the same artifacts: the Windows MSI and setup installers, the Windows portable zip, the Linux desktop packages (`.deb`, `.rpm`, `.pkg.tar.zst`), and the VS Code extension.
-
-Items marked with 🫵, require an action by you.
+Both build the same artifacts.
 
 ### Stable Release
 
@@ -163,27 +163,15 @@ Tag `vX.Y.0` on `main`, and patches (`vX.Y.1` and later) on `release/X.Y`.
 - 🫵 Click on "Publish Release".
 - The `Publish to WinGet` workflow is triggered to create a PR in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+calcpadce) with the Windows setup installer. If it fails, rerun it manually with the release tag.
 - 🫵 Write an announcement on GitHub Discussions.
-- 🫵 After releasing `vX.Y.0`, bump the version in `Directory.Build.props` on `main` to the next beta, for example `8.1.0-beta1` after `v8.0.0`. The previous release branch, if any, is then retired.
+- 🫵 After releasing `vX.Y.0`, bump the version in `Directory.Build.props` on `main` to the next minor beta release with the `-preview` suffix like `X.Y.0-beta1-preview`.
+  The previous release branch, if any, is then retired.
 
-### Pre-Release
+### Beta Release
 
-Same build, but three deliberate differences from the stable flow:
+See Stable Release with the following exceptions:
 
-- **Marked as a pre-release, and not marked "Latest".**
-  The Releases page keeps pointing normal users at the newest stable version.
-- **No generated release notes.**
-  The commit-derived list is noise in the body of a test build, so the release text is only the download table from `.github/pre-release-notes-template.md`.
-  Add comments to draft manually as needed.
-- **No website bump and no WinGet submission.**
-
-The steps:
-- 🫵 Push a tag on `main` in the format `vX.Y.Z-<suffix>`, for example `v8.0.0-beta1`.
-- The artifacts for all platforms are built.
-- A pre-release draft is created on the repo's Releases page.
-- The beta docs are deployed to `/beta/`.
-- 🫵 Edit the draft to say what is being tested and what feedback you want.
-- 🫵 Click on "Publish Release".
-- 🫵 Bump the version in `Directory.Build.props` on `main` to the next pre-release, for example `8.1.0-beta2` after `v8.1.0-beta1`.
-
-In most cases, there is no announcement step on Github: a pre-release is published for testers and is not broadcast.
-Pre-releases should be posted on Discord, and major pre-releases can also be posted in a Github Discussion.
+- GitHub releases keeps the latest stable release marked "Latest".
+- Release notes can be omitted.
+- No website bump and no WinGet submission.
+- Docs are deployed to `/beta` instead of `/`.
+- 🫵 Bump the version in `Directory.Build.props` on `main` to the next beta release with the `-preview` suffix.
