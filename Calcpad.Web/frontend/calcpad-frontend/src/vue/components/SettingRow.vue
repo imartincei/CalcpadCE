@@ -108,11 +108,13 @@ const save = (value: string) => {
 
 <style scoped>
 .setting-row.setting-group {
-  margin-bottom: 12px;
+  margin-bottom: 0;
+  padding-bottom: 12px;
 }
 
 .setting-row.settings-actions {
-  margin-top: 16px;
+  margin-top: 0;
+  padding-top: 4px;
 }
 
 /* The first line shares a row with the buttons; everything after it spans the full width. */
@@ -149,17 +151,28 @@ const save = (value: string) => {
   grid-column: 2;
   grid-row: 1;
   gap: 2px;
+  opacity: var(--setting-actions-opacity, 1);
+}
+
+.setting-row :deep(input[type="number"]::-webkit-inner-spin-button) {
+  opacity: var(--setting-actions-opacity, 1);
+}
+
+@media (hover: hover) {
+  .setting-row:not(:hover):not(:has(.setting-row-action:focus-visible)) {
+    --setting-actions-opacity: 0;
+  }
 }
 
 .setting-row-action {
   min-width: 22px;
   height: 22px;
-  padding: 0 4px;
+  padding: 0 1px;
   border: none;
   background: transparent;
   color: var(--vscode-descriptionForeground);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1;
   border-radius: 3px;
 }
@@ -170,8 +183,15 @@ const save = (value: string) => {
 }
 
 .setting-row-action.hotkey.active {
+  padding: 0 4px;
+  font-size: 12px;
   font-family: monospace;
   border: 1px solid var(--vscode-widget-border);
+}
+
+.setting-row-action.star {
+  font-size: 20px;
+  padding-bottom: 2px;
 }
 
 .setting-row-action.star.active {
