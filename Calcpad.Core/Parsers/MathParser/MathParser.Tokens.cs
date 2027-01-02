@@ -18,7 +18,6 @@
             Constant,
             Variable,
             Unit,
-            Input,
             Vector,
             Matrix,
             Array,
@@ -169,8 +168,7 @@
                 }
                 if (t.Type == TokenTypes.Unit ||
                     t.Type == TokenTypes.Constant ||
-                    t.Type == TokenTypes.Variable ||
-                    t.Type == TokenTypes.Input)
+                    t.Type == TokenTypes.Variable)
                 {
                     IScalarValue v = RealValue.Zero;
                     if (t is ValueToken vt)

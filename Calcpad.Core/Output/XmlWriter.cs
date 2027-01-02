@@ -23,34 +23,6 @@ namespace Calcpad.Core
         </w:rPr>");
         internal static readonly string UnitProduct = Run("·", NormalText);
         internal override string UnitString(Unit units) => units.Xml;
-        internal override string FormatInput(string s, Unit units, int line, bool isCalculated)
-        {
-            const string format1 =
-            @$"<w:rPr>
-                <w:color w:val=""FF0000"" />
-                <w:shd w:fill=""FFFCCC"" />
-            </w:rPr>";
-            const string format2 =
-            @$"<w:rPr>
-                <w:u />
-                <w:shd w:val=""clear"" w:color=""auto"" w:fill=""FFFCCC"" />
-            </w:rPr>";
-            const string format3 =
-            @$"<w:rPr>
-                <w:shd w:val=""clear"" w:color=""auto""  w:fill=""FFFCCC"" />
-            </w:rPr>";
-            string output;
-            if (s == "?")
-                output = Run(s, format1);
-            else if (isCalculated)
-                output = Run(s, format2);
-            else
-                output = Run(s, format3);
-
-            return units is null ? output : output + units.Xml;
-        }
-
-
         internal override string AppendSubscript(string sa, string sb)
         {
             var s = sb.StartsWith('<') ? Run(".") + sb : Run("." + sb);

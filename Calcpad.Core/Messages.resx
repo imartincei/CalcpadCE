@@ -157,9 +157,21 @@
   <data name="Stack_empty_Invalid_expression" xml:space="preserve">
         <value>Stack empty. Invalid expression.</value>
     </data>
-  <data name="Undefined_input_field" xml:space="preserve">
-        <value>Undefined input field.</value>
-    </data>
+  <data name="Input_field_without_value" xml:space="preserve">
+    <value>Input field without a value. Use #UI instead.</value>
+  </data>
+  <data name="Obsolete_input_field_0" xml:space="preserve">
+    <value>?{{ }} no longer creates an input field, so {0} is a fixed value. Declare the input with #UI instead.</value>
+  </data>
+  <data name="Obsolete_input_values" xml:space="preserve">
+    <value>The values in #{ } are ignored. Declare the inputs with #UI instead.</value>
+  </data>
+  <data name="Obsolete_input_keyword" xml:space="preserve">
+    <value>#input is ignored. Use #pause and #UI instead.</value>
+  </data>
+  <data name="Obsolete_saved_input_values" xml:space="preserve">
+    <value>Input values saved by an older version are ignored. Declare the inputs with #UI instead.</value>
+  </data>
   <data name="Undefined_variable_or_units_0" xml:space="preserve">
         <value>Undefined variable or units: "{0}".</value>
     </data>

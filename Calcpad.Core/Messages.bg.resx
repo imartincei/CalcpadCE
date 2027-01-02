@@ -160,9 +160,21 @@
   <data name="Stack_empty_Invalid_expression" xml:space="preserve">
         <value>Стекът е празен. Невалиден израз.</value>
     </data>
-  <data name="Undefined_input_field" xml:space="preserve">
-        <value>Недефинирано поле за въвеждане.</value>
-    </data>
+  <data name="Input_field_without_value" xml:space="preserve">
+    <value>Поле за въвеждане без стойност. Използвайте #UI.</value>
+  </data>
+  <data name="Obsolete_input_field_0" xml:space="preserve">
+    <value>?{{ }} вече не създава поле за въвеждане и {0} е фиксирана стойност. Декларирайте входа с #UI.</value>
+  </data>
+  <data name="Obsolete_input_values" xml:space="preserve">
+    <value>Стойностите в #{ } се пренебрегват. Декларирайте входните данни с #UI.</value>
+  </data>
+  <data name="Obsolete_input_keyword" xml:space="preserve">
+    <value>#input се пренебрегва. Използвайте #pause и #UI.</value>
+  </data>
+  <data name="Obsolete_saved_input_values" xml:space="preserve">
+    <value>Входните стойности, записани от по-стара версия, се пренебрегват. Декларирайте входните данни с #UI.</value>
+  </data>
   <data name="Undefined_variable_or_units_0" xml:space="preserve">
         <value>Недефинирана променлива или мерни единици: "{0}".</value>
     </data>

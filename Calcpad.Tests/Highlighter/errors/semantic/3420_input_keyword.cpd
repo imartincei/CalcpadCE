@@ -1,4 +1,4 @@
-' CPD-3420: deprecated #input keyword (warning)
+' CPD-3420: obsolete #input keyword (warning)
 'expect: CPD-3420[#input]
 #input
 

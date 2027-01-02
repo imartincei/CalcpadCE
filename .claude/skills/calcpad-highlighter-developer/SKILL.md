@@ -72,9 +72,8 @@ Raw Source
     │                    [TokenizedLineProvider]
     │
     └→ [CalcpadLinter]
-        ├→ Stage1Context + IncludeValidator
         ├→ Stage2Context + MacroValidator
-        └→ Stage3Context + 5 Stage3 Validators
+        └→ Stage3Context + Stage3 Validators
             └→ LinterResult (Diagnostics)
 ```
 

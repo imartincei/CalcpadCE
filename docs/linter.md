@@ -38,7 +38,7 @@ The tables below group them by the kind of problem.
 | ---- | -------- | ------- |
 | CPD-1101 | Error | Malformed `#include` statement |
 | CPD-1102 | Error | Missing `#include` filename |
-| CPD-1103 | Warning | Deprecated `#include` input values |
+| CPD-1103 | Warning | Deprecated `#{...}` input value list |
 | CPD-1104 | Error | Include file not found |
 | CPD-1105 | Error | Circular `#include` |
 | CPD-1106 | Error | Invalid `#ProjectPath` or `#LibraryPath` |
@@ -148,7 +148,7 @@ Reported when the document runs. Errors that match a check above reuse its code.
 | CPD-5104 | Syntax | Cannot evaluate as type |
 | CPD-5105 | Syntax | Invalid expression (stack leak) |
 | CPD-5106 | Syntax | Invalid expression (empty stack) |
-| CPD-5107 | Syntax | Undefined input field |
+| CPD-5107 | Syntax | `?` input field without a value |
 | CPD-5108 | Syntax | Cannot parse number |
 | CPD-5109 | Syntax | More than one assignment |
 | CPD-5110 | Syntax | Unexpected delimiter |

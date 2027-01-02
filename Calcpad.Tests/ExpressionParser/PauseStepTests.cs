@@ -136,13 +136,5 @@ namespace Calcpad.Tests
             Assert.DoesNotContain("Paused:", parser.HtmlResult);
             Assert.Null(parser.NextPauseKey);
         }
-
-        [Fact]
-        public void Input_IsNoOp()
-        {
-            var p = Render("aaa1 = 1\n#input\nbbb2 = 2", mode: PauseBehavior.Ignore);
-            Assert.Contains("bbb2", p.HtmlResult);
-            Assert.Empty(p.Errors);
-        }
     }
 }

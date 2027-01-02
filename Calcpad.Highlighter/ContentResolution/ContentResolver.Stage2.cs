@@ -35,7 +35,7 @@ namespace Calcpad.Highlighter.ContentResolution
                 DefaultMacroCalls = macroCalls,
                 Trace = trace,
                 Debug = true,
-                Include = (path, _) =>
+                Include = path =>
                 {
                     string raw;
                     try
@@ -129,7 +129,7 @@ namespace Calcpad.Highlighter.ContentResolution
                 UserDefinedMacros = userDefinedMacros,
                 PathRoots = parser.PathRoots,
                 IncludedFileHashes = includedFileHashes,
-                MacroErrorLines = [.. trace.Errors.Where(e => e.SourceIndex >= 0).Select(e => e.SourceIndex)],
+                MacroErrorLines = [.. trace.Errors.Where(e => e.SourceIndex >= 0 && !e.IsWarning).Select(e => e.SourceIndex)],
                 MacroErrors = [.. trace.Errors.Where(e => e.SourceIndex >= 0).Select(e => ToMacroError(trace, e))],
                 IsMacroParserComplete = trace.IsComplete
             };
@@ -146,7 +146,7 @@ namespace Calcpad.Highlighter.ContentResolution
                 end = endColumn + 1;
             }
             return new(error.SourceIndex, error.Code ?? "CPD-2200", error.Message, start, end,
-                trace.SourceLines[error.SourceIndex].File is not null);
+                trace.SourceLines[error.SourceIndex].File is not null, error.IsWarning);
         }
 
         private static (int, int)[] Locate(MacroTrace trace, IReadOnlyList<int> offsets)

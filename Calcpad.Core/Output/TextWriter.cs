@@ -20,9 +20,6 @@ namespace Calcpad.Core
         internal const char UnitProduct = '·';
 
         internal override string UnitString(Unit units) => units.Text.Replace("‱", "‱ ");
-        internal override string FormatInput(string s, Unit units, int line, bool isCalculated) =>
-            units is null ? s : string.Concat(s, " ", units.Text);
-
         internal override string FormatSubscript(string sa, string sb) => string.Concat(sa, "_", sb);
         internal override string AppendSubscript(string sa, string sb) => string.Concat(sa, ".", sb);
         internal override string FormatVariable(string name, string value, bool isBold) =>

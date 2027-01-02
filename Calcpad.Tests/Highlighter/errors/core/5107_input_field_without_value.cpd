@@ -1,0 +1,7 @@
+' CPD-5107: input field without a value
+'expect: CPD-5107[?]
+b = ?m
+
+' With empty braces
+'expect: CPD-5107[? {}]
+c = ? {}

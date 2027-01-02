@@ -168,11 +168,11 @@ namespace Calcpad.Server.Services
             }
         }
 
-        private static readonly Func<string, Queue<string>, string> ReadInclude =
+        private static readonly Func<string, string> ReadInclude =
             CalcpadService.CreateIncludeDelegate();
 
-        private static string ReadIncludeWithAbsoluteImages(string fileName, Queue<string> fields) =>
-            AbsoluteImagePaths(ReadInclude(fileName, fields), Path.GetDirectoryName(fileName)!);
+        private static string ReadIncludeWithAbsoluteImages(string fileName) =>
+            AbsoluteImagePaths(ReadInclude(fileName), Path.GetDirectoryName(fileName)!);
 
         /// <summary>
         /// Makes a relative image path absolute against <paramref name="directory"/>, with

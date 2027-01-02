@@ -19,7 +19,7 @@ public class IncludeLineEndingTests
         File.WriteAllText(path, string.Join(eol, "#hide", "'a'", "", "'b'"));
         try
         {
-            var result = CalcpadService.CreateIncludeDelegate()(path, new());
+            var result = CalcpadService.CreateIncludeDelegate()(path);
             var lines = result.Split(Environment.NewLine);
 
             Assert.Equal(new[] { "#hide", "'a'", "", "'b'" }, lines);

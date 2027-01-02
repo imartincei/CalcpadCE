@@ -121,7 +121,7 @@ namespace Calcpad.Highlighter.Tokenizer.Models
 
         // ===== Special =====
 
-        /// <summary>Input markers (? or #{...})</summary>
+        /// <summary>Obsolete input marker (?)</summary>
         Input = 26,
 
         /// <summary>Format specifiers (e.g., :f2, :e3)</summary>

@@ -50,21 +50,6 @@ namespace Calcpad.Core
         internal const string UnitDivision = "<i class=\"unit\">\u2009∕\u2009</i>";
         internal const string UnitProduct = "<i>\u200A·\u200A</i>";
 
-        internal override string FormatInput(string s, Unit units, int line, bool isCalculated)
-        {
-            string output;
-            if (s == "?")
-                output = $"<input type=\"text\" size=\"2\" name=\"Var\" class=\"input-{line}\">\u2009";
-            else if (isCalculated)
-                output = $"<u class=\"input-{line}\">{s}</u>\u2009";
-            else
-                output = $"<input type=\"text\" size=\"2\" name=\"Var\" class=\"input-{line}\" value=\"{s}\">\u2009";
-
-            if (units is not null)
-                return $"{output} <i>{units.Html}</i>";
-
-            return output;
-        }
         internal override string AppendSubscript(string sa, string sb) => $"{sa[..^6]}.{sb}</sub>";
         internal override string FormatSubscript(string sa, string sb) => $"{sa}<sub>{sb}</sub>";
         internal override string FormatVariable(string name, string value, bool isBold)

@@ -20,7 +20,7 @@ namespace Calcpad.Tests.Highlighter
         private static readonly HashSet<string> UncoveredCodes =
         [
             "CPD-2200", // Fallback for an uncoded MacroParser exception
-            "CPD-5101", "CPD-5103", "CPD-5104", "CPD-5105", "CPD-5106", "CPD-5107",
+            "CPD-5101", "CPD-5103", "CPD-5104", "CPD-5105", "CPD-5106",
             "CPD-5111", "CPD-5117", "CPD-5118",
             "CPD-5301", "CPD-5302", "CPD-5303", "CPD-5304",
         ];

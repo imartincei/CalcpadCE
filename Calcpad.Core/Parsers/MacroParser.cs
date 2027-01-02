@@ -231,7 +231,7 @@ namespace Calcpad.Core
             MacroCallMode.Off => false,
             _ => _macros.Count != 0
         };
-        public Func<string, Queue<string>, string> Include;
+        public Func<string, string> Include;
         public string SourceFilePath { get; set; }
         private readonly List<CalcpadError> _errorList = new();
         public IReadOnlyList<CalcpadError> Errors => _errorList;
@@ -350,8 +350,11 @@ namespace Calcpad.Core
             List<string> macroDefaults = null;
             try
             {
-                foreach (ReadOnlySpan<char> sourceLine in sourceLines)
+                foreach (ReadOnlySpan<char> rawLine in sourceLines)
                 {
+                    // Calcpad 7 and earlier stored form values after '\v'
+                    var saved = rawLine.IndexOf('\v');
+                    var sourceLine = saved < 0 ? rawLine : rawLine[..saved];
                     if (includeLine == 0)
                     {
                         _lineNumbers.Add(_parsedLineNumber);
@@ -361,7 +364,7 @@ namespace Calcpad.Core
                     lineContent = sourceLine.TrimStart();
                     lineOffset = _sourceOffset;
                     contentOffset = lineOffset + sourceLine.Length - lineContent.Length;
-                    _sourceOffset += sourceLine.Length + 1;
+                    _sourceOffset += rawLine.Length + 1;
                     ++fileLine;
                     if (Trace is not null)
                     {
@@ -369,6 +372,12 @@ namespace Calcpad.Core
                         traceSource = IsIncludeLine(lineContent)
                             ? -1
                             : Trace.AddSource(traceText, lineNumber, traceFile, fileLine, lineOffset);
+                    }
+                    if (saved >= 0)
+                    {
+                        TraceWarning(Messages.Obsolete_saved_input_values, "CPD-3419");
+                        if (saved == 0)
+                            continue;
                     }
                     if (lineContent.IsEmpty)
                     {
@@ -525,21 +534,7 @@ namespace Calcpad.Core
                     return;
                 }
                 var rawFileName = lineContent.Slice(start, length).ToString();
-                var nf1 = lineContent.LastIndexOf('#');
-
-                Queue<string> fields = new();
-                if (nf1 > 0)
-                {
-                    var nf2 = lineContent.LastIndexOf('}');
-                    if (nf2 < 0)
-                        AppendError(lineContent, Messages.Brackets_not_closed, "CPD-1101", CalcpadErrorKind.Syntax);
-                    else
-                    {
-                        SplitEnumerator split = lineContent[(nf1 + FieldsMarker.Length)..nf2].EnumerateSplits(';');
-                        foreach (var item in split)
-                            fields.Enqueue(item.Trim().ToString());
-                    }
-                }
+                CheckIncludeEnd(lineContent, start + length);
 
                 var sourceDir = !string.IsNullOrEmpty(SourceFilePath)
                     ? Path.GetDirectoryName(SourceFilePath) : null;
@@ -566,7 +561,7 @@ namespace Calcpad.Core
                     if (fileExists)
                     {
                         Trace?.Includes.Add(new(resolvedPath, tokenExpanded, lineNumber));
-                        ParseWithSourcePath(Include(resolvedPath, fields), resolvedPath);
+                        ParseWithSourcePath(Include(resolvedPath), resolvedPath);
                         return;
                     }
                     TraceFailedInclude(tokenExpanded);
@@ -576,6 +571,34 @@ namespace Calcpad.Core
                 {
                     _includeStack.Remove(resolvedPath);
                 }
+            }
+
+            void CheckIncludeEnd(ReadOnlySpan<char> lineContent, int pathEnd)
+            {
+                var rest = lineContent[pathEnd..];
+                var start = pathEnd + rest.Length - rest.TrimStart().Length;
+                rest = lineContent[start..];
+                if (!rest.StartsWith("#"))
+                    return;
+
+                if (!rest.StartsWith(FieldsMarker))
+                {
+                    AppendError(lineContent, string.Format(Messages.Invalid_symbol_0, '#'), "CPD-1101", CalcpadErrorKind.Syntax);
+                    return;
+                }
+                var close = rest.IndexOf('}');
+                var end = close < 0 ? lineContent.TrimEnd().Length : start + close + 1;
+                TraceWarning(Messages.Obsolete_input_values, "CPD-1103", contentOffset + start, contentOffset + end);
+            }
+
+            void TraceWarning(string message, string code, int start = -1, int end = -1)
+            {
+                if (Trace is null)
+                    return;
+
+                if (traceSource < 0)
+                    traceSource = Trace.AddSource(traceText, lineNumber, traceFile, fileLine, lineOffset);
+                Trace.Errors.Add(new(traceSource, message, code, start, end, true));
             }
 
             void TraceFailedInclude(string fileName)
@@ -909,23 +932,11 @@ namespace Calcpad.Core
             }
         }
 
-        public static Queue<string> GetFields(ReadOnlySpan<char> s, char delimiter)
-        {
-            var fields = new Queue<string>();
-            var split = s.EnumerateSplits(delimiter);
-            foreach (var item in split)
-                fields.Enqueue(item.Trim().ToString());
-
-            return fields;
-        }
-
         private Mapped ApplyMacros(ReadOnlySpan<char> lineContent, Origins origins, HashSet<string> currentlyExpanding = null, List<string> expanded = null)
         {
-            var index = lineContent.IndexOf("$");
-            if (index < 0)
+            if (!lineContent.Contains('$'))
                 return new(lineContent.ToString(), origins);
 
-            index = lineContent.IndexOf(FieldsMarker);
             var stringBuilder = new MappedBuilder(200, Debug);
             var macroArguments = new List<Mapped>();
             var keywordArguments = new Dictionary<string, Mapped>(StringComparer.Ordinal);
@@ -936,16 +947,6 @@ namespace Calcpad.Core
             var macro = emptyMacro;
             string macroKey = null;
             int callStart = -1, callEnd = -1, argsOpen = -1;
-            Queue<string> fields = null;
-            if (index >= 0)
-            {
-                var s = lineContent[(index + FieldsMarker.Length)..];
-                lineContent = lineContent[..index];
-                var n = s.IndexOf('}');
-                if (n < 0)
-                    n = s.Length;
-                fields = GetFields(s[..n], ';');
-            }
             var textSpan = new TextSpan(lineContent);
             try
             {
@@ -1034,13 +1035,7 @@ namespace Calcpad.Core
                     if (!macro.IsEmpty)
                     {
                         var s = ExpandMacro(macro, macroArguments, keywordArguments, macroKey, ref currentlyExpanding, expanded);
-                        var filled = fields is { Count: > 0 } ? new StringBuilder() : null;
-                        SetLineInputFields(s.Text, filled, fields, false);
-                        if (filled is { Length: > 0 })
-                            stringBuilder.Append(filled.ToString(), Origins.None);
-                        else
-                            stringBuilder.Append(s);
-
+                        stringBuilder.Append(s);
                         textSpan.Reset(i);
                         macro = emptyMacro;
                     }
@@ -1148,162 +1143,6 @@ namespace Calcpad.Core
                     return s[index];
             }
             return '\0';
-        }
-
-        public static int CountInputFields(ReadOnlySpan<char> s) =>
-            CountOrHasInputFields(s, false);
-
-        public static bool HasInputFields(ReadOnlySpan<char> s) =>
-            CountOrHasInputFields(s, true) > 0;
-
-        private static int CountOrHasInputFields(ReadOnlySpan<char> s, bool hasAny)
-        {
-            if (s.IsEmpty)
-                return 0;
-
-            var count = 0;
-            var commentEnumerator = s.EnumerateComments();
-            foreach (var item in commentEnumerator)
-            {
-                if (!item.IsEmpty && item[0] != '"' && item[0] != '\'')
-                {
-                    foreach (var c in item)
-                    {
-                        if (c == '?')
-                        {
-                            if (hasAny)
-                                return 1;
-
-                            ++count;
-                        }
-                    }
-                }
-            }
-            return count;
-        }
-
-        public static bool SetLineInputFields(string s, StringBuilder sb, Queue<string> fields, bool forceLine)
-        {
-            if (string.IsNullOrEmpty(s) || fields is null || fields.Count == 0)
-                return false;
-
-            var inputChar = '\0';
-            var count = fields.Count;
-            var commentEnumerator = s.AsSpan().EnumerateComments();
-            foreach (var item in commentEnumerator)
-            {
-                if (!item.IsEmpty)
-                {
-                    if (item[0] == '"' || item[0] == '\'')
-                        sb.Append(item);
-                    else
-                    {
-                        var j0 = 0;
-                        var len = item.Length;
-                        for (int j = 0; j < len; ++j)
-                        {
-                            var c = item[j];
-                            if (c == '?')
-                                inputChar = c;
-                            else if (c == '{' && inputChar == '?')
-                            {
-                                inputChar = c;
-                                sb.Append(item[j0..(j + 1)]);
-                            }
-                            else if (c == '}' && inputChar == '{')
-                            {
-                                inputChar = '\0';
-                                if (!fields.TryDequeue(out string val))
-                                    return false;
-
-                                sb.Append(val);
-                                j0 = j;
-                            }
-                            else if (inputChar == '{')
-                                continue;
-                            else if (c != ' ' && AddField(item[j0..j]))
-                                j0 = j;
-                        }
-                        if (!AddField($"{item[j0..]} "))
-                            sb.Append($"{item[j0..]}");
-                    }
-                }
-            }
-            if (forceLine && fields.Count != 0)
-            {
-                RemoveLineFields(sb);
-                AddLineFields(sb, fields);
-            }
-            return fields.Count < count;
-
-            bool AddField(ReadOnlySpan<char> s)
-            {
-                if (inputChar != '?') return false;
-                inputChar = '\0';
-                if (!fields.TryDequeue(out var val))
-                    return false;
-
-                sb.Append($"{s}{{{val}}}");
-                return true;
-            }
-        }
-
-        private static void RemoveLineFields(StringBuilder sb)
-        {
-            var len = sb.Length;
-            var i = len;
-            while (--i > 0)
-                if (sb[i] == '{')
-                    break;
-
-            if (i > 1 && sb[i - 1] == '#')
-            {
-                while (--i > 0)
-                    if (sb[i] != ' ')
-                        break;
-            }
-            else
-                i = -1;
-
-            if (i > -1)
-            {
-                len -= i - 1;
-                if (len > 0)
-                    sb.Remove(i - 1, len);
-            }
-        }
-
-        private static void AddLineFields(StringBuilder sb, Queue<string> fields)
-        {
-            sb.Append(HasUnclosedComment(sb) ? "' #{" : " #{");
-
-            while (fields.TryDequeue(out string val))
-            {
-                sb.Append(val);
-                sb.Append(';');
-            }
-            sb[^1] = '}';
-        }
-
-        private static bool HasUnclosedComment(StringBuilder sb)
-        {
-            var commentChar = '\0';
-            var commentCount = 0;
-            for (int i = 0, len = sb.Length; i < len; ++i)
-            {
-                var c = sb[i];
-                if (commentChar == '\0')
-                {
-                    if (c == '\'' || c == '"')
-                    {
-                        commentChar = c;
-                        ++commentCount;
-                    }
-                }
-                else if (c == commentChar)
-                    ++commentCount;
-            }
-            return commentCount % 2 == 1;
         }
 
         public int GetUnwarpedLineNumber(int sourceLineNumber)

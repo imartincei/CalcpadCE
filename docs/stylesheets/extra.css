@@ -202,7 +202,6 @@ span[title="Animated"] {
      .c1  Comment.Single   ('...' comments)          -> ForestGreen
      .cs  Comment.Special  ("..." title comments)    -> ForestGreen + bold
                                                         + #F5FFF0 background
-     .nt  Name.Tag         (? input fields)          -> Red
    --------------------------------------------------------------------------- */
 
 /* Apply only to Calcpad code blocks: example-grid containers (rendered by
@@ -275,10 +274,3 @@ span[title="Animated"] {
     background-color: #f5fff0;
     font-style: normal;
 }
-
-/* Input placeholders (?) — WPF Types.Input is Red. */
-[data-md-color-scheme="default"] :is(
-    .example-grid .highlight,
-    .language-calcpad.highlight,
-    .language-cpd.highlight
-) .nt { color: #ff0000; }

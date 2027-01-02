@@ -157,8 +157,20 @@
   <data name="Stack_empty_Invalid_expression" xml:space="preserve">
     <value>堆栈为空.表达式无效.</value>
   </data>
-  <data name="Undefined_input_field" xml:space="preserve">
-    <value>未定义的输入字段.</value>
+  <data name="Input_field_without_value" xml:space="preserve">
+    <value>输入字段没有值.请改用 #UI.</value>
+  </data>
+  <data name="Obsolete_input_field_0" xml:space="preserve">
+    <value>?{{ }} 不再创建输入字段,{0} 是固定值.请改用 #UI 声明输入.</value>
+  </data>
+  <data name="Obsolete_input_values" xml:space="preserve">
+    <value>#{ } 中的值将被忽略.请改用 #UI 声明输入.</value>
+  </data>
+  <data name="Obsolete_input_keyword" xml:space="preserve">
+    <value>#input 将被忽略.请改用 #pause 和 #UI.</value>
+  </data>
+  <data name="Obsolete_saved_input_values" xml:space="preserve">
+    <value>由旧版本保存的输入值将被忽略.请改用 #UI 声明输入.</value>
   </data>
   <data name="Undefined_variable_or_units_0" xml:space="preserve">
     <value>未定义的变量或单位： "{0}".</value>

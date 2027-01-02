@@ -151,7 +151,7 @@ export interface LintCode {
 export const LINT_CODES: LintCode[] = [
     { code: 'CPD-1101', description: 'Malformed #include statement' },
     { code: 'CPD-1102', description: 'Missing #include filename' },
-    { code: 'CPD-1103', description: 'Deprecated #include input values' },
+    { code: 'CPD-1103', description: 'Deprecated input value list' },
     { code: 'CPD-1104', description: 'Include file not found' },
     { code: 'CPD-1105', description: 'Circular #include' },
     { code: 'CPD-1106', description: 'Invalid #ProjectPath or #LibraryPath' },
@@ -224,7 +224,7 @@ export const LINT_CODES: LintCode[] = [
     { code: 'CPD-5104', description: 'Cannot evaluate as type' },
     { code: 'CPD-5105', description: 'Invalid expression (stack leak)' },
     { code: 'CPD-5106', description: 'Invalid expression (empty stack)' },
-    { code: 'CPD-5107', description: 'Undefined input field' },
+    { code: 'CPD-5107', description: 'Input field without a value' },
     { code: 'CPD-5108', description: 'Cannot parse number' },
     { code: 'CPD-5109', description: 'More than one assignment' },
     { code: 'CPD-5110', description: 'Unexpected delimiter' },
