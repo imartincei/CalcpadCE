@@ -1,8 +1,8 @@
-name: Build PR docs
+name: PR docs preview
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, closed]
     paths:
       - '.github/**'
       - 'Examples/**'
@@ -10,20 +10,40 @@ on:
       - 'docs/**'
       - 'mkdocs.yml'
 
-concurrency: preview-${{ github.ref }}
+concurrency: preview-pr-${{ github.event.number }}
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    if: github.event.action != 'closed'
     uses: ./.github/workflows/docs-build.yml
 
-  save-pr-number:
+  preview:
+    needs: build
+    if: >-
+      !cancelled() &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action == 'closed' || needs.build.result == 'success')
+    permissions:
+      contents: write
+      pages: read
+      pull-requests: write
+    concurrency:
+      group: gh-pages
+      queue: max
     runs-on: ubuntu-latest
     steps:
-      - name: Save PR number
-        run: echo "${{ github.event.number }}" > pr-number.txt
+      - uses: actions/checkout@v6
 
-      - name: Upload PR number
-        uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
+        if: github.event.action != 'closed'
         with:
-          name: pr-number
-          path: pr-number.txt
+          name: site
+          path: site/
+
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: ./site/
+          wait-for-pages-deployment: true
