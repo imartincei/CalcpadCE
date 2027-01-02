@@ -143,7 +143,7 @@ CalcpadCE 以 **MIT 许可证**发布。
 
 本项目建立在原 Calcpad 的卓越基础之上。
 Copyright (c) 2014-2026 Ned Ganchovski.
-后续修改与新增内容 Copyright (c) 2026 CalcpadCE Contributors.
+后续修改与新增内容 Copyright (c) 2026-2027 CalcpadCE Contributors.
 
 项目还使用了若干第三方组件、软件和设计，均按各自作者的许可条件免费再分发：
 1. 部分符号使用 [indestructible type\*](https://indestructibletype.com/) 的 Jost\* 字体，遵循 [SIL 开源字体许可](https://scripts.sil.org/cms/scripts/page.php?item_id=OFL_web)；方括号为适配应用做了微调。

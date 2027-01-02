@@ -1,7 +1,7 @@
 
 MIT License
 
-Copyright (c) 2026 CalcpadCE Contributors
+Copyright (c) 2026-2027 CalcpadCE Contributors
 Copyright (c) 2014-2026 Nedelcho Ganchovski
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
