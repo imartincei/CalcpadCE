@@ -121,7 +121,7 @@ _DIRECTIVES = (
     "if", "else", "for", "while", "repeat", "loop", "break", "continue",
     "show", "hide", "pre", "post", "val", "equ", "noc", "nosub", "novar",
     "varsub", "rad", "deg", "gra", "include", "local", "global", "def",
-    "pause", "input", "split", "wrap", "phasor", "complex", "const",
+    "pause", "split", "wrap", "phasor", "complex", "const",
     "append", "read", "write", "round", "format", "settings", "md",
     "html", "markdown", "cpd", "UI", "ProjectPath", "LibraryPath",
 )
@@ -208,9 +208,6 @@ class CalcpadLexer(RegexLexer):
 
             # Punctuation / brackets / separators.
             (r"[(){}\[\];,&@:|.]", Punctuation),
-
-            # ?-input placeholders (`?` and `?{...}` are Calcpad input fields).
-            (r"\?", Name.Tag),
 
             # Identifiers (variables / user-defined names). Must come last so
             # the more specific rules above win.

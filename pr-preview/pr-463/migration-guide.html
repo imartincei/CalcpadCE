@@ -3363,7 +3363,7 @@ These sections also note how to migrate to supported syntax.</p>
 <p><code>#input</code> rendered an input form at a breakpoint and waited for the user to resume.
 <a href="ui-mode.html">UI mode</a> replaces it.</p>
 <h4 id="what-breaks">What breaks<a class="headerlink" href="#what-breaks" title="Permanent link">&para;</a></h4>
-<p><code>#input</code> still parses without errors but has no effect.
+<p><code>#input</code> has no effect.
 The <a href="linter.html">linter</a> flags it as a warning under <code>CPD-3420</code>.
 It will be removed in a future update.</p>
 <h4 id="how-to-update">How to update<a class="headerlink" href="#how-to-update" title="Permanent link">&para;</a></h4>
@@ -3371,20 +3371,31 @@ It will be removed in a future update.</p>
 In the UI mode input form, <code>#pause</code> ends a step that the user moves past with <strong>Next</strong>.
 See <a href="ui-mode.html#pause-in-ui-mode"><code>#pause</code> in UI mode</a>.</p>
 <h3 id="input-syntax-is-deprecated"><code>?{}</code> Input syntax is deprecated<a class="headerlink" href="#input-syntax-is-deprecated" title="Permanent link">&para;</a></h3>
-<p><a href="ui-mode.html">UI mode</a> replaces the two places a document used to keep its own input values — a <code>?{6}</code> field, and the <code>#{2; 3}</code> list that fed those fields into an <code>#include</code>:</p>
-<div class="language-calcpad highlight"><pre><span></span><code><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nt">?</span><span class="p">{</span><span class="m">6</span><span class="p">}</span><span class="nv">m</span>
+<p><a href="ui-mode.html">UI mode</a> replaces the places a document used to keep its own input values: a <code>?{6}</code> field, and the <code>#{2; 3}</code> list that filled those fields in an <code>#include</code> or a macro call:</p>
+<div class="language-calcpad highlight"><pre><span></span><code><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>?<span class="p">{</span><span class="m">6</span><span class="p">}</span><span class="nv">m</span>
 <span class="k">#include</span><span class="w"> </span><span class="nv">beam</span><span class="p">.</span><span class="nv">cpd</span><span class="w"> </span><span class="k">#</span><span class="p">{</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="m">3</span><span class="p">}</span>
+<span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">area</span>$<span class="w"> </span><span class="k">#</span><span class="p">{</span><span class="m">5</span><span class="p">;</span><span class="w"> </span><span class="m">6</span><span class="p">}</span>
 </code></pre></div>
 <h4 id="what-breaks_1">What breaks<a class="headerlink" href="#what-breaks_1" title="Permanent link">&para;</a></h4>
-<p>Both forms still parse without errors, but the values are ignored and no input fields get created.
-The <a href="linter.html">linter</a> flags them as warnings — <code>CPD-3419</code> for a <code>?{}</code> field, <code>CPD-1103</code> for the <code>#include</code> list.
-This syntax will throw an error in a future update instead of being ignored, so it is recommended to migrate to the new #UI syntax.</p>
+<p>No input fields get created, and the <a href="linter.html">linter</a> flags the old syntax as warnings:</p>
+<ul>
+<li><code>?{6}</code> calculates as a plain 6 (<code>CPD-3419</code>).</li>
+<li>A <code>#{2; 3}</code> list is ignored (<code>CPD-1103</code>).</li>
+</ul>
+<p>A <code>?</code> without a value, such as <code>a = ?</code>, is an error (<code>CPD-5107</code>).</p>
+<p>This syntax will throw an error in a future update instead of being ignored, so it is recommended to migrate to the new #UI syntax.</p>
 <h4 id="how-to-update_1">How to update<a class="headerlink" href="#how-to-update_1" title="Permanent link">&para;</a></h4>
 <p>Declare the input with <code>#UI</code> and give it an ordinary value:</p>
 <div class="language-calcpad highlight"><pre><span></span><code><span class="k">#UI</span><span class="w"> </span><span class="nv">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span><span class="na">m</span>
 </code></pre></div>
 <p>Entering a value in the input form is stored in a <code>uiOverrides</code> entry at the end of the CalcpadCE file, so the file keeps its own default values and they stay unchanged when input fields are updated.
 You never have to write that entry yourself, but it is plain text if you ever want to edit it.</p>
+<p>Replace a <code>#{...}</code> list with ordinary variables or macro parameters:</p>
+<div class="language-calcpad highlight"><pre><span></span><code><span class="k">#def</span><span class="w"> </span><span class="nv">area</span>$<span class="p">(</span><span class="nv">b</span>$<span class="p">;</span><span class="w"> </span><span class="nv">h</span>$<span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">b</span>$<span class="o">*</span><span class="nv">h</span>$
+<span class="k">#UI</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span>
+<span class="k">#UI</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">6</span>
+<span class="nv">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">area</span>$<span class="p">(</span><span class="nv">b</span><span class="p">;</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+</code></pre></div>
 <h3 id="u-in-comments-is-removed"><code>%u</code> in comments is removed<a class="headerlink" href="#u-in-comments-is-removed" title="Permanent link">&para;</a></h3>
 <p>A <code>%u</code> in a comment used to be replaced with the document's length unit, and a <strong>m</strong> / <strong>cm</strong> / <strong>mm</strong> combo box was added to the input form so the reader could switch every occurrence at once.
 The <strong>Default Input Length Unit</strong> setting that drove it, and the <code>Units</code> variable holding the matching conversion factor, are removed with it.</p>
