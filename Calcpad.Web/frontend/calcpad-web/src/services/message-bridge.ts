@@ -78,6 +78,8 @@ export class MessageBridge extends BaseMessageBridge {
     protected resetSettingsBackend(): void {
         this.settings = getDefaultSettings();
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+        localStorage.removeItem(extraKey('editorFontSizePt'));
+        localStorage.removeItem(extraKey('previewZoomPercent'));
         localStorage.removeItem(extraKey('completionDelayMs'));
     }
 

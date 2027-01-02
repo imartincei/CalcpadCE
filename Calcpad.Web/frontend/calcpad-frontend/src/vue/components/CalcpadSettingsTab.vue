@@ -462,6 +462,18 @@
               >{{ editorFontFamily }} (missing)</option>
             </select>
           </SettingRow>
+
+          <SettingRow v-if="versionConfig.isWebOrDesktop" section="editor" row="editorFontSize">
+            <label for="editorFontSize">
+              <CalcpadSearchHighlight text="Editor Font Size:" :query="query" />
+            </label>
+            <select id="editorFontSize" v-model="zoom.editorFontSizePt">
+              <option v-for="sizePt in EDITOR_FONT_SIZES_PT" :key="sizePt" :value="sizePt">
+                {{ sizePt }}{{ sizePt === defaultZoom.editorFontSizePt ? ' (default)' : '' }}
+              </option>
+            </select>
+          </SettingRow>
+
           <SettingRow v-if="versionConfig.isDesktop" section="editor" row="fontsFolder">
             <button
               class="diagnostics-button"
@@ -484,6 +496,15 @@
               <option value="system">System</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
+            </select>
+          </SettingRow>
+
+          <SettingRow v-if="versionConfig.isWebOrDesktop" section="editor" row="previewZoom">
+            <label for="previewZoom">
+              <CalcpadSearchHighlight text="Preview Zoom (%):" :query="query" />
+            </label>
+            <select id="previewZoom" v-model="zoom.previewZoomPercent">
+              <option v-for="percent in PREVIEW_ZOOM_LEVELS_PERCENT" :key="percent" :value="percent">{{ percent }}%</option>
             </select>
           </SettingRow>
 
@@ -793,6 +814,7 @@ import { SETTING_TOGGLES } from '../../services/setting-actions'
 import type { WritableComputedRef } from 'vue'
 import type { PdfSettings, Settings, ThemeInfo, VersionConfig } from '../types'
 import { DEFAULT_PDF_SETTINGS, DEFAULT_VERSION_CONFIG } from '../types'
+import { defaultZoom, zoom, EDITOR_FONT_SIZES_PT, PREVIEW_ZOOM_LEVELS_PERCENT } from '../zoom'
 import { getDefaultSettings, METADATA_SETTINGS_KEYS, validateSettingValue, SETTINGS_PATH, LOG_LEVEL_OPTIONS, DEFAULT_COMPLETION_DELAY_MS } from '../../types/settings'
 import { PDF_SETTING_KEYS, validatePdfValue, canonicalPdfValue } from '../../types/pdf-settings'
 import { specForKey } from '../../types/catalog'
@@ -1103,6 +1125,8 @@ const SECTION_META: Record<string, { title: string; rows: Record<string, string>
       showFileMetadata: 'show hide file metadata info ui overrides comment footer',
       showUiOverrideHints: 'show ui override hints codelens saved values above #ui line loop macro include',
       autoSyncUiValues: 'auto sync ui values overrides input form write source #ui line bidirectional',
+      editorFontSize: 'editor font size pt points',
+      previewZoom: 'preview zoom scale percentage',
       fontFamily: 'editor font family juliamono system',
       completionDelayMs: 'completion delay autocomplete code suggestions milliseconds ms',
       fontsFolder: 'open fonts folder custom',
