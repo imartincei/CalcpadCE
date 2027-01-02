@@ -46,12 +46,31 @@ function monacoChineseNls() {
     };
 }
 
+// Monaco exposes no editor option for the suggestion list's default width.
+const monacoSuggestWidth = {
+    name: 'monaco-suggest-width',
+    enforce: 'pre' as const,
+    transform(code: string, id: string) {
+        if (!id.replaceAll('\\', '/').endsWith('/monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestWidget.js')) return null;
+        const scaled = code.replace(
+            'defaultSize: new dom.Dimension(430,',
+            'defaultSize: new dom.Dimension(Math.round(51 * fontInfo.typicalHalfwidthCharacterWidth),',
+        );
+        const updated = scaled.replace(
+            /(if \(this\._completionModel && .*EditorOption\.fontInfo.*\{\s*this\._list\.splice\(.*?\);)/,
+            '$1\n                if (this._state !== 0) this._layout(this._persistedSize.restore());',
+        );
+        if (scaled === code || updated === scaled) throw new Error('Monaco suggestion layout changed');
+        return { code: updated, map: null };
+    },
+};
+
 // Tauri picks up frontendDist from tauri.conf.json (../../calcpad-web/dist),
 // so the desktop build just needs vite's default outDir. VITE_SERVER_URL
 // still overrides the dev proxy target when developers point at an already-
 // running Calcpad.Server.
 export default defineConfig(() => ({
-    plugins: [monacoChineseNls(), vue()],
+    plugins: [monacoSuggestWidth, monacoChineseNls(), vue()],
     define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(resolveVersion()),
         'import.meta.env.VITE_PLATFORM': JSON.stringify('web'),
@@ -79,6 +98,7 @@ export default defineConfig(() => ({
     // itself and dies with "callback is not a function". Naming the top-level Monaco
     // entrypoints forces vite to bundle them once at startup.
     optimizeDeps: {
+        rolldownOptions: { plugins: [monacoSuggestWidth] },
         include: [
             'monaco-editor',
             'monaco-editor/esm/vs/editor/editor.worker',
