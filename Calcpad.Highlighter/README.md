@@ -99,13 +99,12 @@ var result = new CalcpadLinter().Lint(staged, ignoreRegions);
 // result.ErrorCount, result.WarningCount, result.Diagnostics
 ```
 
-Nine validators run in stage order:
+Six validators run in stage order:
 
 | Stage | Validators |
 |-------|-----------|
-| 1 | `IncludeValidator` — `#include` syntax and file resolution |
 | 2 | `MacroValidator` — checks MacroParser accepts; `MacroErrorValidator` — MacroParser's own errors |
-| 3 | `NamingValidator`, `UsageValidator`, `HtmlCommentValidator`, `LegacyInputValidator`, `DeprecatedInputKeywordValidator`, `CoreCheckValidator` (Core's check pass) |
+| 3 | `NamingValidator`, `UsageValidator`, `HtmlCommentValidator`, `CoreCheckValidator` (Core's check pass) |
 
 Where Core can find a problem, only Core reports it: argument counts, empty arguments, `#` in command blocks, functions named like built-ins, and everything about `#UI` and `#settings`, including unknown keys (as warnings). The static validators cover only what Core can't see.
 

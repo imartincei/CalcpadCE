@@ -111,7 +111,7 @@ public class PathRootsTests
         using var temp = new TempDir();
         temp.Write("lib/steel.cpd", "leaf = 1\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
         macroParser.Parse($"#LibraryPath {temp.Path}/lib\n#include {{library}}/steel.cpd\n",
             out var expanded, null, 0, false);
 
@@ -125,7 +125,7 @@ public class PathRootsTests
         using var temp = new TempDir();
         temp.Write("lib/steel.cpd", "leaf = 1\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
         macroParser.Parse($"#include {{library}}/steel.cpd\n#LibraryPath {temp.Path}/lib\n",
             out var expanded, null, 0, false);
 
@@ -140,7 +140,7 @@ public class PathRootsTests
         temp.Write("a/.keep", "");
         temp.Write("b/.keep", "");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
         macroParser.Parse("#LibraryPath ./a\n#LibraryPath ./b\n", out var expanded, null, 0, false);
 
         Assert.Contains("LibraryPath", expanded);
@@ -151,7 +151,7 @@ public class PathRootsTests
     {
         using var temp = new TempDir();
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
         macroParser.Parse("#LibraryPath\n", out var expanded, null, 0, false);
 
         Assert.Contains("LibraryPath", expanded);
@@ -162,7 +162,7 @@ public class PathRootsTests
     {
         using var temp = new TempDir();
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f), SourceFilePath = temp.At("main.cpd") };
         macroParser.Parse("#LibraryPath ./no-such-folder\n", out var expanded, null, 0, false);
 
         Assert.Contains("LibraryPath", expanded);
@@ -237,7 +237,7 @@ public class PathRootsTests
     {
         var macroParser = new MacroParser
         {
-            Include = (f, _) => File.ReadAllText(f),
+            Include = f => File.ReadAllText(f),
             SourceFilePath = sourceFilePath,
         };
         Assert.False(macroParser.Parse(source, out var expanded, null, 0, false));

@@ -1600,11 +1600,47 @@ namespace Calcpad.Core {
         }
 
         // / <summary>
-        // /   Looks up a localized string similar to Undefined input field..
+        // /   Looks up a localized string similar to Input field without a value. Use #UI instead..
         // / </summary>
-        public static string Undefined_input_field {
+        public static string Input_field_without_value {
             get {
-                return ResourceManager.GetString("Undefined_input_field", resourceCulture);
+                return ResourceManager.GetString("Input_field_without_value", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to The values in #{ } are ignored. Declare the inputs with #UI instead..
+        // / </summary>
+        public static string Obsolete_input_values {
+            get {
+                return ResourceManager.GetString("Obsolete_input_values", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to #input is ignored. Use #pause and #UI instead..
+        // / </summary>
+        public static string Obsolete_input_keyword {
+            get {
+                return ResourceManager.GetString("Obsolete_input_keyword", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to Input values saved by an older version are ignored. Declare the inputs with #UI instead..
+        // / </summary>
+        public static string Obsolete_saved_input_values {
+            get {
+                return ResourceManager.GetString("Obsolete_saved_input_values", resourceCulture);
+            }
+        }
+
+        // / <summary>
+        // /   Looks up a localized string similar to ?{{ }} no longer creates an input field, so {0} is a fixed value. Declare the input with #UI instead..
+        // / </summary>
+        public static string Obsolete_input_field_0 {
+            get {
+                return ResourceManager.GetString("Obsolete_input_field_0", resourceCulture);
             }
         }
 

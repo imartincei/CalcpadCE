@@ -68,7 +68,6 @@ namespace Calcpad.Core
                             continue;
                         case TokenTypes.Unit:
                         case TokenTypes.Variable:
-                        case TokenTypes.Input:
                             StackPush(EvaluateToken(t));
                             continue;
                         case TokenTypes.Operator when s == NegateString:
@@ -171,8 +170,6 @@ namespace Calcpad.Core
                         t is MatrixToken mt ?
                             mt.Matrix :
                             EvaluateVariableToken(((VariableToken)t)),
-                    TokenTypes.Input when t.Content == "?" =>
-                        throw Exceptions.UndefinedInputField(),
                     _ =>
                         ((ValueToken)t).Value
                 };

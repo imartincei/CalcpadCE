@@ -71,8 +71,6 @@ namespace Calcpad.Core
                 };
             }
         }
-        internal bool HasInputFields;
-        // If MathParser has input, the line is not cached in ExpressionParser
         internal int Line;
         // First source line of a statement continued over several lines
         internal int StatementLine;

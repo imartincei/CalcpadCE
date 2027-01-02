@@ -74,7 +74,6 @@ namespace Calcpad.Core
                             continue;
                         case TokenTypes.Unit:
                         case TokenTypes.Variable:
-                        case TokenTypes.Input:
                             stackBuffer.Push(ParseToken(t));
                             continue;
                         case TokenTypes.Operator when t.Content == NegateString:
@@ -219,8 +218,6 @@ namespace Calcpad.Core
                         t is VectorToken vt ?
                             Expression.Constant(vt.Vector, typeof(IValue)):
                             ParseVariableToken((VariableToken)t),
-                    TokenTypes.Input when t.Content == "?" =>
-                        throw Exceptions.UndefinedInputField(),
                     _ =>
                         Expression.Constant(_parser.CheckConstant(((ValueToken)t).Value), typeof(IValue))
                 };

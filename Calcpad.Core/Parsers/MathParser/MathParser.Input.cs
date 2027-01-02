@@ -41,7 +41,6 @@ namespace Calcpad.Core
                 CharTypes['\t'] = TokenTypes.None;
                 CharTypes[' '] = TokenTypes.None;
                 CharTypes['$'] = TokenTypes.Solver;
-                CharTypes['?'] = TokenTypes.Input;
                 CharTypes[';'] = TokenTypes.Divisor;
                 CharTypes['('] = TokenTypes.BracketLeft;
                 CharTypes[')'] = TokenTypes.BracketRight;
@@ -115,7 +114,6 @@ namespace Calcpad.Core
                 var st = SolverBlock.SolverTypes.None;
                 var isSolver = false;
                 int solverStart = -1, solverOpen = -1;
-                var isInput = false;
                 var isSubscript = false;
                 var bracketCounter = 0;
                 var parenDepth = 0;
@@ -141,19 +139,25 @@ namespace Calcpad.Core
                     else
                         isSubscript = false;
 
-                    if (!isInput && InputSolver(c, tt, ref textSpan, tokenLiteral, i))
-                        continue;
-
-                    if (InputInput(c, ref tt, ref tokenLiteral, i))
+                    if (InputSolver(c, tt, ref textSpan, tokenLiteral, i))
                         continue;
 
                     if (tt == TokenTypes.Error)
                     {
-                        var symbolError = c == '}' ? Exceptions.MissingLeftSolverBracket() : Exceptions.InvalidSymbol(c);
+                        var end = i + 1;
+                        MathParserException symbolError;
+                        if (c == '?')
+                        {
+                            symbolError = Exceptions.InputFieldWithoutValue();
+                            end = InputEnd(expression, i);
+                        }
+                        else
+                            symbolError = c == '}' ? Exceptions.MissingLeftSolverBracket() : Exceptions.InvalidSymbol(c);
+
                         if (trackPositions)
                         {
                             symbolError.Position = i;
-                            symbolError.EndPosition = i + 1;
+                            symbolError.EndPosition = end;
                         }
                         throw symbolError;
                     }
@@ -290,10 +294,7 @@ namespace Calcpad.Core
                                 }
                                 else
                                 {
-                                    if (t is not null && (
-                                        t.Type == TokenTypes.Input ||
-                                        t.Type == TokenTypes.Constant
-                                        ))
+                                    if (t is not null && t.Type == TokenTypes.Constant)
                                     {
                                         tokens.Enqueue(new Token("*", TokenTypes.Operator, Calculator.UnitMultOrder));
                                         if (!tokenLiteral.IsEmpty)
@@ -344,16 +345,6 @@ namespace Calcpad.Core
                                 else
                                     throw Exceptions.MissingOperand();
 
-                            }
-                            else if (tt == TokenTypes.Input)
-                            {
-                                _parser.HasInputFields = true;
-                                t = new ValueToken(RealValue.Zero)
-                                {
-                                    Index = _parser.Line,
-                                    Type = TokenTypes.Input,
-                                    Content = c.ToString()
-                                };
                             }
                             else
                             {
@@ -425,8 +416,7 @@ namespace Calcpad.Core
                             tokens.Enqueue(t);
                         }
                     }
-                    if (pt != TokenTypes.Input || tt != TokenTypes.None)
-                        pt = tt;
+                    pt = tt;
                 }
                 at = -1;
                 GetVariables(tokens);
@@ -524,50 +514,17 @@ namespace Calcpad.Core
                     }
                     return false;
                 }
+            }
 
-                bool InputInput(char c, ref TokenTypes tt, ref TextSpan tokenLiteral, int i)
-                {
-                    if (c == '{' && pt == TokenTypes.Input)
-                    {
-                        tokenLiteral.Reset(i + 1);
-                        isInput = true;
-                        tt = TokenTypes.Constant;
-                        return true;
-                    }
+            // End of an obsolete '?{...}'
+            private static int InputEnd(ReadOnlySpan<char> expression, int start)
+            {
+                var rest = expression[(start + 1)..];
+                if (!rest.TrimStart().StartsWith("{"))
+                    return start + 1;
 
-                    if (c == '}' && isInput)
-                    {
-                        if (!tokenLiteral.IsEmpty)
-                        {
-                            t.Content = tokenLiteral.ToString();
-                            if (_parser.IsEnabled)
-                                ((ValueToken)t).Value = new RealValue(double.Parse(t.Content, CultureInfo.InvariantCulture));
-
-                            tokenLiteral.Reset(i);
-                            isInput = false;
-                            tt = TokenTypes.Input;
-                        }
-                        return true;
-                    }
-                    if (isInput)
-                    {
-                        if (!_parser.IsEnabled)
-                            tokenLiteral.Expand();
-                        else if (c == '-' && pt == TokenTypes.Input ||
-                            (tt == TokenTypes.Constant || c == 'i' && _isComplex) &&
-                            (pt == TokenTypes.Input || pt == TokenTypes.Constant))
-                        {
-                            tokenLiteral.Expand();
-                            if (c == 'i')
-                                pt = TokenTypes.Unit;
-                        }
-                        else if (c != ' ' || !tokenLiteral.IsEmpty)
-                            throw Exceptions.InvalidSymbol(c);
-
-                        return true;
-                    }
-                    return false;
-                }
+                var close = rest.IndexOf('}');
+                return close < 0 ? expression.TrimEnd().Length : start + close + 2;
             }
 
             internal int GetTargetUnits(ReadOnlySpan<char> expression)
@@ -971,7 +928,6 @@ namespace Calcpad.Core
                         case TokenTypes.Vector:
                         case TokenTypes.Matrix:
                         case TokenTypes.Solver:
-                        case TokenTypes.Input:
                             output.Enqueue(t);
                             break;
                         case TokenTypes.VectorIndex:

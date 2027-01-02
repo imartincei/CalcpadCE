@@ -1,7 +1,16 @@
-' CPD-1103: deprecated #include input values
+' CPD-1103: obsolete input value list (warning)
 'expect: CPD-1103[#{2; 3}]
 #include ../includes/lib.cpd #{2; 3}
+
+' Without the closing brace
+'expect: CPD-1103[#{1; 2]
+#include ../includes/constants.cpd #{1; 2
 
 ' Nested relative include with one value. The included errors land here too.
 'expect: CPD-1103[#{7}], CPD-3301, CPD-3305, CPD-2201
 #include ../includes/sub/uses_broken.cpd #{7}
+
+' After a macro call
+#def plusOne$ = 2 + 1
+'expect: CPD-1103[#{5}]
+a = plusOne$ #{5}

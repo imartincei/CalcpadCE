@@ -33,7 +33,6 @@ namespace Calcpad.Core
                 {TokenTypes.Constant, 1 },
                 {TokenTypes.Variable, 1 },
                 {TokenTypes.Unit, 1 },
-                {TokenTypes.Input, 1 },
                 {TokenTypes.Operator, 2 },
                 {TokenTypes.Function, 3 },
                 {TokenTypes.Function2, 3 },
@@ -333,7 +332,6 @@ namespace Calcpad.Core
                     pt.Type != TokenTypes.Constant &&
                     pt.Type != TokenTypes.Variable &&
                     pt.Type != TokenTypes.Unit &&
-                    pt.Type != TokenTypes.Input &&
                     pt.Type != TokenTypes.Vector &&
                     pt.Type != TokenTypes.Matrix &&
                     pt.Type != TokenTypes.Array &&

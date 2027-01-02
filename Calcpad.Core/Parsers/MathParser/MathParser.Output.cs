@@ -143,8 +143,6 @@ namespace Calcpad.Core
                     var st = t.Content;
                     if (tt == TokenTypes.Solver)
                         RenderSolverToken(t, writer);
-                    else if (tt == TokenTypes.Input)
-                        RenderInputToken(t, i);
                     else if (tt == TokenTypes.Constant ||
                              tt == TokenTypes.Unit)
                         RenderConstantToken(t, i);
@@ -223,12 +221,6 @@ namespace Calcpad.Core
                     }
                     else
                         t.Type = TokenTypes.Constant;
-                }
-
-                void RenderInputToken(RenderToken t, int i)
-                {
-                    var units = ((ValueToken)rpn[i]).Value.Units;
-                    t.Content = writer.FormatInput(t.Content, units, _parser.Line, _parser._isCalculated);
                 }
 
                 void RenderConstantToken(RenderToken t, int i)

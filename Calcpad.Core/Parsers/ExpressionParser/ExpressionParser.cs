@@ -230,6 +230,12 @@ namespace Calcpad.Core
                         if (Trace is not null)
                             TraceExpression(null);
                         _keywordOffset = lineOffset;
+                        if (!IsNonCpdMode && !IsSuppressed)
+                        {
+                            textSpan = IgnoreObsoleteInput(textSpan);
+                            if (textSpan.IsWhiteSpace())
+                                continue;
+                        }
                         var result = ParseKeyword(textSpan, ref keyword);
                         if (keyword != currentLineCache.Keyword)
                             _lineCache[lineCache] = new(currentLineCache.Tokens, keyword, _parser.Line);
@@ -276,11 +282,7 @@ namespace Calcpad.Core
                                 }
                                 _lineCache[_currentLine] = new(tokens, keyword, _parser.Line);
                             }
-                            _parser.HasInputFields = false;
                             ParseLine(tokens, keyword);
-                            // Lines with input fields are not cached, so new values are re-read
-                            if (_parser.HasInputFields)
-                                _lineCache[_currentLine] = new(null, keyword);
                         }
                     }
                     catch (Exception ex) when (_isCheck)
@@ -767,12 +769,7 @@ namespace Calcpad.Core
                     {
                         _parser.ResetStack();
                         ClearReads();
-                        string errText;
-                        if (!_calculate && expression.Contains('?'))
-                            errText = expression.Replace("?", "<input type=\"text\" size=\"2\" name=\"Var\">");
-                        else
-                            errText = HttpUtility.HtmlEncode(expression);
-                        errText = FormatError(errText, ex.Message, _currentLine);
+                        var errText = FormatError(HttpUtility.HtmlEncode(expression), ex.Message, _currentLine);
                         if (isOutput)
                         {
                             // Keeping the control is what lets the user correct the value that

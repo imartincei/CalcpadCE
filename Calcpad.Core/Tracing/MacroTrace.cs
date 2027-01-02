@@ -64,7 +64,7 @@ namespace Calcpad.Core
 
         /// <summary>
         /// Where each character in <see cref="Text"/> was read, as an offset for
-        /// <see cref="MacroTrace.TryLocate"/>, or -1 for a default value or input field; null when
+        /// <see cref="MacroTrace.TryLocate"/>, or -1 for a default value; null when
         /// no macro was expanded or <see cref="MacroParser.Debug"/> is off.
         /// </summary>
         public IReadOnlyList<int> SourceOffsets { get; init; }
@@ -99,5 +99,5 @@ namespace Calcpad.Core
 
     /// <param name="Start">Offset for <see cref="MacroTrace.TryLocate"/> where the error starts, or -1 for the whole line.</param>
     /// <param name="End">Offset past the error's last character, or -1.</param>
-    public readonly record struct MacroTraceError(int SourceIndex, string Message, string Code = null, int Start = -1, int End = -1);
+    public readonly record struct MacroTraceError(int SourceIndex, string Message, string Code = null, int Start = -1, int End = -1, bool IsWarning = false);
 }

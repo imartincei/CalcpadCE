@@ -1,8 +1,13 @@
 "Legacy input fields
-'Deprecated input-field value storage that #UI replaces. It still parses, so it must lint without errors
+'Input syntax that #UI replaces. It is ignored with a warning, so it must lint without errors
 a = ?{5}
 b = a*2
 
 'The field list that fed those values into an #include
 #include import.cpd #{2; 3}
 c = circleArea(b)
+
+'The same list after a macro call, and the old breakpoint
+#def half$ = b/2
+d = half$ #{4}
+#input

@@ -136,7 +136,7 @@ namespace Calcpad.Tests
         [Fact]
         public void PauseAndInput_DoNotStopTheCheck()
         {
-            Assert.Equal([(4, "CPD-3401")], Check("x = 1\n#pause\n#input\ny = 1 + * 2"));
+            Assert.Equal([(3, "CPD-3420"), (4, "CPD-3401")], Check("x = 1\n#pause\n#input\ny = 1 + * 2"));
         }
 
         [Fact]

@@ -49,7 +49,6 @@ namespace Calcpad.Core
 
         internal const string VectorSpacing = "\u2002";
         internal abstract string UnitString(Unit units);
-        internal abstract string FormatInput(string s, Unit units, int line, bool isCalculated);
         internal abstract string FormatSubscript(string sa, string sb);
         internal abstract string AppendSubscript(string sa, string sb);
         internal abstract string FormatVariable(string name, string value, bool isBold);

@@ -7,10 +7,10 @@ namespace Calcpad.Highlighter.Linter.Constants
     {
         public static readonly FrozenDictionary<string, string> Descriptions = new Dictionary<string, string>
         {
-            // Stage 1: Pre-include validation (CPD-11xx)
+            // Stage 2: Includes (CPD-11xx)
             ["CPD-1101"] = "Malformed #include statement",
             ["CPD-1102"] = "Missing #include filename",
-            ["CPD-1103"] = "Deprecated #include input values",
+            ["CPD-1103"] = "Deprecated input value list",
             ["CPD-1104"] = "Include file not found",
             ["CPD-1105"] = "Circular #include",
             ["CPD-1106"] = "Invalid #ProjectPath or #LibraryPath",
@@ -97,7 +97,7 @@ namespace Calcpad.Highlighter.Linter.Constants
             ["CPD-5104"] = "Cannot evaluate as type",
             ["CPD-5105"] = "Invalid expression (stack leak)",
             ["CPD-5106"] = "Invalid expression (empty stack)",
-            ["CPD-5107"] = "Undefined input field",
+            ["CPD-5107"] = "Input field without a value",
             ["CPD-5108"] = "Cannot parse number",
             ["CPD-5109"] = "More than one assignment",
             ["CPD-5110"] = "Unexpected delimiter",

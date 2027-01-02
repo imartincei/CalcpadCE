@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Calcpad.Highlighter.ContentResolution;
 using Calcpad.Highlighter.Linter.Helpers;
 using Calcpad.Highlighter.Linter.Models;
-using Calcpad.Highlighter.Linter.Validators.Stage1;
 using Calcpad.Highlighter.Linter.Validators.Stage2;
 using Calcpad.Highlighter.Linter.Validators.Stage3;
 
@@ -13,14 +12,11 @@ namespace Calcpad.Highlighter.Linter
 {
     public class CalcpadLinter
     {
-        private readonly IncludeValidator _includeValidator = new();
         private readonly MacroValidator _macroValidator = new();
         private readonly MacroErrorValidator _macroErrorValidator = new();
         private readonly NamingValidator _namingValidator = new();
         private readonly UsageValidator _usageValidator = new();
         private readonly HtmlCommentValidator _htmlCommentValidator = new();
-        private readonly LegacyInputValidator _legacyInputValidator = new();
-        private readonly DeprecatedInputKeywordValidator _deprecatedInputKeywordValidator = new();
         private readonly CoreCheckValidator _coreCheckValidator = new();
 
         /// <summary>
@@ -59,11 +55,9 @@ namespace Calcpad.Highlighter.Linter
             tokenProvider.Tokenize(stage3Context.Lines);
 
             // Run validators
-            ValidateStage1(stage1Context, result);
             ValidateStage2(stage2Context, result);
-            // A trace is only applied to the text it ran, so the run already reported these
-            if (staged.Runtime is null)
-                _macroErrorValidator.Validate(staged.Stage2, stage1Context, result);
+            // A trace is only applied to the text it ran, so the run already reported the errors
+            _macroErrorValidator.Validate(staged.Stage2, stage1Context, result, staged.Runtime is not null);
             ValidateStage3(stage3Context, result, tokenProvider);
             if (staged.CoreCheck is { } check)
                 _coreCheckValidator.Validate(stage3Context, check.Get(isComplex), result, staged.Stage2);
@@ -237,11 +231,6 @@ namespace Calcpad.Highlighter.Linter
             return context;
         }
 
-        private void ValidateStage1(Stage1Context context, LinterResult result)
-        {
-            _includeValidator.Validate(context, result);
-        }
-
         private void ValidateStage2(Stage2Context stage2, LinterResult result)
         {
             _macroValidator.Validate(stage2, result);
@@ -252,8 +241,6 @@ namespace Calcpad.Highlighter.Linter
             _namingValidator.Validate(stage3, result, tokenProvider);
             _usageValidator.Validate(stage3, result, tokenProvider);
             _htmlCommentValidator.Validate(stage3, result, tokenProvider);
-            _legacyInputValidator.Validate(stage3, result, tokenProvider);
-            _deprecatedInputKeywordValidator.Validate(stage3, result, tokenProvider);
         }
     }
 }

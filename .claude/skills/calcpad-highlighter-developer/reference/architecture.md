@@ -43,7 +43,6 @@ Calcpad.Highlighter/
 │   │   ├── DirectiveJsonReporter.cs   - Metadata directive plumbing
 │   │   └── CalcpadCharacterHelpers.cs / ParsingHelpers.cs / DiagnosticExtensions.cs
 │   └── Validators/
-│       ├── Stage1/IncludeValidator.cs
 │       ├── Stage2/MacroValidator.cs
 │       └── Stage3/
 │           ├── BalanceValidator.cs      - Brackets/blocks
@@ -132,7 +131,7 @@ public class FunctionSignature
 Error codes follow the pattern CPD-XXYY where XX is the stage/category:
 
 ```
-CPD-11xx: Stage 1 - Include validation
+CPD-11xx: Stage 2 - Includes
 CPD-22xx: Stage 2 - Macro definitions
 CPD-31xx: Stage 3 - Balance (brackets/blocks)
 CPD-32xx: Stage 3 - Naming (variable/function names)
@@ -142,7 +141,7 @@ CPD-35xx: Stage 3 - Function type checking
 CPD-5xxx: Core errors (51 syntax, 52 blocks, 53 names, 54 values, 55 matrices, 56 solvers, 57 files, 59 run limits)
 ```
 
-Lint checks that Core's MacroParser reports on every run (CPD-1102 and CPD-2201/2202/2204/2206-2208/2210-2213) were removed from the linter; only CPD-1101/1103 and CPD-2203/2205/2209 remain lint checks.
+Lint checks that Core's MacroParser reports on every run (CPD-11xx and CPD-2201/2202/2204/2206-2208/2210-2213) were removed from the linter; only CPD-2203/2205/2209 remain lint checks.
 
 Every Core error carries a code (`MathParserException.Code`, `CalcpadError.Code`). Core errors that match a lint check reuse its code, so one LintIgnore covers both. `CoreErrorCodeTests` fails if Core uses a code missing from `ErrorCodes.cs`.
 

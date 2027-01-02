@@ -13,7 +13,7 @@ namespace Calcpad.Tests
                 SourceFilePath = sourceFilePath,
                 Trace = trace,
                 Debug = true,
-                Include = (path, _) => MacroParser.FilterIncludedContent(File.ReadAllText(path), keepLineCount: true)
+                Include = path => MacroParser.FilterIncludedContent(File.ReadAllText(path), keepLineCount: true)
             };
             parser.Parse(source, out _, null, 0, false);
             return trace;
@@ -175,7 +175,7 @@ namespace Calcpad.Tests
             try
             {
                 var trace = new MacroTrace();
-                var parser = new MacroParser { Trace = trace, Include = (_, _) => throw new IOException() };
+                var parser = new MacroParser { Trace = trace, Include = _ => throw new IOException() };
                 parser.Parse($"#include {path}\nx = 1", out var code, null, 0, false);
                 Assert.True(trace.IsComplete);
                 var error = Assert.Single(trace.Errors);

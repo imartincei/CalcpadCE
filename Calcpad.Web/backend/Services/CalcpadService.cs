@@ -182,9 +182,9 @@ namespace Calcpad.Server.Services
         /// failure surfaces through the catch as a Calcpad error comment (URL-hosted includes
         /// are not currently supported).
         /// </summary>
-        internal static Func<string, Queue<string>, string> CreateIncludeDelegate()
+        internal static Func<string, string> CreateIncludeDelegate()
         {
-            return (fileName, fields) =>
+            return fileName =>
             {
                 try
                 {

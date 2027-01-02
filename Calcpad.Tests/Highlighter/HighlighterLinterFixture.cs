@@ -44,7 +44,7 @@ namespace Calcpad.Tests.Highlighter
             var content = File.ReadAllText(fullPath);
             var macroParser = new Calcpad.Core.MacroParser
             {
-                Include = (path, _) => Calcpad.Core.MacroParser.FilterIncludedContent(File.ReadAllText(path)),
+                Include = path => Calcpad.Core.MacroParser.FilterIncludedContent(File.ReadAllText(path)),
                 SourceFilePath = fullPath
             };
             macroParser.Parse(content, out var code, null, 0, true);

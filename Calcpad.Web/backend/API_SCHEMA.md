@@ -444,7 +444,7 @@ interface HighlightToken {
 | 23 | JavaScript | Script content |
 | 24 | Css | Style content |
 | 25 | Svg | Inline SVG markup |
-| 26 | Input | Input markers (? or #{...}) |
+| 26 | Input | Obsolete input marker (?) |
 | 27 | Format | Format specifiers (e.g., :f2, :e3) |
 | 28 | SettingsJson | Embedded settings JSON in a metadata comment |
 
@@ -538,10 +538,10 @@ An error in a macro or custom function body found at a call is reported on the c
 
 | Code | Category | Description |
 |------|----------|-------------|
-| **Stage 1: Pre-include validation (CPD-11xx)** |||
+| **Stage 2: Includes (CPD-11xx)** |||
 | CPD-1101 | Include | Malformed #include statement |
 | CPD-1102 | Include | Missing #include filename |
-| CPD-1103 | Include | Deprecated #include input values |
+| CPD-1103 | Include | Deprecated input value list |
 | CPD-1104 | Include | Include file not found |
 | CPD-1105 | Include | Circular #include |
 | CPD-1106 | Include | Invalid #ProjectPath or #LibraryPath |
@@ -621,7 +621,7 @@ An error in a macro or custom function body found at a call is reported on the c
 | CPD-5104 | Syntax | Cannot evaluate as type |
 | CPD-5105 | Syntax | Invalid expression (stack leak) |
 | CPD-5106 | Syntax | Invalid expression (empty stack) |
-| CPD-5107 | Syntax | Undefined input field |
+| CPD-5107 | Syntax | Input field without a value |
 | CPD-5108 | Syntax | Cannot parse number |
 | CPD-5109 | Syntax | More than one assignment |
 | CPD-5110 | Syntax | Unexpected delimiter |

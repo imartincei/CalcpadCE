@@ -9,7 +9,7 @@ public class IncludeResolutionTests
         using var temp = new TempDir();
         temp.Write("a.cpd", "#include a.cpd\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f) };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f) };
         macroParser.Parse("#include a.cpd\n", out var expanded, null, 0, false);
 
         Assert.Contains("ircular", expanded);
@@ -22,7 +22,7 @@ public class IncludeResolutionTests
         temp.Write("a.cpd", "#include b.cpd\n");
         temp.Write("b.cpd", "#include a.cpd\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f) };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f) };
         macroParser.Parse("#include a.cpd\n", out var expanded, null, 0, false);
 
         Assert.Contains("ircular", expanded);
@@ -35,7 +35,7 @@ public class IncludeResolutionTests
         temp.Write("a.cpd", "#include b.cpd\n");
         temp.Write("b.cpd", "leaf = 1\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f) };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f) };
         macroParser.Parse("#include a.cpd\n", out var expanded, null, 0, false);
 
         Assert.DoesNotContain("ircular", expanded);
@@ -51,7 +51,7 @@ public class IncludeResolutionTests
         temp.WriteSub("lib", "helper.cpd", "#include sibling.cpd\n");
         temp.WriteSub("lib", "sibling.cpd", "leaf = 1\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f) };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f) };
         macroParser.Parse("#include main.cpd\n", out var expanded, null, 0, false);
 
         Assert.DoesNotContain("not found", expanded);
@@ -66,7 +66,7 @@ public class IncludeResolutionTests
         temp.WriteSub("external", "y.cpd", "leaf = outside\n");
         var mainPath = temp.WriteSub("project/sub", "main.cpd", $"#include {externalPath}\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f) };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f) };
         macroParser.Parse($"#include {mainPath}\n", out var expanded, null, 0, false);
 
         Assert.DoesNotContain("not found", expanded);
@@ -85,7 +85,7 @@ public class IncludeResolutionTests
         temp.WriteSub("lvl1/lvl2/other", "f.cpd", "leaf = chain\n");
         temp.WriteSub("lvl1/lvl2/lvl3/lvl4", "d.cpd", $"#include {cousinPath}\n");
 
-        var macroParser = new MacroParser { Include = (f, _) => File.ReadAllText(f) };
+        var macroParser = new MacroParser { Include = f => File.ReadAllText(f) };
         macroParser.Parse("#include main.cpd\n", out var expanded, null, 0, false);
 
         Assert.DoesNotContain("not found", expanded);

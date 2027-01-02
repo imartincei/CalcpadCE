@@ -8,11 +8,11 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage2
     /// <summary>Reports MacroParser's own include and macro errors.</summary>
     public class MacroErrorValidator
     {
-        public void Validate(Stage2Result stage2, Stage1Context stage1, LinterResult result)
+        public void Validate(Stage2Result stage2, Stage1Context stage1, LinterResult result, bool warningsOnly = false)
         {
             foreach (var error in stage2.MacroErrors)
             {
-                if (error.Line < 0 || error.Line >= stage2.Lines.Count)
+                if (warningsOnly && !error.IsWarning || error.Line < 0 || error.Line >= stage2.Lines.Count)
                     continue;
 
                 var stage1Line = stage2.SourceMap.GetValueOrDefault(error.Line, error.Line);
@@ -47,7 +47,7 @@ namespace Calcpad.Highlighter.Linter.Validators.Stage2
             EndColumn = end,
             Code = error.Code,
             Message = message,
-            Severity = LinterSeverity.Error
+            Severity = error.IsWarning ? LinterSeverity.Warning : LinterSeverity.Error
         };
 
         private static (int, int) WholeLine(string text) =>

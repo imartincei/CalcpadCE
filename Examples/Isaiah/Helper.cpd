@@ -269,38 +269,6 @@ global_check = 1
 .plf = lbf/ft
 .klf = kip/ft
 .k = kip
-'<!--------------------------UI Components----------------------------->'
-#def checkbox$(bool$; label$; id$)
-	#val
-	'<script>
-	'  var labelText = label$;
-	'  const baseId = "checkbox-" + window.checkbox_counter;
-	'  checkbox_counter++;
-	'
-	'  const p1 = document.createElement("p");
-	'  p1.id = baseId;
-	'
-	'  const checkbox = document.createElement("input");
-	'  checkbox.type = "checkbox";
-	'  checkbox.name = "id$";
-	'  checkbox.id = baseId;
-	'  checkbox.value = "1";
-	'  checkbox.style.color = "black";
-	'  checkbox.checked = true;
-	'
-	'  var label = document.createElement("label");
-	'  label.htmlFor = baseId;
-	'  label.textContent = labelText;
-	'
-	'  p1.appendChild(checkbox);
-	'  p1.appendChild(label);
-	'
-	'  document.body.appendChild(p1);
-	'</script>
-	#equ
-	'<p id="id$" style="display:none">'bool$ = ? {0}'</p>
-	hide$bool$unhide$
-#end def
 #show
 #local
 '<h3>Examples</h3>

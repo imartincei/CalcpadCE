@@ -53,7 +53,6 @@ namespace Calcpad.Core
             Local,
             Global,
             Pause,
-            Input,
             Md,
             Read,
             Write,
@@ -188,6 +187,12 @@ namespace Calcpad.Core
                 if (s[0] != '#' || IsNonCpdMode)
                     return KeywordResult.None;
 
+                if (IsInputKeyword(s))
+                {
+                    var (start, stop) = KeywordColumns(0, "#input".Length);
+                    RecordWarning(Messages.Obsolete_input_keyword, "CPD-3420", start, stop);
+                    return KeywordResult.Continue;
+                }
                 if (_condition.IsSatisfied || !_calculate)
                 {
                     var end = KeywordEnd(s, 0);
@@ -227,7 +232,6 @@ namespace Calcpad.Core
                 case Keyword.End_Post:
                     _isVisible = _visibilityStack.Count > 0 ? _visibilityStack.Pop() : true;
                     break;
-                case Keyword.Input: break; // Deprecated, kept so old documents still parse
                 case Keyword.Pause:
                     return ParseKeywordPause();
                 case Keyword.Val: SetOutputMode(s, keyword, 1); break;

@@ -140,8 +140,8 @@ namespace Calcpad.Core
         internal static MathParserException StackEmpty() =>
             new(Messages.Stack_empty_Invalid_expression, "CPD-5106", K.Syntax);
 
-        internal static MathParserException UndefinedInputField() =>
-            new(Messages.Undefined_input_field, "CPD-5107", K.Syntax);
+        internal static MathParserException InputFieldWithoutValue() =>
+            new(Messages.Input_field_without_value, "CPD-5107", K.Syntax);
 
         internal static MathParserException UndefinedVariableOrUnits(string s) =>
             new(string.Format(Messages.Undefined_variable_or_units_0, s), "CPD-3301", K.Names) { Name = s };

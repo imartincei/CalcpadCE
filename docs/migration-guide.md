@@ -13,7 +13,7 @@ These sections also note how to migrate to supported syntax.
 
 #### What breaks
 
-`#input` still parses without errors but has no effect.
+`#input` has no effect.
 The [linter](linter.md) flags it as a warning under `CPD-3420`.
 It will be removed in a future update.
 
@@ -25,17 +25,23 @@ See [`#pause` in UI mode](ui-mode.md#pause-in-ui-mode).
 
 ### `?{}` Input syntax is deprecated
 
-[UI mode](ui-mode.md) replaces the two places a document used to keep its own input values — a `?{6}` field, and the `#{2; 3}` list that fed those fields into an `#include`:
+[UI mode](ui-mode.md) replaces the places a document used to keep its own input values: a `?{6}` field, and the `#{2; 3}` list that filled those fields in an `#include` or a macro call:
 
 ```calcpad
 L = ?{6}m
 #include beam.cpd #{2; 3}
+A = area$ #{5; 6}
 ```
 
 #### What breaks
 
-Both forms still parse without errors, but the values are ignored and no input fields get created.
-The [linter](linter.md) flags them as warnings — `CPD-3419` for a `?{}` field, `CPD-1103` for the `#include` list.
+No input fields get created, and the [linter](linter.md) flags the old syntax as warnings:
+
+- `?{6}` calculates as a plain 6 (`CPD-3419`).
+- A `#{2; 3}` list is ignored (`CPD-1103`).
+
+A `?` without a value, such as `a = ?`, is an error (`CPD-5107`).
+
 This syntax will throw an error in a future update instead of being ignored, so it is recommended to migrate to the new #UI syntax.
 
 #### How to update
@@ -48,6 +54,15 @@ Declare the input with `#UI` and give it an ordinary value:
 
 Entering a value in the input form is stored in a `uiOverrides` entry at the end of the CalcpadCE file, so the file keeps its own default values and they stay unchanged when input fields are updated.
 You never have to write that entry yourself, but it is plain text if you ever want to edit it.
+
+Replace a `#{...}` list with ordinary variables or macro parameters:
+
+```calcpad
+#def area$(b$; h$) = b$*h$
+#UI b = 5
+#UI h = 6
+A = area$(b; h)
+```
 
 ### `%u` in comments is removed
 
