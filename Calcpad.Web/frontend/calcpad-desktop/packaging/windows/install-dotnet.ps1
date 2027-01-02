@@ -34,8 +34,10 @@ function Get-DotNetRoot {
     try {
         $key = $registry.OpenSubKey("SOFTWARE\dotnet\Setup\InstalledVersions\$Architecture")
         if ($null -ne $key) {
-            try { return $key.GetValue('InstallLocation') }
+            try { $location = $key.GetValue('InstallLocation') }
             finally { $key.Dispose() }
+            # Uninstalling .NET can leave the key without this value.
+            if ($location) { return $location }
         }
         return Join-Path $env:ProgramW6432 'dotnet'
     }
