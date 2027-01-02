@@ -39,7 +39,7 @@ namespace Calcpad.Core
             };
 
         internal override string FormatOperator(char c) => FormatOperatorHelper(c);
-        internal override string FormatPower(string sa, string sb, int level, int order) => string.Concat(sa, "^", sb);
+        internal override string FormatPower(string sa, string sb, int level, bool isMerged) => string.Concat(sa, "^", sb);
         internal override string FormatDivision(string sa, string sb, int level) => string.Concat(sa, "/", sb);
 
         internal override string FormatValue(in IScalarValue value)

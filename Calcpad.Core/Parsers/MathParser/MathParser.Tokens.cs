@@ -138,6 +138,9 @@
             internal readonly int[] ArgumentMap;
             internal readonly int PositionalCount;
             internal bool IsCompositeValue;
+            internal bool IsPower;
+            internal bool HasSimpleExponent;
+            internal double? Number;
 
             internal RenderToken(string content, TokenTypes type, int level) : base(content, type)
             {

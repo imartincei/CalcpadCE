@@ -1611,7 +1611,7 @@ namespace Calcpad.Core
             if (power < 0 && writer is TextWriter)
                 sp = writer.AddBrackets(sp);
 
-            return writer.FormatPower(name, sp, -1, -1);
+            return writer.FormatPower(name, sp, -1, false);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -485,6 +485,11 @@ namespace Calcpad.OpenXml
                             s = _expressions[id];
                     }
                 }
+                if (string.IsNullOrEmpty(s))
+                {
+                    LinearizeEquation(domNode);
+                    return new Run();
+                }
                 string outerXml = $@"<m:oMath
                     xmlns:m=""http://schemas.openxmlformats.org/officeDocument/2006/math""
                     xmlns:w=""http://schemas.openxmlformats.org/wordprocessingml/2006/main"">
@@ -517,6 +522,45 @@ namespace Calcpad.OpenXml
                     ));
             return new Run();
         }
+
+        /// <summary>Writes out as characters what the report draws with CSS.</summary>
+        private static void LinearizeEquation(HtmlNode equation)
+        {
+            foreach (var span in equation.Descendants("span").ToList())
+            {
+                if (span.HasClass("matrix"))
+                    LinearizeMatrix(span);
+                else if (span.HasClass("dvl"))
+                    AddTextBefore(span, "/");
+                else if (span.GetClasses().Any(c => c.Length == 2 && c[0] == 'o' && char.IsAsciiDigit(c[1])))
+                {
+                    var sign = span.FirstChild;
+                    if (sign is null)
+                        continue;
+
+                    sign.InnerHtml = "√(";
+                    span.AppendChild(span.OwnerDocument.CreateTextNode(")"));
+                }
+            }
+        }
+
+        private static void LinearizeMatrix(HtmlNode matrix)
+        {
+            var rows = matrix.Elements("span").ToList();
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                // The first and the last cells only draw the brackets
+                var cells = rows[i].Elements("span").ToList();
+                for (int j = 2; j < cells.Count - 1; ++j)
+                    AddTextBefore(cells[j], "\u2002");
+
+                AddTextBefore(rows[i], i == 0 ? "[" : " | ");
+            }
+            matrix.AppendChild(matrix.OwnerDocument.CreateTextNode("]"));
+        }
+
+        private static void AddTextBefore(HtmlNode node, string text) =>
+            node.ParentNode.InsertBefore(node.OwnerDocument.CreateTextNode(text), node);
 
         private static OpenXmlElement AddHr(HtmlNode domNode)
         {
@@ -647,7 +691,8 @@ namespace Calcpad.OpenXml
 
         private static Text AddText(HtmlNode domNode)
         {
-            var s = HttpUtility.HtmlDecode(domNode.InnerText);
+            // HtmlDecode does not know &hairsp;
+            var s = HttpUtility.HtmlDecode(domNode.InnerText.Replace("&hairsp;", "\u200A"));
             var hasNewLine = s.Contains('\n');
             if (hasNewLine && string.IsNullOrWhiteSpace(s))
                 return null;

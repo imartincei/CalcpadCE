@@ -25,7 +25,6 @@ namespace Calcpad.Core
         protected readonly int maxCount = 20;
         protected readonly bool phasor = false;
         protected readonly int degrees = 0;
-        protected static readonly int PowerOrder = Calculator.OperatorOrder[Calculator.OperatorIndex['^']];
         protected OutputWriter(MathSettings settings, bool phasor)
         {
             if (settings is null)
@@ -59,7 +58,7 @@ namespace Calcpad.Core
         internal abstract string FormatIf(string sc, string sa, string sb, int level = 0);
         internal abstract string FormatRoot(string s, int level = 0, string n = "2");
         internal abstract string FormatOperator(char c);
-        internal abstract string FormatPower(string sa, string sb, int level, int order);
+        internal abstract string FormatPower(string sa, string sb, int level, bool isMerged);
         internal abstract string FormatDivision(string sa, string sb, int level);
         internal abstract string FormatNary(string symbol, string sub, string sup, string expr); // Integral, sum, product
         internal abstract string FormatValue(in IScalarValue value);
@@ -94,7 +93,8 @@ namespace Calcpad.Core
                     case '∕' or '/' or '*':
                         if (isPower && brackets.TryPeek(out int ind) && ind < power.Length)
                         {
-                            string oper = FormatOperator(c);
+                            // The whole power becomes one run in Xml
+                            string oper = this is XmlWriter ? FormatOperatorHelper(c) : FormatOperator(c);
                             power.Append(oper);
                         }
                         else
@@ -213,7 +213,7 @@ namespace Calcpad.Core
                     else
                         ps = power.ToString();
 
-                    _stringBuilder.Append(FormatPower(ls, ps, -1, -1));
+                    _stringBuilder.Append(FormatPower(ls, ps, -1, false));
                 }
                 else
                     _stringBuilder.Append(ls);
@@ -272,7 +272,7 @@ namespace Calcpad.Core
             }
             var sRe = FormatReal(re, format, false);
             var sIm = FormatReal(Math.Abs(im), format, false);
-            return im < 0 ? $"{sRe} – {sIm}i" : $"{sRe} + {sIm}i";
+            return im < 0 ? $"{sRe} − {sIm}i" : $"{sRe} + {sIm}i";
         }
 
         private const string Sharps = "################";

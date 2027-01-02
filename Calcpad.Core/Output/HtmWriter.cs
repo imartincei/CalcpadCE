@@ -65,7 +65,11 @@ namespace Calcpad.Core
 
             return output;
         }
-        internal override string AppendSubscript(string sa, string sb) => $"{sa[..^6]}.{sb}</sub>";
+        internal override string AppendSubscript(string sa, string sb) =>
+            sa.EndsWith("</sub>", StringComparison.Ordinal) ?
+                $"{sa[..^6]}.{sb}</sub>" :
+                FormatSubscript(sa, sb);
+
         internal override string FormatSubscript(string sa, string sb) => $"{sa}<sub>{sb}</sub>";
         internal override string FormatVariable(string name, string value, bool isBold)
         {
@@ -132,7 +136,7 @@ namespace Calcpad.Core
             _ => FormatOperatorHelper(c),
         };
 
-        internal override string FormatPower(string sa, string sb, int level, int order)
+        internal override string FormatPower(string sa, string sb, int level, bool isMerged)
         {
             string s;
             if (level > 0)
@@ -142,7 +146,7 @@ namespace Calcpad.Core
             else
                 s = "<sup>";
 
-            if (order == PowerOrder)
+            if (isMerged)
                 return string.Concat(sa, "∙", s, sb, "</sup>");
 
             return string.Concat(sa, s, sb, "</sup>");

@@ -14,20 +14,20 @@ namespace Calcpad.Core
             private readonly StringBuilder _stringBuilder;
             private int _assignmentPosition;
             private bool _hasVariables;
-            private readonly bool _formatEquations;
+            private bool _formatEquations;
             internal Output(MathParser parser)
             {
                 _parser = parser;
                 _functions = parser._functions;
                 _solveBlocks = parser._solveBlocks;
                 _stringBuilder = parser._stringBuilder;
-                _formatEquations = _parser._settings.FormatEquations;
             }
 
             internal string Render(OutputWriter.OutputFormat format)
             {
                 _assignmentPosition = 0;
                 _hasVariables = false;
+                _formatEquations = _parser._settings.FormatEquations;
                 Token[] rpn = _parser._rpn;
                 OutputWriter writer = format switch
                 {
@@ -261,9 +261,11 @@ namespace Calcpad.Core
                                 t.Content = writer.UnitString(value.Units);
                         }
                         else
+                        {
                             t.Content = writer.FormatValue(value);
-
-                        t.IsCompositeValue = value.IsComposite();
+                            t.Number = PlainNumber(value);
+                        }
+                        t.IsCompositeValue = value.IsComposite() || IsScaledImaginary(value);
                     }
                 }
 
@@ -278,7 +280,8 @@ namespace Calcpad.Core
                         if (substitute)
                         {
                             t.Content = writer.FormatValue(scalar);
-                            t.IsCompositeValue = scalar.IsComposite() || t.Content.Contains('×');
+                            t.Number = PlainNumber(scalar);
+                            t.IsCompositeValue = scalar.IsComposite() || t.Content.Contains('×') || IsScaledImaginary(scalar);
                             t.Order = Token.DefaultOrder;
                             if (_parser._settings.IsComplex && scalar.IsComplex && scalar.Units is null)
                                 t.Order = scalar.Im < 0 ? MinusOrder : PlusOrder;
@@ -339,6 +342,7 @@ namespace Calcpad.Core
                         t.Type = b.Type;
                         t.Order = b.Order;
                         t.ValType = b.ValType;
+                        t.Number = -b.Number;
                     }
                     if (b.ValType == ValueTypes.Vector)
                         t.ValType = ValueTypes.Vector;
@@ -371,8 +375,16 @@ namespace Calcpad.Core
 
                         if (content == "^")
                         {
-                            if (a.IsCompositeValue || IsNegative(a))
+                            var isMerged = a.HasSimpleExponent && IsSimpleExponent(b);
+                            if (a.IsCompositeValue || IsNegative(a) ||
+                                a.IsPower && !isMerged && writer is not TextWriter)
                                 sa = AddBrackets(sa, a.Level, a.MinOffset, a.MaxOffset, '(', ')');
+
+                            // A number format does not apply to unit exponents
+                            if (a.ValType == ValueTypes.Unit &&
+                                _parser._settings.FormatString is not null &&
+                                b.Number is double d)
+                                sb = writer.FormatReal(d, string.Empty, false);
 
                             if (writer is TextWriter && (IsNegative(b) || b.Order != Token.DefaultOrder))
                                 sb = AddBrackets(sb, b.Level, b.MinOffset, b.MaxOffset, '(', ')');
@@ -381,16 +393,9 @@ namespace Calcpad.Core
                                 a.ValType == ValueTypes.Vector || a.ValType == ValueTypes.Matrix)
                                 sb = writer.FormatOperator('⊙') + thinSpace + sb;
 
-                            if (a.ValType == ValueTypes.Unit)
-                            {
-                                if (_parser._settings.FormatString is not null)
-                                    sb = FixPowerFormatting(sb);
-
-                                t.Content = writer.FormatPower(sa, sb, -1, -1);
-                            }
-                            else
-                                t.Content = writer.FormatPower(sa, sb, a.Level, a.Order);
-
+                            t.Content = writer.FormatPower(sa, sb, a.ValType == ValueTypes.Unit ? -1 : a.Level, isMerged);
+                            t.IsPower = true;
+                            t.HasSimpleExponent = IsSimpleExponent(b);
                             t.Level = a.Level;
                             t.ValType = a.ValType;
                             if (a.ValType != ValueTypes.Unit)
@@ -488,26 +493,6 @@ namespace Calcpad.Core
                             b.ValType == ValueTypes.Vector)
                             t.ValType = ValueTypes.Vector;
                     }
-                }
-
-                string FixPowerFormatting(string s)
-                {
-                    if (writer is XmlWriter)
-                    {
-                        ReadOnlySpan<char> span = s;
-                        int i2 = span.IndexOf("</");
-                        if (i2 > 0)
-                        {
-                            ReadOnlySpan<char> startSpan = span[..i2];
-                            int i1 = startSpan.LastIndexOf(">") + 1;
-                            if (i1 > 0 && double.TryParse(startSpan[i1..], out var d))
-                                return string.Concat(span[..(i1 + 1)], d.ToString(), span[i2..]);
-                        }
-                    }
-                    else if (double.TryParse(s, out var d))
-                        return d.ToString();
-
-                    return s;
                 }
 
                 void RenderFunctionToken(RenderToken t, RenderToken b)
@@ -868,6 +853,19 @@ namespace Calcpad.Core
 
                 return _solveBlocks[index].ToString();
             }
+
+            private static double? PlainNumber(IScalarValue value) =>
+                value.IsReal && value.Units is null ? value.Re : null;
+
+            private static bool IsScaledImaginary(IScalarValue value) =>
+                value.Re == 0d && value.Im != 0d && value.Im != 1d;
+
+            private static bool IsSimpleExponent(RenderToken t) =>
+                t.Type is TokenTypes.Constant or TokenTypes.Variable or TokenTypes.VectorIndex or TokenTypes.MatrixIndex &&
+                t.Order == Token.DefaultOrder &&
+                !t.IsCompositeValue &&
+                !IsNegative(t) &&
+                !t.Content.Contains("sup>", StringComparison.Ordinal);
 
             private static bool IsNegative(RenderToken t)
             {

@@ -53,8 +53,11 @@ namespace Calcpad.Core
 
         internal override string AppendSubscript(string sa, string sb)
         {
+            var i = sa.LastIndexOf("</m:sub>", StringComparison.Ordinal);
+            if (i < 0)
+                return FormatSubscript(sa, sb);
+
             var s = sb.StartsWith('<') ? Run(".") + sb : Run("." + sb);
-            var i = sa.LastIndexOf("</m:sub>");
             return $"{sa[..i]}{s}</m:sub></m:sSub>";
         }
 
@@ -186,11 +189,10 @@ namespace Calcpad.Core
             _ => Run(c.ToString())
         };
 
-        internal override string FormatPower(string sa, string sb, int level, int order)
+        internal override string FormatPower(string sa, string sb, int level, bool isMerged)
         {
-            const string se = "</m:sup></m:sSup>";
-            if (order == PowerOrder)
-                return string.Concat(sa[..^se.Length], FormatOperator('*'), sb, se);
+            if (isMerged)
+                return sa.Insert(sa.LastIndexOf("</m:sup>", StringComparison.Ordinal), FormatOperator('*') + sb);
 
             return @$"<m:sSup>
                 <m:e>{sa}</m:e>
@@ -335,10 +337,10 @@ namespace Calcpad.Core
                 return string.Concat(absString, RunPh, phaseString);
             }
 
-            var sImaginary = FormatReal(Math.Abs(im), format, false) + RunI;
             if (t == Complex.Types.Imaginary)
-                return sImaginary;
+                return FormatReal(im, format, false) + RunI;
 
+            var sImaginary = FormatReal(Math.Abs(im), format, false) + RunI;
             var sReal = FormatReal(re, format, false);
             return string.Concat(sReal, im < 0 ? RunMinus : RunPlus, sImaginary);
         }
