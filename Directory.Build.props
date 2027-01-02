@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>8.1.0-beta1</Version>
+    <Version>8.1.0-beta1-preview</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <FontsDir>$(MSBuildThisFileDirectory)Resources\Fonts\</FontsDir>
   </PropertyGroup>

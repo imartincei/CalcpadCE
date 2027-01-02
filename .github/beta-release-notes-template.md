@@ -1,6 +1,6 @@
-## 🧪 Pre-Release
+## 🧪 Beta Release
 
-CalcpadCE ${VERSION} is a pre-release, published for testing.
+CalcpadCE ${VERSION} is a beta release for testing.
 It is not marked as the latest release — for everyday use, download the newest stable version instead.
 
 ## 🛡️ Windows SmartScreen Note

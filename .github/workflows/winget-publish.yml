@@ -1,6 +1,6 @@
 name: Publish to WinGet
 
-# Stable releases only: `released` does not fire for pre-releases.
+# Stable releases only: `released` does not fire for beta releases.
 on:
   release:
     types: [released]

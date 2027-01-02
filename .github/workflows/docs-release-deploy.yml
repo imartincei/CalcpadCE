@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 jobs:
-  # The newest stable tag goes to the site root, and the newest pre-release tag to /beta/.
+  # The newest stable tag goes to the site root, and the newest beta tag to /beta/.
   target:
     runs-on: ubuntu-latest
     outputs:
@@ -38,7 +38,7 @@ jobs:
           if [ "$GITHUB_REF" = "$newest" ]; then
             deploy=true
           else
-            echo "::notice::Not deploying: $GITHUB_REF is not the newest stable or pre-release tag."
+            echo "::notice::Not deploying: $GITHUB_REF is not the newest stable or beta tag."
           fi
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "folder=$folder" >> "$GITHUB_OUTPUT"

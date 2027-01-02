@@ -1,4 +1,4 @@
-name: Pre-Release
+name: Beta Release
 
 # Suffixed tags only: i.e. v8.0.0-beta.1, v8.2.0-alpha.2, etc.
 # Plain vX.Y.Z goes to stable-release-build.yml.
@@ -39,7 +39,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          sparse-checkout: .github/pre-release-notes-template.md
+          sparse-checkout: .github/beta-release-notes-template.md
           sparse-checkout-cone-mode: false
 
       - name: Download all artifacts
@@ -54,7 +54,7 @@ jobs:
         env:
           VERSION: ${{ needs.determine-version.outputs.version }}
           REPO: ${{ github.repository }}
-        run: envsubst < .github/pre-release-notes-template.md > release-notes.md
+        run: envsubst < .github/beta-release-notes-template.md > release-notes.md
 
       # generate_release_notes is off:
       # make_latest keeps stable as the default download.
