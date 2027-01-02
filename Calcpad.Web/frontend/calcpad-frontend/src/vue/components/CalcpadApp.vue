@@ -105,7 +105,6 @@
         :initial-user-name="userName"
         :focus-request="settingFocus?.paneId === pane.id ? settingFocus : null"
         @focus-handled="settingFocus = null"
-        :app-version="appVersion"
         :pdf-settings="pdfSettings"
         :customizations="customizations"
         :host-hotkeys="hostHotkeys"
@@ -252,11 +251,9 @@ import {
 // Props
 interface Props {
   versionConfig?: VersionConfig
-  appVersion?: string
 }
 const props = withDefaults(defineProps<Props>(), {
   versionConfig: () => ({ ...DEFAULT_VERSION_CONFIG }),
-  appVersion: '',
 })
 
 // Files tab state

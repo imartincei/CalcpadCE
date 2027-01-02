@@ -19,6 +19,7 @@ const MENU_ZH: Record<string, string> = {
     'Save As...': '另存为…',
     'Save As Compiled Worksheet...': '另存为编译计算书…',
     'Close Tab': '关闭标签页',
+    'About': '关于',
     'Quit': '退出',
     'Undo': '撤销',
     'Redo': '重做',

@@ -2093,7 +2093,7 @@ async function bootstrap(): Promise<void> {
         isDesktop: isTauri,
         isWebOrDesktop: true,
     };
-    const sidebarApp = createApp(CalcpadAppVue, { versionConfig, appVersion });
+    const sidebarApp = createApp(CalcpadAppVue, { versionConfig });
     sidebarApp.use(i18n);
     const sidebarInstance = sidebarApp.mount('#vue-sidebar') as unknown as {
         switchTab(tabId: string): void;
@@ -3377,6 +3377,9 @@ async function bootstrap(): Promise<void> {
                     runClipboardAction('replace');
                     break;
 
+                case 'about':
+                    appInstance.aboutOpen = true;
+                    break;
                 case 'help-documentation': {
                     const { openUrl } = await import('@tauri-apps/plugin-opener');
                     await openUrl('https://imartincei.github.io/CalcpadCE/');
