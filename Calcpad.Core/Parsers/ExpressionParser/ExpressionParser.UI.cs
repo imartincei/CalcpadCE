@@ -686,8 +686,17 @@ namespace Calcpad.Core
                 attributes.Insert(i + classAttr.Length, HttpUtility.HtmlAttributeEncode(style) + " ");
         }
 
-        private string InjectUiInput(UiPropertyMetadata ui, string equationHtml) =>
-            ui.Type switch
+        private string InjectUiInput(UiPropertyMetadata ui, string equationHtml)
+        {
+            var isCalculated = _calculate && _isVal > -1;
+            if (!isCalculated && ui.Type is "dropdown" or "radio" or "checkbox")
+                return BuildUiControlFromSource(ui);
+
+            // #novar leaves the line empty before calculating
+            if (equationHtml.Length == 0)
+                equationHtml = ResultWithoutName();
+
+            return ui.Type switch
             {
                 // Matched on the unrounded result: the rendered text is rounded and localized.
                 "dropdown" => ReplaceEquation(equationHtml, (_, _) => BuildUiDropdown(ui, _parser.ResultMatchesOption)),
@@ -696,9 +705,20 @@ namespace Calcpad.Core
                 // The box holds the right hand side, so the substituted form repeats it.
                 _ when ui.AllowsExpression => ReplaceRhs(equationHtml, BuildUiEntry(ui, ui.SourceValue)),
                 // The unit belongs in the box, so its markup goes; the name stays.
-                _ when !ui.KeepsUnits => InjectUiControl(equationHtml, false, (v, _) => BuildUiEntry(ui, StripSpaces(v) + _parser.ResultUnitsInputText)),
+                _ when !ui.KeepsUnits => InjectUiControl(equationHtml, false, (v, _) => BuildUiEntry(ui,
+                    isCalculated ? StripSpaces(v) + _parser.ResultUnitsInputText : StripSpaces(ui.SourceValue))),
                 _ => InjectUiControl(equationHtml, true, (v, _) => BuildUiEntry(ui, v))
             };
+        }
+
+        private string ResultWithoutName()
+        {
+            var substitution = _parser.VariableSubstitution;
+            _parser.VariableSubstitution = MathParser.VariableSubstitutionOptions.VariablesAndSubstitutions;
+            var html = _parser.ToHtml();
+            _parser.VariableSubstitution = substitution;
+            return html[ResultStart(html)..];
+        }
 
         /// <summary>The control for a line that did not parse: the value comes from the source.</summary>
         private string BuildUiControlFromSource(UiPropertyMetadata ui)
@@ -717,35 +737,33 @@ namespace Calcpad.Core
         private static string InjectUiControl(string equationHtml, bool keepUnit, Func<string, string, string> build)
         {
             var resultStart = ResultStart(equationHtml);
-            if (resultStart < 0)
-                return equationHtml;
-
             SplitValueAndUnit(equationHtml[resultStart..], out var value, out var unitHtml);
             return equationHtml[..resultStart] + build(value, unitHtml) + (keepUnit ? unitHtml : string.Empty);
         }
 
         /// <summary>Everything after the name and its '=' gives way to the control.</summary>
-        private static string ReplaceRhs(string equationHtml, string control)
+        private string ReplaceRhs(string equationHtml, string control)
         {
+            // #novar leaves out the name, so the first '=' is not the assignment
+            if (_parser.VariableSubstitution == MathParser.VariableSubstitutionOptions.SubstitutionsOnly)
+                return control;
+
             var i = equationHtml.IndexOf(" = ", StringComparison.Ordinal);
             return i < 0 ? control : equationHtml[..(i + 3)] + control;
         }
 
         private static string ReplaceEquation(string equationHtml, Func<string, string, string> build)
         {
-            var resultStart = ResultStart(equationHtml);
-            if (resultStart < 0)
-                return equationHtml;
-
-            SplitValueAndUnit(equationHtml[resultStart..], out var value, out var unitHtml);
+            SplitValueAndUnit(equationHtml[ResultStart(equationHtml)..], out var value, out var unitHtml);
             return build(value, unitHtml);
         }
 
+        /// <summary>The whole equation when there is no '=', as under #novar.</summary>
         private static int ResultStart(string equationHtml)
         {
             const string assignOp = " = ";
             var lastAssign = equationHtml.LastIndexOf(assignOp, StringComparison.Ordinal);
-            return lastAssign < 0 ? -1 : lastAssign + assignOp.Length;
+            return lastAssign < 0 ? 0 : lastAssign + assignOp.Length;
         }
 
         /// <summary>Only the first match, as a browser shows the last of several.</summary>
