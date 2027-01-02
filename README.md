@@ -151,7 +151,7 @@ CalcpadCE is released under the **MIT License**.
 
 This project builds upon the tremendous foundational work of the original Calcpad application.
 Copyright (c) 2014-2026 Ned Ganchovski.
-All subsequent modifications and additions are Copyright (c) 2026 CalcpadCE Contributors.
+All subsequent modifications and additions are Copyright (c) 2026-2027 CalcpadCE Contributors.
 
 This project uses some additional third-party components, software and design.
 They are re-distributed free of charge, under the license conditions, provided by the respective authors.
