@@ -555,6 +555,7 @@
       </div>
     </div>
 
+    <AboutDialog v-if="aboutOpen" @close="aboutOpen = false" />
     <FileConflictDialog
       v-if="fileConflictState"
       :key="fileConflictState.filePath"
@@ -623,7 +624,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
+import { defineAsyncComponent, ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import DesktopTitleBar from './components/DesktopTitleBar.vue'
 import DocumentTabStrip from './components/DocumentTabStrip.vue'
 import AgentChatPanel from './components/AgentChatPanel.vue'
@@ -664,6 +665,8 @@ const { t } = useI18n()
 const props = withDefaults(defineProps<{ isDesktop?: boolean }>(), { isDesktop: false })
 const autoRunEnabled = ref(true)
 function setAutoRunEnabled(enabled: boolean): void { autoRunEnabled.value = enabled }
+const AboutDialog = defineAsyncComponent(() => import('./components/AboutDialog.vue'))
+const aboutOpen = ref(false)
 const windowTitle = ref('CalcpadCE')
 const onCommandRequest = ref<((id: string) => void) | null>(null)
 function setWindowTitle(title: string): void { windowTitle.value = title }
@@ -2567,6 +2570,7 @@ function resolveQuickPick(index: number | null): void {
 defineExpose({
   setAutoRunEnabled,
   setWindowTitle,
+  aboutOpen,
   onCommandRequest,
   // group lifecycle
   addGroup,

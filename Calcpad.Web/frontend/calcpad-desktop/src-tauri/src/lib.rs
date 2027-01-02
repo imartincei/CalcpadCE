@@ -1649,6 +1649,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
                 None::<&str>,
             )?,
             &sep()?,
+            &MenuItem::with_id(app, "about", menu_tr("About"), true, None::<&str>)?,
             &MenuItem::with_id(app, "quit", menu_tr("Quit"), true, None::<&str>)?,
         ],
     )

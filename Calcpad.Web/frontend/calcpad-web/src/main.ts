@@ -3377,6 +3377,9 @@ async function bootstrap(): Promise<void> {
                     runClipboardAction('replace');
                     break;
 
+                case 'about':
+                    appInstance.aboutOpen = true;
+                    break;
                 case 'help-documentation': {
                     const { openUrl } = await import('@tauri-apps/plugin-opener');
                     await openUrl('https://imartincei.github.io/CalcpadCE/');
