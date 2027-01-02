@@ -88,15 +88,15 @@ A local webserver will spawn to serve the rendered documentation:
 
 | Branch | Purpose | Docs |
 | --- | --- | --- |
-| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/), updated by pre-release tags |
-| `release/X.Y` | Fixes for the stable `X.Y` version, released as `vX.Y.Z`. Only created when a fix is needed | [Site root](https://imartincei.github.io/CalcpadCE/), updated by stable tags |
+| `main` | The next version, released as betas and then as `vX.Y.0` | [`/beta/`](https://imartincei.github.io/CalcpadCE/beta/), updated on GitHub pre-release publication |
+| `release/X.Y` | Fixes for the stable `X.Y` version, released as `vX.Y.Z`. Only created when a fix is needed | [/](https://imartincei.github.io/CalcpadCE/), updated on GitHub release publication |
 | `feat/*`, `fix/*`, `docs/*`, etc. | Short-lived work, merged by PR | PR preview |
 
 - All PRs are squash merged, so each PR is one commit.
 - Only merge a feature into `main` when it is ready for the next beta.
 - Never merge a release branch into `main`, or `main` into a release branch.
 - Document beta features in the normal docs pages on `main`.
-- Docs are deployed when a tag is pushed, so they always match a released version. Only the newest stable tag and the newest pre-release tag are deployed.
+- Docs deploy only when a GitHub release is published.
 
 ### Patching a Stable Release
 
@@ -155,12 +155,12 @@ Tag `vX.Y.0` on `main`, and patches (`vX.Y.1` and later) on `release/X.Y`.
 - The artifacts for all platforms are built.
 - A release draft is created on the repo's Releases page.
 - A workflow is triggered to create a PR updating the version on the website.
-- The stable docs are deployed to the site root.
 - 🫵 Edit the draft and the automatically generated release notes. Remove all release notes lines:
   - starting with `chore:`, `CI:`, `docs:`
   - refactorings, which are not relevant from the user's perspective
   - fixes which addressed only unreleased code
 - 🫵 Click on "Publish Release".
+- The stable docs are deployed to the site root.
 - The `Publish to WinGet` workflow is triggered to create a PR in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/pulls?q=is%3Apr+calcpadce) with the Windows setup installer. If it fails, rerun it manually with the release tag.
 - 🫵 Write an announcement on GitHub Discussions.
 - 🫵 After releasing `vX.Y.0`, bump the version in `Directory.Build.props` on `main` to the next beta, for example `8.1.0-beta1` after `v8.0.0`. The previous release branch, if any, is then retired.
@@ -177,12 +177,13 @@ Same build, but three deliberate differences from the stable flow:
 - **No website bump and no WinGet submission.**
 
 The steps:
+
 - 🫵 Push a tag on `main` in the format `vX.Y.Z-<suffix>`, for example `v8.0.0-beta1`.
 - The artifacts for all platforms are built.
 - A pre-release draft is created on the repo's Releases page.
-- The beta docs are deployed to `/beta/`.
 - 🫵 Edit the draft to say what is being tested and what feedback you want.
 - 🫵 Click on "Publish Release".
+- The beta docs are deployed to `/beta/`.
 - 🫵 Bump the version in `Directory.Build.props` on `main` to the next pre-release, for example `8.1.0-beta2` after `v8.1.0-beta1`.
 
 In most cases, there is no announcement step on Github: a pre-release is published for testers and is not broadcast.
