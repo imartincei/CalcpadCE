@@ -62,6 +62,8 @@
         "writeMode": "reportOnly",
         "dotnetPath": "dotnet",
         "editorFontFamily": "JuliaMono",
+        "editorFontSizePt": 10.5,
+        "previewZoomPercent": 100,
         "completionDelayMs": 500,
         "userName": "",
         "favoriteSnippets": [],

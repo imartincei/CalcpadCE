@@ -84,8 +84,10 @@ Any document can override these for itself with a `pdf` [metadata comment](metad
 
 ## Editor Font
 
-Desktop app only.
-Pick the Monaco editor's font family from:
+In the desktop and web apps, **Editor Font Size** sets the text size in points and **Preview Zoom** scales the preview by percentage.
+Hold **Ctrl** and scroll the mouse wheel over the editor or preview to adjust that pane independently.
+
+**Font Family** is available only in the desktop app.
 
 - **JuliaMono** (bundled default) or **System Default**.
 - Any additional `.woff2`/`.woff`/`.ttf`/`.otf` files dropped into the desktop app's *fonts folder*. Use **Open Fonts Folder** to reveal it, drop your fonts in, then reopen the Font Family picker to pick them up.

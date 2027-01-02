@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import CalcpadAppVue from 'calcpad-frontend/vue/components/CalcpadApp.vue';
+import { defaultZoom, editorFontSizePx, zoom } from 'calcpad-frontend/vue/zoom';
 import { initMessaging } from 'calcpad-frontend/vue/services/messaging';
 import { discardMetadataDraft } from 'calcpad-frontend/vue/metadata-drafts';
 import { MessageBridge } from './services/message-bridge';
@@ -364,6 +365,15 @@ async function bootstrap(): Promise<void> {
     const initialEditorFontFamily = (activeBridge as unknown as EditorBridge).getExtraSetting('editorFontFamily') ?? 'JuliaMono';
     let completionDelayMs = Number(activeBridge.getExtraSetting('completionDelayMs') ?? DEFAULT_COMPLETION_DELAY_MS);
 
+    const zoomKeys = ['editorFontSizePt', 'previewZoomPercent'] as const;
+    const readZoom = (key: keyof typeof zoom) => Number(activeBridge.getExtraSetting(key) ?? defaultZoom[key]);
+    for (const key of zoomKeys) {
+        zoom[key] = readZoom(key);
+        watch(() => zoom[key], value => {
+            if (value !== readZoom(key)) activeBridge.setExtraSetting(key, String(value));
+        });
+    }
+
     // ---- Editor groups ----
     // The desktop supports a single top/bottom split into two editor groups.
     // Each group owns a Monaco editor + a TabManager; `activeGroup`/`editor`/
@@ -462,10 +472,17 @@ async function bootstrap(): Promise<void> {
         remeasureEditorFontsWhenReady(family);
     });
 
+    watch(editorFontSizePx, fontSizePx => {
+        for (const g of groups.values()) g.editor.updateOptions({ fontSize: fontSizePx });
+    });
+
     window.addEventListener('message', (event) => {
         const msg = (event as MessageEvent).data;
         if (msg?.type !== 'completionDelayMsChanged' && msg?.type !== 'settingsResponse') return;
         if (event.source !== null) return;
+        if (msg.type === 'settingsResponse') {
+            for (const key of zoomKeys) zoom[key] = readZoom(key);
+        }
         completionDelayMs = msg.completionDelayMs;
         for (const g of groups.values()) g.editor.updateOptions({ quickSuggestionsDelay: completionDelayMs });
     });

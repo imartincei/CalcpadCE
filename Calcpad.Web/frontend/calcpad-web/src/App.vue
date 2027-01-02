@@ -165,7 +165,7 @@
               @wheel="onTabListWheel"
             />
             <!-- Anchors the reveal button to the code area, not the tab strip. -->
-            <div v-show="!uiModeFullscreen" class="editor-area" :data-editor-group="group.id">
+            <div v-show="!uiModeFullscreen" class="editor-area" :data-editor-group="group.id" @wheel.ctrl.capture="onEditorWheel">
               <div class="editor-container" :ref="el => setEditorRef(group.id, el)"></div>
               <button
                 v-if="!sidebarVisible && gi === 0"
@@ -619,11 +619,17 @@
       </svg>
     </button>
   </div>
+  <Teleport v-if="zoomTarget" :to="zoomTarget">
+    <Transition name="zoom-heads-up-display" @after-leave="zoomTarget = null">
+      <output v-if="zoomText" class="zoom-heads-up-display">{{ zoomText }}</output>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
+import { zoom, EDITOR_FONT_SIZES_PT, PREVIEW_ZOOM_LEVELS_PERCENT } from 'calcpad-frontend/vue/zoom'
 import { useI18n } from 'vue-i18n'
-import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import DesktopTitleBar from './components/DesktopTitleBar.vue'
 import DocumentTabStrip from './components/DocumentTabStrip.vue'
 import AgentChatPanel from './components/AgentChatPanel.vue'
@@ -1409,6 +1415,14 @@ function onPreviewWindowMessage(e: MessageEvent): void {
     ? frameId.slice(UI_PRINT_FRAME.length)
     : frameId
 
+  if (data.type === 'previewZoomWheel') {
+    const frame = frontFrame(frameId)
+    if (frame?.contentWindow === e.source) {
+      zoom.previewZoomPercent = stepZoom(PREVIEW_ZOOM_LEVELS_PERCENT, zoom.previewZoomPercent, data.up)
+      showZoom(frame.parentElement!, zoom.previewZoomPercent + ' %')
+    }
+    return
+  }
   if (data.type === 'cpdFrameReady') {
     resolveFrameReady(e.source)
     return
@@ -1807,6 +1821,37 @@ function setPreviewLoading(groupId: string, loading: boolean): void {
   else previewLoadingGroups.value.delete(groupId)
 }
 
+const zoomTarget = shallowRef<HTMLElement | null>(null)
+const zoomText = ref('')
+let zoomTimer: number
+
+function stepZoom(levels: number[], current: number, up: boolean): number {
+  return levels[levels.indexOf(current) + (up ? 1 : -1)] ?? current
+}
+
+function showZoom(target: HTMLElement, text: string): void {
+  zoomTarget.value = target
+  zoomText.value = text
+  window.clearTimeout(zoomTimer)
+  zoomTimer = window.setTimeout(() => { zoomText.value = '' }, 1200)
+}
+
+function onEditorWheel(event: WheelEvent): void {
+  if (!event.deltaY) return
+  event.preventDefault()
+  event.stopPropagation()
+  zoom.editorFontSizePt = stepZoom(EDITOR_FONT_SIZES_PT, zoom.editorFontSizePt, event.deltaY < 0)
+  showZoom(event.currentTarget as HTMLElement, zoom.editorFontSizePt + ' pt')
+}
+
+watch(() => zoom.previewZoomPercent, percent => {
+  for (const pair of [...previewEls.values(), ...uiPrintEls.values()]) {
+    for (const frame of pair) {
+      frame?.contentWindow?.postMessage({ type: 'cpdZoom', scale: percent / 100 }, '*')
+    }
+  }
+})
+
 function setPreviewTheme(theme: 'light' | 'dark'): void {
   previewTheme.value = theme
 }
@@ -2136,7 +2181,15 @@ function injectPreviewAgent(
     '  var FRAME_ID = ' + id + ';',
     '  if (window.__calcpadAgentReady) return;',
     '  window.__calcpadAgentReady = true;',
+    "  function setZoom(scale) { document.documentElement.style.zoom = scale; }",
+    '  setZoom(' + zoom.previewZoomPercent / 100 + ');',
     "  var send = function(msg) { msg.frameId = FRAME_ID; try { window.parent.postMessage(msg, '*'); } catch (_e) {} };",
+    "  window.addEventListener('wheel', function(e) {",
+    '    if (!e.ctrlKey || !e.deltaY) return;',
+    '    e.preventDefault();',
+    '    e.stopPropagation();',
+    "    send({ type: 'previewZoomWheel', up: e.deltaY < 0 });",
+    '  }, { capture: true, passive: false });',
     '  var navigationDirection = ' + navigationDirection.toString() + ';',
     "  document.addEventListener('keydown', function(e) {",
     '    if (!navigationDirection(e, navigator.platform)) return;',
@@ -2343,7 +2396,8 @@ function injectPreviewAgent(
     '    if (e.source !== window.parent) return;',
     '    var d = e.data;',
     "    if (!d || typeof d.type !== 'string') return;",
-    "    if (d.type === 'cpdFindApply') applyFind(String(d.query || ''));",
+    "    if (d.type === 'cpdZoom') setZoom(d.scale);",
+    "    else if (d.type === 'cpdFindApply') applyFind(String(d.query || ''));",
     "    else if (d.type === 'cpdFindStep') stepFind(Number(d.dir) || 0);",
     "    else if (d.type === 'cpdFindClear') clearMarks();",
     "    else if (d.type === 'cpdClipboardExec') runClipboard(d.action, d.text);",
@@ -2430,6 +2484,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.clearTimeout(zoomTimer)
   document.removeEventListener('mousedown', onDocumentInteractionForTabMenu)
   document.removeEventListener('keydown', onDocumentInteractionForTabMenu)
   window.removeEventListener('message', onPreviewWindowMessage)

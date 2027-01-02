@@ -1,4 +1,5 @@
 import * as monaco from 'monaco-editor';
+import { editorFontSizePx } from 'calcpad-frontend/vue/zoom';
 import { DEFAULT_COMPLETION_DELAY_MS } from 'calcpad-frontend/types/settings';
 import { calcpadLanguageConfiguration, calcpadMonarchLanguage } from './language';
 import { calcpadDarkTheme, calcpadLightTheme } from './theme';
@@ -56,13 +57,13 @@ export function resolveEditorFontFamily(name: string | undefined): string {
  * asynchronously leaves the cursor/glyph grid misaligned on first paint. Force the chosen
  * primary family to load, then re-measure all editors.
  */
-export function remeasureEditorFontsWhenReady(family = 'JuliaMono', fontSize = 14): void {
+export function remeasureEditorFontsWhenReady(family = 'JuliaMono', fontSizePx = editorFontSizePx.value): void {
     if (!('fonts' in document)) return;
     const trimmed = (family ?? '').trim();
     const primary = !trimmed || trimmed.toLowerCase() === 'system' ? 'JuliaMono' : trimmed;
     Promise.all([
-        document.fonts.load(`${fontSize}px "${primary}"`),
-        document.fonts.load(`bold ${fontSize}px "${primary}"`),
+        document.fonts.load(`${fontSizePx}px "${primary}"`),
+        document.fonts.load(`bold ${fontSizePx}px "${primary}"`),
     ])
         .catch(() => undefined)
         .then(() => monaco.editor.remeasureFonts());
@@ -85,8 +86,8 @@ export function createCalcpadEditor(
         automaticLayout: true,
         fixedOverflowWidgets: true,
         minimap: { enabled: false },
-        fontSize: options?.fontSize ?? 14,
-        lineHeight: 22,
+        fontSize: options?.fontSize ?? editorFontSizePx.value,
+        lineHeight: 1.57,
         fontFamily: resolveEditorFontFamily(options?.fontFamily),
         lineNumbers: 'on',
         renderWhitespace: 'none',

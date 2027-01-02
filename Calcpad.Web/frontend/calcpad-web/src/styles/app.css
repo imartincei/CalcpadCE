@@ -319,6 +319,29 @@ select option {
     margin-left: 8px;
 }
 
+.zoom-heads-up-display {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    pointer-events: none;
+    padding: 6px 16px;
+    border-radius: 16px;
+    background: #fff;
+    color: #222;
+    border: 1px solid #ccc;
+    box-shadow: 0 2px 8px #0003;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 200ms ease-out;
+}
+
+.zoom-heads-up-display-leave-to {
+    opacity: 0;
+}
+
 .editor-area {
     position: relative;
     display: flex;
